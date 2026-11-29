@@ -328,10 +328,10 @@
                 <div class="signature-section">
                     <div class="signature-box">
                         Malang, {{ $pengajuan->tanggal_seminar ? \Carbon\Carbon::parse($pengajuan->tanggal_seminar)->translatedFormat('d F Y') : \Carbon\Carbon::now()->translatedFormat('d F Y') }}<br>
-                        Koordinator PKL / Program Studi,<br>
+                        Ketua Program Studi,<br>
                         <br><br><br><br>
-                        <strong><u>{{ $pengajuan->dosenPembimbing?->nama_dosen ?? 'H. R. Bambang S., S.T., M.T.' }}</u></strong><br>
-                        NIDN. {{ $pengajuan->dosenPembimbing?->nidn ?? '................................' }}
+                        <strong><u>M. Sa'dillah, S.Pd., M.T.</u></strong><br>
+                        NIDN. 722079302
                     </div>
                     <div style="clear: both;"></div>
                 </div>
