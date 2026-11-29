@@ -137,12 +137,12 @@ class CapstoneAdminController extends Controller
     {
         $this->authorizeCapstoneAdmin();
         $validated = $request->validate([
-            'supervisor_id' => 'present|nullable|exists:dosens,id_dosen',
-            'examiner_id' => 'present|nullable|exists:dosens,id_dosen',
-            'project_location' => 'present|nullable|string|max:255',
+            'supervisor_id' => 'sometimes|nullable|exists:dosens,id_dosen',
+            'examiner_id' => 'sometimes|nullable|exists:dosens,id_dosen',
+            'project_location' => 'sometimes|nullable|string|max:255',
         ]);
         $group = CapstoneGroup::findOrFail($groupId);
-        $supervisorChanged = $group->supervisor_id !== ($validated['supervisor_id'] ?? null);
+        $supervisorChanged = array_key_exists('supervisor_id', $validated) && $group->supervisor_id !== ($validated['supervisor_id'] ?? null);
         $group->update($validated);
         if ($supervisorChanged) {
             $group->update([
@@ -153,7 +153,7 @@ class CapstoneAdminController extends Controller
             ]);
         }
 
-        return response()->json(['status' => 'success', 'message' => 'Plotting lokasi dan dosen berhasil diperbarui.']);
+        return response()->json(['status' => 'success', 'message' => 'Plotting dosen berhasil diperbarui.']);
     }
 
     public function importPlotting(Request $request)

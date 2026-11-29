@@ -370,7 +370,27 @@
     let capstoneChart = null;
     const canApproveKps = @json(auth()->user()->hasAnyRole(['Super Admin', 'KPS', 'Kaprodi']));
     const canPrintSk = @json(auth()->user()->hasRole('Super Admin'));
+    const canPlotDirectly = @json(auth()->user()->hasAnyRole(['Super Admin', 'Kaprodi', 'KPS']));
     const capstoneDosen = @json($dosens->map(fn ($dosen) => ['id' => $dosen->id_dosen, 'name' => $dosen->nama_dosen])->values());
+
+    function renderDosenSelect(groupId, role, currentId) {
+        let roleLabel = role === 'supervisor_id' ? 'Pembimbing' : 'Penguji';
+        let options = `<option value="">-- Belum Diplot --</option>`;
+        capstoneDosen.forEach(d => {
+            let selected = (String(d.id) === String(currentId)) ? 'selected' : '';
+            options += `<option value="${d.id}" ${selected}>${escapeHtml(d.name)}</option>`;
+        });
+        return `
+            <div class="mb-1">
+                <label class="form-label mb-0 text-muted d-flex justify-content-between align-items-center" style="font-size: 10px;">
+                    <span>${roleLabel}:</span>
+                </label>
+                <select class="form-select form-select-sm select-quick-plot py-0 px-2 rounded-2" style="font-size: 11px; height: 26px;" data-id="${groupId}" data-role="${role}">
+                    ${options}
+                </select>
+            </div>
+        `;
+    }
 
     function escapeHtml(value) {
         return String(value ?? '').replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'}[char]));
@@ -521,14 +541,21 @@
                                 <div class="small text-muted"><i class="ti ti-building me-1"></i>${escapeHtml(group.project_location ?? 'Lokasi belum diatur')}</div>
                             </td>
                             <td>
-                                <div class="small mb-1">
-                                    <span class="text-muted">Pembimbing:</span><br>
-                                    <strong class="text-dark">${group.supervisor?.nama_dosen ? escapeHtml(group.supervisor.nama_dosen) : '<span class="text-danger fw-normal">Belum diplot</span>'}</strong>
-                                </div>
-                                <div class="small">
-                                    <span class="text-muted">Penguji:</span><br>
-                                    <strong class="text-dark">${group.examiner?.nama_dosen ? escapeHtml(group.examiner.nama_dosen) : '<span class="text-danger fw-normal">Belum diplot</span>'}</strong>
-                                </div>
+                                ${canPlotDirectly ? `
+                                    <div style="min-width: 185px;">
+                                        ${renderDosenSelect(group.id, 'supervisor_id', group.supervisor_id)}
+                                        ${renderDosenSelect(group.id, 'examiner_id', group.examiner_id)}
+                                    </div>
+                                ` : `
+                                    <div class="small mb-1">
+                                        <span class="text-muted">Pembimbing:</span><br>
+                                        <strong class="text-dark">${group.supervisor?.nama_dosen ? escapeHtml(group.supervisor.nama_dosen) : '<span class="text-danger fw-normal">Belum diplot</span>'}</strong>
+                                    </div>
+                                    <div class="small">
+                                        <span class="text-muted">Penguji:</span><br>
+                                        <strong class="text-dark">${group.examiner?.nama_dosen ? escapeHtml(group.examiner.nama_dosen) : '<span class="text-danger fw-normal">Belum diplot</span>'}</strong>
+                                    </div>
+                                `}
                             </td>
                             <td>
                                 ${kpiBadge}
@@ -699,6 +726,49 @@
                 },
                 error: err => Swal.fire('Gagal', err.responseJSON?.message || 'Plotting gagal disimpan.', 'error')
             });
+        });
+    });
+
+    // Quick Plotting Dosen langsung via Select di Tabel
+    $(document).on('change', '.select-quick-plot', function() {
+        const select = $(this);
+        const groupId = select.data('id');
+        const role = select.data('role');
+        const val = select.val();
+
+        select.css('border-color', '#3b82f6').prop('disabled', true);
+
+        const payload = {
+            _token: '{{ csrf_token() }}',
+            _method: 'PUT'
+        };
+        payload[role] = val || null;
+
+        $.ajax({
+            url: "{{ url('capstone/admin/groups') }}/" + groupId + "/plotting",
+            type: 'POST',
+            data: payload,
+            success: function(res) {
+                select.prop('disabled', false).css('border-color', '#10b981');
+                const Toast = Swal.mixin({
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 2000,
+                    timerProgressBar: true
+                });
+                Toast.fire({
+                    icon: 'success',
+                    title: res.message || 'Plotting dosen berhasil disimpan.'
+                });
+                setTimeout(() => {
+                    select.css('border-color', '');
+                }, 2000);
+            },
+            error: function(err) {
+                select.prop('disabled', false).css('border-color', '#ef4444');
+                Swal.fire('Gagal', err.responseJSON?.message || 'Gagal menyimpan plotting dosen.', 'error');
+            }
         });
     });
 

@@ -198,8 +198,8 @@
             </thead>
             <tbody>
                 @forelse($submissions as $index => $pengajuan)
-                    @php($score = $pengajuan->nilai_rekap)
                     @php
+                        $score = $pengajuan->nilai_rekap;
                         $letter = $score === null 
                             ? ($pengajuan->nilai_huruf ?? '-') 
                             : match(true) { 
@@ -225,8 +225,8 @@
                             @endif
                         </td>
                         <td>
-                            @if($pengajuan->dosenPenguji)
-                                <span>{{ $pengajuan->dosenPenguji->nama_dosen }}</span>
+                            @if($pengajuan->dosenPenguji && $pengajuan->dosenPenguji->count() > 0)
+                                <span>{{ $pengajuan->dosenPenguji->pluck('nama_dosen')->join(', ') }}</span>
                             @else
                                 <span style="color: #94a3b8; font-style: italic;">Belum diplot</span>
                             @endif
