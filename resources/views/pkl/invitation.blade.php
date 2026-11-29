@@ -115,7 +115,7 @@
         .content-layer {
             position: relative;
             z-index: 2;
-            padding-top: 45mm;
+            padding-top: 50mm;
             padding-left: 24mm;
             padding-right: 22mm;
             padding-bottom: 18mm;
