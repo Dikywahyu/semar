@@ -271,7 +271,7 @@ class CapstoneAdminController extends Controller
         $group = CapstoneGroup::with(['leader', 'members.student', 'supervisor', 'examiner', 'expertise'])->findOrFail($groupId);
         $this->authorizeDocumentAccess($group);
 
-        $components = CapstoneScoreComponent::orderBy('weight', 'desc')->get();
+        $components = CapstoneScoreComponent::orderBy('percentage', 'desc')->get();
 
         return view('capstone.print_document', compact('group', 'type', 'components'));
     }

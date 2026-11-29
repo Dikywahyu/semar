@@ -529,7 +529,7 @@
                                 <tr>
                                     <td style="text-align: center;">{{ $cIdx + 1 }}</td>
                                     <td>{{ $comp->name }}</td>
-                                    <td style="text-align: center;">{{ $comp->weight }}%</td>
+                                    <td style="text-align: center;">{{ $comp->percentage ?? $comp->weight ?? '-' }}%</td>
                                     <td style="text-align: center;"></td>
                                     <td style="text-align: center;"></td>
                                 </tr>
