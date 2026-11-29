@@ -87,6 +87,9 @@ Route::middleware(['auth'])->prefix('capstone')->name('capstone.')->group(functi
         Route::post('upload-sidang/{groupId}', [CapstoneStudentController::class, 'uploadSidang'])->name('upload.sidang');
         Route::post('invitation/{memberId}', [CapstoneStudentController::class, 'responseInvitation'])->name('invitation.response');
         Route::post('schedule/{groupId}', [CapstoneStudentController::class, 'proposeExamSchedule'])->name('schedule.propose');
+        Route::post('nomor-surat/{groupId}', [CapstoneAdminController::class, 'updateNomorSurat'])->name('nomor-surat');
+        Route::get('invitation/{id}', [CapstoneAdminController::class, 'invitation'])->name('invitation');
+        Route::get('print/{id}/{type}', [CapstoneAdminController::class, 'printDocument'])->name('print');
         Route::delete('delete-sidang/{groupId}/{fileType}', [CapstoneStudentController::class, 'deleteSidangFile'])->name('delete.sidang.file');
     });
 
@@ -115,6 +118,7 @@ Route::middleware(['auth'])->prefix('capstone')->name('capstone.')->group(functi
         Route::get('/', [CapstoneAdminController::class, 'index'])->name('index');
         Route::post('groups', [CapstoneAdminController::class, 'storeManualPlotting'])->name('groups.store');
         Route::put('groups/{id}/plotting', [CapstoneAdminController::class, 'updatePlotting'])->name('groups.plotting');
+        Route::post('groups/{id}/nomor-surat', [CapstoneAdminController::class, 'updateNomorSurat'])->name('groups.nomor-surat');
         Route::delete('groups/{id}', [CapstoneAdminController::class, 'deleteGroup'])->name('groups.destroy');
         Route::post('room/{id}', [CapstoneAdminController::class, 'setExamRoom'])->name('room');
         Route::post('groups/{id}/kps-approval', [CapstoneAdminController::class, 'setKpsApproval'])->name('kps-approval');

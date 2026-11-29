@@ -514,6 +514,7 @@
                             <td>
                                 <div class="fw-bold text-dark mb-1" style="line-height: 1.35;">${escapeHtml(group.title ?? 'Judul belum ditetapkan')}</div>
                                 <div class="small text-muted"><i class="ti ti-user text-primary me-1"></i>${escapeHtml(group.leader?.name ?? '-')}</div>
+                                ${group.nomor_surat ? `<div class="mt-1"><span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill font-monospace" style="font-size: 10px;"><i class="ti ti-file-certificate me-1"></i>${escapeHtml(group.nomor_surat)}</span></div>` : ''}
                             </td>
                             <td>
                                 <span class="badge bg-primary-subtle text-primary rounded-pill mb-1">${escapeHtml(group.expertise?.name ?? 'Belum memilih')}</span>
@@ -568,6 +569,11 @@
                                         <li><hr class="dropdown-divider"></li>
                                         <li><h6 class="dropdown-header small text-uppercase">Dokumen & Undangan</h6></li>
                                         <li>
+                                            <button class="dropdown-item btn-edit-nomor-surat" data-id="${group.id}" data-nomor="${escapeHtml(group.nomor_surat || '')}">
+                                                <i class="ti ti-signature text-info me-2"></i>Nomor Surat Resmi
+                                            </button>
+                                        </li>
+                                        <li>
                                             <button class="dropdown-item btn-view-files" data-files="${escapeHtml(JSON.stringify({
                                                 title: group.title,
                                                 leader: group.leader?.name,
@@ -600,7 +606,12 @@
                                         </li>
                                         <li>
                                             <button class="dropdown-item btn-print-document" data-id="${group.id}" data-type="kesepakatan">
-                                                <i class="ti ti-printer text-dark me-2"></i>Cetak Kesepakatan
+                                                <i class="ti ti-handshake text-dark me-2"></i>Cetak Kesepakatan
+                                            </button>
+                                        </li>
+                                        <li>
+                                            <button class="dropdown-item btn-print-document" data-id="${group.id}" data-type="penilaian">
+                                                <i class="ti ti-clipboard-check text-success me-2"></i>Cetak Lembar Penilaian
                                             </button>
                                         </li>
                                         ${canPrintSk ? `
@@ -769,6 +780,42 @@
             Swal.fire('Berhasil', res.message, 'success');
         }).fail(function(err) {
             Swal.fire('Gagal', err.responseJSON?.message || 'Undangan gagal dikirim.', 'error');
+        });
+    });
+
+    $(document).on('click', '.btn-edit-nomor-surat', function() {
+        const groupId = $(this).data('id');
+        const currentNomor = $(this).data('nomor') || '';
+
+        Swal.fire({
+            title: 'Nomor Surat Resmi',
+            text: 'Nomor surat ini akan tercetak pada berkas berita acara, kesepakatan, dan undangan ujian.',
+            input: 'text',
+            inputValue: currentNomor,
+            inputPlaceholder: 'Contoh: 012/TB-FTT/DL-120/09/2026',
+            showCancelButton: true,
+            confirmButtonText: '<i class="ti ti-device-floppy me-1"></i> Simpan',
+            cancelButtonText: 'Batal',
+            showLoaderOnConfirm: true,
+            preConfirm: (value) => {
+                return $.ajax({
+                    url: "{{ url('capstone/admin/groups') }}/" + groupId + "/nomor-surat",
+                    type: "POST",
+                    data: {
+                        _token: '{{ csrf_token() }}',
+                        nomor_surat: value
+                    }
+                }).catch(error => {
+                    Swal.showValidationMessage(error.responseJSON?.message || 'Gagal menyimpan nomor surat.');
+                });
+            },
+            allowOutsideClick: () => !Swal.isLoading()
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire('Tersimpan', 'Nomor surat berhasil diperbarui.', 'success').then(() => {
+                    loadGroups();
+                });
+            }
         });
     });
 

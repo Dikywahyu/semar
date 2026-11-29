@@ -518,6 +518,51 @@
                             <i class="ti ti-calendar-plus me-1"></i> Simpan Usulan Jadwal
                         </button>
                     </form>
+
+                    <!-- Section Nomor Surat & Cetak Dokumen Ujian -->
+                    <div class="border-top pt-3 mt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold small text-uppercase text-secondary mb-0">
+                                <i class="ti ti-file-certificate me-1 text-primary"></i> Nomor Surat & Dokumen
+                            </h6>
+                            @if(!empty($group->nomor_surat))
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill font-monospace" style="font-size: 10px;">
+                                {{ $group->nomor_surat }}
+                            </span>
+                            @endif
+                        </div>
+
+                        <form id="formNomorSurat" class="mb-3">
+                            @csrf
+                            <label class="form-label small text-muted mb-1">Nomor Surat Resmi</label>
+                            <div class="input-group input-group-sm">
+                                <input type="text" name="nomor_surat" id="mhsNomorSurat" class="form-control" value="{{ $group->nomor_surat ?? '' }}" placeholder="Contoh: 012/TB-FTT/DL-120/09/2026">
+                                <button class="btn btn-primary" type="submit" id="btnSubmitNomorSurat">
+                                    <i class="ti ti-device-floppy me-1"></i> Simpan
+                                </button>
+                            </div>
+                            <div class="form-text small text-muted" style="font-size: 11px;">Nomor surat akan dicetak pada seluruh berkas & undangan ujian.</div>
+                        </form>
+
+                        <div class="d-grid gap-2">
+                            <a href="{{ route('capstone.mahasiswa.invitation', $group->id) }}" target="_blank" class="btn btn-outline-secondary btn-sm text-start d-flex justify-content-between align-items-center rounded-3">
+                                <span><i class="ti ti-mail me-2 text-primary"></i> Cetak Undangan Ujian</span>
+                                <i class="ti ti-external-link text-muted"></i>
+                            </a>
+                            <a href="{{ route('capstone.mahasiswa.print', [$group->id, 'berita-acara']) }}" target="_blank" class="btn btn-outline-secondary btn-sm text-start d-flex justify-content-between align-items-center rounded-3">
+                                <span><i class="ti ti-file-text me-2 text-warning"></i> Cetak Berita Acara</span>
+                                <i class="ti ti-external-link text-muted"></i>
+                            </a>
+                            <a href="{{ route('capstone.mahasiswa.print', [$group->id, 'kesepakatan']) }}" target="_blank" class="btn btn-outline-secondary btn-sm text-start d-flex justify-content-between align-items-center rounded-3">
+                                <span><i class="ti ti-handshake me-2 text-success"></i> Cetak Kesepakatan Bersama</span>
+                                <i class="ti ti-external-link text-muted"></i>
+                            </a>
+                            <a href="{{ route('capstone.mahasiswa.print', [$group->id, 'penilaian']) }}" target="_blank" class="btn btn-outline-secondary btn-sm text-start d-flex justify-content-between align-items-center rounded-3">
+                                <span><i class="ti ti-clipboard-check me-2 text-info"></i> Cetak Lembar Penilaian</span>
+                                <i class="ti ti-external-link text-muted"></i>
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
             @endif
@@ -1005,6 +1050,32 @@
             },
             error: function(err) {
                 Swal.fire('Gagal', err.responseJSON?.message || 'Usulan jadwal gagal disimpan.', 'error');
+            }
+        });
+    });
+
+    $('#formNomorSurat').on('submit', function(e) {
+        e.preventDefault();
+        const btn = $('#btnSubmitNomorSurat');
+        btn.prop('disabled', true).html('<i class="ti ti-loader ti-spin me-1"></i> Menyimpan...');
+
+        $.ajax({
+            url: "{{ route('capstone.mahasiswa.nomor-surat', ['groupId' => $group->id ?? 0]) }}",
+            type: 'POST',
+            data: $(this).serialize(),
+            success: function(res) {
+                btn.prop('disabled', false).html('<i class="ti ti-device-floppy me-1"></i> Simpan');
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: res.message || 'Nomor surat berhasil disimpan.',
+                    timer: 1500,
+                    showConfirmButton: false
+                }).then(() => location.reload());
+            },
+            error: function(err) {
+                btn.prop('disabled', false).html('<i class="ti ti-device-floppy me-1"></i> Simpan');
+                Swal.fire('Gagal', err.responseJSON?.message || 'Nomor surat gagal disimpan.', 'error');
             }
         });
     });

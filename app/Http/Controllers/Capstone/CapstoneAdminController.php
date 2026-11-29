@@ -186,11 +186,65 @@ class CapstoneAdminController extends Controller
         return response()->json(['status' => 'success', 'message' => 'Ajuan Capstone berhasil dihapus.']);
     }
 
+    private function authorizeDocumentAccess(CapstoneGroup $group): void
+    {
+        $user = auth()->user();
+        abort_unless($user, 401);
+
+        if ($user->hasAnyRole(['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi'])) {
+            return;
+        }
+
+        // Mahasiswa ketua atau anggota kelompok
+        if ($group->leader_id === $user->id || $group->members()->where('student_id', $user->id)->exists()) {
+            return;
+        }
+
+        // Dosen pembimbing, penguji, atau koordinator keahlian
+        $dosenId = $user->id_dosen ?? $user->dosen?->id_dosen;
+        if ($dosenId && (
+            $group->supervisor_id === $dosenId ||
+            $group->examiner_id === $dosenId ||
+            $group->expertise?->coordinator_id === $dosenId
+        )) {
+            return;
+        }
+
+        abort(403, 'Anda tidak memiliki hak akses untuk melihat atau mencetak dokumen ini.');
+    }
+
+    public function updateNomorSurat(Request $request, $groupId)
+    {
+        $user = auth()->user();
+        abort_unless($user, 401);
+
+        $group = CapstoneGroup::findOrFail($groupId);
+
+        $isAllowed = $user->hasAnyRole(['Super Admin', 'Admin', 'Kaprodi', 'KPS']) ||
+            $group->leader_id === $user->id ||
+            $group->members()->where('student_id', $user->id)->exists();
+
+        abort_unless($isAllowed, 403, 'Anda tidak memiliki wewenang untuk mengubah nomor surat kelompok ini.');
+
+        $validated = $request->validate([
+            'nomor_surat' => 'nullable|string|max:255',
+        ]);
+
+        $group->update([
+            'nomor_surat' => $validated['nomor_surat'] ?? null,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Nomor surat berhasil disimpan.',
+            'nomor_surat' => $group->nomor_surat,
+        ]);
+    }
+
     public function invitation($groupId)
     {
-        $this->authorizeCapstoneAdmin();
         $group = CapstoneGroup::with(['leader', 'members.student', 'supervisor', 'examiner', 'expertise'])->findOrFail($groupId);
-        abort_unless($group->exam_date && $group->exam_time && $group->exam_room, 409, 'Jadwal ujian belum lengkap.');
+        $this->authorizeDocumentAccess($group);
 
         return view('capstone.invitation', compact('group'));
     }
@@ -210,12 +264,16 @@ class CapstoneAdminController extends Controller
 
     public function printDocument($groupId, $type)
     {
-        $this->authorizeCapstoneAdmin();
-        abort_unless(in_array($type, ['berita-acara', 'kesepakatan', 'sk'], true), 404);
-        abort_unless($type !== 'sk' || auth()->user()->hasRole('Super Admin'), 403);
+        abort_unless(in_array($type, ['berita-acara', 'kesepakatan', 'penilaian', 'sk'], true), 404);
+        if ($type === 'sk') {
+            abort_unless(auth()->user()?->hasRole('Super Admin'), 403);
+        }
         $group = CapstoneGroup::with(['leader', 'members.student', 'supervisor', 'examiner', 'expertise'])->findOrFail($groupId);
+        $this->authorizeDocumentAccess($group);
 
-        return view('capstone.print_document', compact('group', 'type'));
+        $components = CapstoneScoreComponent::orderBy('weight', 'desc')->get();
+
+        return view('capstone.print_document', compact('group', 'type', 'components'));
     }
 
     public function gradeRecap(Request $request)
