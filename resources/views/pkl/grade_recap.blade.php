@@ -169,7 +169,7 @@
                 <p>Data lengkap pengajuan, pembimbing, penguji, dan perolehan nilai akhir mahasiswa.</p>
             </div>
             <div class="actions">
-                <a href="{{ route('pkl.admin.dashboard') }}" class="btn btn-outline">
+                <a href="{{ route('pkl.admin.index') }}" class="btn btn-outline">
                     <i class="bi bi-arrow-left"></i> Dashboard PKL
                 </a>
                 <a href="{{ route('pkl.admin.rekap-nilai.export', request()->query()) }}" class="btn btn-success">
