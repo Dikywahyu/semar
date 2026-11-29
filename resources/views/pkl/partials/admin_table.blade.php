@@ -130,15 +130,22 @@
                                     <span class="fw-semibold text-dark">{{ $penguji->nama_dosen }}</span> 
                                     <span class="badge bg-light text-dark border" style="font-size: 10px;">{{ $penguji->pivot->peran }}</span>
                                 </div>
-                                @if($item->ruangan_seminar)
-                                    <a class="btn btn-sm btn-outline-primary mt-2" href="{{ route('pkl.invitation', $item->id) }}" target="_blank" rel="noopener">
-                                        <i class="ti ti-printer me-1"></i> Undangan
-                                    </a>
-                                @endif
                             @empty
                                 <span class="text-danger small">Penguji belum diplot</span>
                             @endforelse
                         </div>
+                        @if($item->tanggal_seminar)
+                            <div class="mt-2 d-flex flex-wrap align-items-center gap-1">
+                                <a class="btn btn-sm btn-outline-primary" href="{{ route('pkl.invitation', $item->id) }}" target="_blank" rel="noopener">
+                                    <i class="ti ti-printer me-1"></i> Undangan
+                                </a>
+                                @if(!empty($item->nomor_surat))
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill font-monospace" style="font-size: 10px;" title="Nomor Surat Undangan">
+                                    {{ $item->nomor_surat }}
+                                </span>
+                                @endif
+                            </div>
+                        @endif
                     @else
                         <span class="text-muted small">- Belum Ada Jadwal -</span>
                     @endif

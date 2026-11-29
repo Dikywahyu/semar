@@ -1390,6 +1390,7 @@ class PklController extends Controller
         $validated = $request->validate([
             'tanggal_seminar' => ['required', 'date', 'after:now'],
             'ruangan_seminar' => ['required', 'string', 'max:255'],
+            'nomor_surat' => ['nullable', 'string', 'max:255'],
             'penguji' => ['required', 'array', 'min:1'],
             'penguji.*.dosen_id' => ['required', 'distinct', 'exists:dosens,id_dosen'],
             'penguji.*.peran' => ['required', Rule::in(['Ketua Penguji', 'Anggota Penguji'])],
@@ -1401,7 +1402,7 @@ class PklController extends Controller
             $pengajuan->dosenPenguji()->sync(collect($validated['penguji'])->mapWithKeys(
                 fn($penguji) => [$penguji['dosen_id'] => ['peran' => $penguji['peran']]]
             )->all());
-            $pengajuan->update([
+            $updateData = [
                 'tanggal_seminar' => $validated['tanggal_seminar'],
                 'ruangan_seminar' => $validated['ruangan_seminar'],
                 'status' => self::STATUS_UJIAN,
@@ -1411,7 +1412,11 @@ class PklController extends Controller
                 'usulan_ruangan_seminar' => null,
                 'catatan_usulan_jadwal' => null,
                 'usulan_dosen_penguji' => null,
-            ]);
+            ];
+            if (array_key_exists('nomor_surat', $validated) && filled($validated['nomor_surat'])) {
+                $updateData['nomor_surat'] = $validated['nomor_surat'];
+            }
+            $pengajuan->update($updateData);
         });
         $isReschedule = $tanggalSebelumnya !== null || $ruanganSebelumnya !== null;
         $this->logPklActivity(
@@ -1553,9 +1558,34 @@ class PklController extends Controller
             })
             ->exists();
         abort_unless($isAdmin || $isStudent || $isAssignedDosen, 403);
-        abort_unless($pengajuan->tanggal_seminar && $pengajuan->ruangan_seminar, 404, 'Undangan tersedia setelah jadwal dan ruangan ditetapkan admin.');
 
         return view('pkl.invitation', compact('pengajuan'));
+    }
+
+    public function updateNomorSurat(Request $request, PengajuanPkl $pengajuan): JsonResponse
+    {
+        $user = auth()->user();
+        abort_unless($user, 401);
+
+        $isAdmin = $user->hasAnyRole(['Super Admin', 'Admin', 'BAAK', 'Akademik', 'Kemahasiswaan', 'Kaprodi', 'Kajur'])
+            || $user->can('academic-edit');
+        $isStudent = $this->mahasiswaProfilesForUser()->whereKey($pengajuan->mahasiswa_registrasi_id)->exists();
+
+        abort_unless($isAdmin || $isStudent, 403, 'Anda tidak memiliki wewenang untuk mengubah nomor surat ujian PKL ini.');
+
+        $validated = $request->validate([
+            'nomor_surat' => 'nullable|string|max:255',
+        ]);
+
+        $pengajuan->update([
+            'nomor_surat' => $validated['nomor_surat'] ?? null,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Nomor surat berhasil disimpan.',
+            'nomor_surat' => $pengajuan->nomor_surat,
+        ]);
     }
 
     public function gradeRecap(Request $request): View

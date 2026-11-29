@@ -292,6 +292,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/route-map/{pengajuan}/acc', [PklController::class, 'routeMapAcc'])->name('route-map.acc');
         Route::post('/route-map/{pengajuan}/schedule', [PklController::class, 'routeMapSchedule'])->name('route-map.schedule.set');
         Route::get('/undangan/{pengajuan}', [PklController::class, 'invitation'])->name('invitation');
+        Route::post('/undangan/{pengajuan}/nomor-surat', [PklController::class, 'updateNomorSurat'])->name('nomor-surat');
         Route::post('/route-map/{pengajuan}/final-approval', [PklController::class, 'routeMapComplete'])->name('route-map.final-approval');
         Route::post('/route-map/{pengajuan}/propose-schedule', [PklController::class, 'routeMapProposeSchedule'])->name('route-map.schedule.propose');
         Route::post('/route-map/{pengajuan}/grade', [PklController::class, 'routeMapGrade'])->name('route-map.grade');

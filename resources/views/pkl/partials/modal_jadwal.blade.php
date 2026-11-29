@@ -20,6 +20,11 @@
                             <label class="form-label fw-semibold">Ruangan / Link Seminar <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="ruangan_seminar" name="ruangan_seminar" placeholder="Cth: Ruang Sidang Lt. 2 / Zoom Meeting" required>
                         </div>
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold">Nomor Surat Undangan Seminar PKL</label>
+                            <input type="text" class="form-control" id="nomor_surat" name="nomor_surat" placeholder="Cth: 012/TB-FTT/DL-120/09/2026">
+                            <small class="text-muted">Nomor surat resmi yang akan dicetak pada lembar undangan seminar PKL.</small>
+                        </div>
                     </div>
 
                     <hr class="my-4 text-muted opacity-25">
@@ -135,6 +140,7 @@
                     const scheduleDate = data.tanggal_seminar || data.usulan_tanggal_seminar || '';
                     $('#tanggal_seminar').val(scheduleDate ? scheduleDate.replace(' ', 'T').slice(0, 16) : '');
                     $('#ruangan_seminar').val(data.ruangan_seminar || data.usulan_ruangan_seminar || '');
+                    $('#nomor_surat').val(data.nomor_surat || '');
 
                     // Reset container penguji
                     $('#listPengujiContainer').empty();

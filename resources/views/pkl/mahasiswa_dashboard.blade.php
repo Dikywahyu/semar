@@ -1163,9 +1163,27 @@
             </form>
             @endif
             @if($pengajuan->tanggal_seminar && $pengajuan->ruangan_seminar)
-            <a href="{{ route('pkl.invitation', $pengajuan->id) }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm w-100 mb-3">
-                <i class="ti ti-printer me-1"></i> Cetak Undangan Ujian
-            </a>
+            <div class="border rounded-3 p-3 mb-3 bg-light">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label small fw-bold mb-0">
+                        <i class="ti ti-file-certificate text-primary me-1"></i> Nomor Surat Undangan
+                    </label>
+                    @if(!empty($pengajuan->nomor_surat))
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill font-monospace" style="font-size: 10px;">
+                        {{ $pengajuan->nomor_surat }}
+                    </span>
+                    @endif
+                </div>
+                <div class="input-group input-group-sm mb-2">
+                    <input type="text" id="mhsPklNomorSurat" class="form-control" value="{{ $pengajuan->nomor_surat ?? '' }}" placeholder="Contoh: 012/TB-FTT/DL-120/09/2026">
+                    <button class="btn btn-primary" type="button" id="btnSavePklNomorSurat" onclick="saveMhsPklNomorSurat({{ $pengajuan->id }})">
+                        <i class="ti ti-device-floppy me-1"></i> Simpan
+                    </button>
+                </div>
+                <a href="{{ route('pkl.invitation', $pengajuan->id) }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm w-100">
+                    <i class="ti ti-printer me-1"></i> Cetak Undangan Ujian PKL
+                </a>
+            </div>
             @endif
             <!-- Daftar Dewan Penguji -->
             <h6 class="fw-bold mb-2 text-slate-700 small text-uppercase tracking-wider">Daftar Penguji</h6>
@@ -1533,5 +1551,34 @@
             }
         });
     });
+
+    function saveMhsPklNomorSurat(pengajuanId) {
+        const val = $('#mhsPklNomorSurat').val().trim();
+        const btn = $('#btnSavePklNomorSurat');
+        btn.prop('disabled', true).html('<i class="ti ti-loader ti-spin me-1"></i> Menyimpan...');
+
+        $.ajax({
+            url: "{{ url('pkl/undangan') }}/" + pengajuanId + "/nomor-surat",
+            type: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+            },
+            data: { nomor_surat: val },
+            success: function(res) {
+                btn.prop('disabled', false).html('<i class="ti ti-device-floppy me-1"></i> Simpan');
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: res.message || 'Nomor surat berhasil disimpan.',
+                    timer: 1500,
+                    showConfirmButton: false
+                }).then(() => location.reload());
+            },
+            error: function(err) {
+                btn.prop('disabled', false).html('<i class="ti ti-device-floppy me-1"></i> Simpan');
+                Swal.fire('Gagal', err.responseJSON?.message || 'Nomor surat gagal disimpan.', 'error');
+            }
+        });
+    }
 </script>
 @endpush
