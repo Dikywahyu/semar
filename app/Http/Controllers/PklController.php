@@ -1562,7 +1562,7 @@ class PklController extends Controller
     {
         $this->authorizeAdmin();
         $submissions = $this->filteredSubmissions($request)
-            ->with(['detailNilai.komponen', 'mahasiswaRegistrasi'])
+            ->with(['detailNilai.komponen', 'mahasiswaRegistrasi', 'dosenPembimbing', 'dosenPenguji'])
             ->get()
             ->each(function ($pengajuan) {
                 $pengajuan->setAttribute('nilai_rekap', $this->weightedFinalScore($pengajuan));
@@ -1575,18 +1575,22 @@ class PklController extends Controller
     {
         $this->authorizeAdmin();
         $submissions = $this->filteredSubmissions($request)
-            ->with(['detailNilai.komponen', 'mahasiswaRegistrasi'])
+            ->with(['detailNilai.komponen', 'mahasiswaRegistrasi', 'dosenPembimbing', 'dosenPenguji'])
             ->get();
 
         return response()->streamDownload(function () use ($submissions) {
             $output = fopen('php://output', 'w');
-            fputcsv($output, ['NIM', 'Nama Mahasiswa', 'Instansi', 'Semester', 'Nilai Akhir', 'Nilai Huruf', 'Status']);
+            fputcsv($output, ['No', 'NIM', 'Nama Mahasiswa', 'Instansi', 'Dosen Pembimbing', 'Dosen Penguji', 'Semester', 'Nilai Akhir', 'Nilai Huruf', 'Status']);
+            $no = 1;
             foreach ($submissions as $pengajuan) {
                 $score = $this->weightedFinalScore($pengajuan);
                 fputcsv($output, [
+                    $no++,
                     $this->csvSafe($pengajuan->mahasiswaRegistrasi?->nim),
                     $this->csvSafe($pengajuan->mahasiswaRegistrasi?->nama_mahasiswa),
                     $this->csvSafe($pengajuan->nama_instansi),
+                    $this->csvSafe($pengajuan->dosenPembimbing?->nama_dosen ?? '-'),
+                    $this->csvSafe($pengajuan->dosenPenguji?->nama_dosen ?? '-'),
                     $this->csvSafe($pengajuan->id_semester),
                     $score,
                     $score === null ? $pengajuan->nilai_huruf : $this->letterGrade($score),
