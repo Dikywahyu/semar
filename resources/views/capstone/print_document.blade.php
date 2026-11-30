@@ -148,7 +148,7 @@
         .content-layer {
             position: relative;
             z-index: 2;
-            padding-top: 45mm;
+            padding-top: 50mm;
             padding-left: 24mm;
             padding-right: 22mm;
             padding-bottom: 18mm;
@@ -252,6 +252,7 @@
         if ($group->supervisor) {
             $dosensPenilai->push([
                 'id' => 'pembimbing',
+                'role' => 'pembimbing',
                 'label' => 'Dosen Pembimbing: ' . $group->supervisor->nama_dosen,
                 'peran' => 'Dosen Pembimbing',
                 'dosen' => $group->supervisor
@@ -260,6 +261,7 @@
         if ($group->examiner) {
             $dosensPenilai->push([
                 'id' => 'penguji',
+                'role' => 'penguji',
                 'label' => 'Dosen Penguji: ' . $group->examiner->nama_dosen,
                 'peran' => 'Dosen Penguji',
                 'dosen' => $group->examiner
@@ -268,6 +270,7 @@
         if ($dosensPenilai->isEmpty()) {
             $dosensPenilai->push([
                 'id' => 'penilai',
+                'role' => 'pembimbing',
                 'label' => 'Dosen Penilai',
                 'peran' => 'Dosen Penilai',
                 'dosen' => null
@@ -636,49 +639,78 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @if(isset($components) && $components->count() > 0)
-                                    @foreach($components as $cIdx => $comp)
+                                @php
+                                    $dosenRole = $dItem['role'] ?? ($dItem['id'] === 'pembimbing' ? 'pembimbing' : 'penguji');
+                                    $filteredComponents = isset($components) ? $components->where('category', $dosenRole)->values() : collect();
+                                    $totalBobot = $filteredComponents->sum('percentage');
+                                @endphp
+                                @if($filteredComponents->count() > 0)
+                                    @foreach($filteredComponents as $cIdx => $comp)
                                     <tr>
                                         <td style="text-align: center;">{{ $cIdx + 1 }}</td>
                                         <td>{{ $comp->name }}</td>
-                                        <td style="text-align: center;">{{ $comp->percentage ?? $comp->weight ?? '-' }}%</td>
+                                        <td style="text-align: center;">{{ (float)($comp->percentage ?? $comp->weight ?? 0) }}%</td>
                                         <td style="text-align: center;"></td>
                                         <td style="text-align: center;"></td>
                                     </tr>
                                     @endforeach
                                 @else
-                                    <tr>
-                                        <td style="text-align: center;">1</td>
-                                        <td>Usaha untuk mencari bahan / konsultasi proyek</td>
-                                        <td style="text-align: center;">20%</td>
-                                        <td></td>
-                                        <td></td>
-                                    </tr>
-                                    <tr>
-                                        <td style="text-align: center;">2</td>
-                                        <td>Frekuensi asistensi / konsultasi berkala</td>
-                                        <td style="text-align: center;">10%</td>
-                                        <td></td>
-                                        <td></td>
-                                    </tr>
-                                    <tr>
-                                        <td style="text-align: center;">3</td>
-                                        <td>Pemahaman materi dan penyelesaian tugas capstone design</td>
-                                        <td style="text-align: center;">60%</td>
-                                        <td></td>
-                                        <td></td>
-                                    </tr>
-                                    <tr>
-                                        <td style="text-align: center;">4</td>
-                                        <td>Kualitas penyusunan laporan akhir capstone design</td>
-                                        <td style="text-align: center;">10%</td>
-                                        <td></td>
-                                        <td></td>
-                                    </tr>
+                                    @if($dosenRole === 'pembimbing')
+                                        <tr>
+                                            <td style="text-align: center;">1</td>
+                                            <td>Usaha untuk mencari bahan / konsultasi proyek</td>
+                                            <td style="text-align: center;">20%</td>
+                                            <td></td>
+                                            <td></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="text-align: center;">2</td>
+                                            <td>Frekuensi asistensi / konsultasi berkala</td>
+                                            <td style="text-align: center;">10%</td>
+                                            <td></td>
+                                            <td></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="text-align: center;">3</td>
+                                            <td>Pemahaman materi dan penyelesaian tugas capstone design</td>
+                                            <td style="text-align: center;">60%</td>
+                                            <td></td>
+                                            <td></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="text-align: center;">4</td>
+                                            <td>Kualitas penyusunan laporan akhir capstone design</td>
+                                            <td style="text-align: center;">10%</td>
+                                            <td></td>
+                                            <td></td>
+                                        </tr>
+                                    @else
+                                        <tr>
+                                            <td style="text-align: center;">1</td>
+                                            <td>Presentasi dan Penguasaan Materi Capstone Design</td>
+                                            <td style="text-align: center;">40%</td>
+                                            <td></td>
+                                            <td></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="text-align: center;">2</td>
+                                            <td>Kualitas Produk / Desain dan Gambar Kerja</td>
+                                            <td style="text-align: center;">40%</td>
+                                            <td></td>
+                                            <td></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="text-align: center;">3</td>
+                                            <td>Kemampuan Argumentasi dan Tanggapan terhadap Pertanyaan</td>
+                                            <td style="text-align: center;">20%</td>
+                                            <td></td>
+                                            <td></td>
+                                        </tr>
+                                    @endif
                                 @endif
                                 <tr style="font-weight: bold; background-color: #fafafa;">
                                     <td colspan="2" style="text-align: center;">TOTAL NILAI AKHIR (MAKS. 100)</td>
-                                    <td style="text-align: center;">100%</td>
+                                    <td style="text-align: center;">{{ $filteredComponents->count() > 0 ? (float)$totalBobot : 100 }}%</td>
                                     <td></td>
                                     <td></td>
                                 </tr>
