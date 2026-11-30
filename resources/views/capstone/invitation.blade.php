@@ -364,7 +364,7 @@
                         <tr>
                             <td style="text-align: center;">{{ $idx + 1 }}</td>
                             <td><strong>{{ $mhs->name }}</strong></td>
-                            <td style="text-align: center;">{{ $mhs->nim }}</td>
+                            <td style="text-align: center;">{{ $mhs->nim ?? $mhs->identifier_number ?? '-' }}</td>
                             <td style="text-align: center;">Teknik Sipil</td>
                             @if($idx === 0)
                             <td rowspan="{{ $totalRows }}" style="vertical-align: middle; font-size: 9.5pt; text-align: justify;">

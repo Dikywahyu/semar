@@ -127,4 +127,44 @@ class User extends Authenticatable
 
         return $this->getDosenProfile()?->id_dosen;
     }
+
+    public function getMahasiswaProfile(): ?\App\Models\Mahasiswa\MahasiswaRegistrasi
+    {
+        return \App\Models\Mahasiswa\MahasiswaRegistrasi::query()
+            ->where(function ($query) {
+                $hasIdentity = false;
+                if (filled($this->email)) {
+                    $query->where('email', $this->email);
+                    $hasIdentity = true;
+                }
+                if (filled($this->identifier_number)) {
+                    $hasIdentity
+                        ? $query->orWhere('nim', $this->identifier_number)
+                        : $query->where('nim', $this->identifier_number);
+                    $hasIdentity = true;
+                }
+                if (! $hasIdentity) {
+                    $query->whereRaw('1 = 0');
+                }
+            })
+            ->first();
+    }
+
+    public function getMahasiswaAttribute(): ?\App\Models\Mahasiswa\MahasiswaRegistrasi
+    {
+        return $this->getMahasiswaProfile();
+    }
+
+    public function getNimAttribute(): ?string
+    {
+        if (isset($this->attributes['nim']) && filled($this->attributes['nim'])) {
+            return (string) $this->attributes['nim'];
+        }
+
+        if (isset($this->attributes['identifier_number']) && filled($this->attributes['identifier_number'])) {
+            return (string) $this->attributes['identifier_number'];
+        }
+
+        return $this->getMahasiswaProfile()?->nim;
+    }
 }

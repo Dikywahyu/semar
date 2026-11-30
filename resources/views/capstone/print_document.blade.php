@@ -324,7 +324,7 @@
                 @else
                     @foreach($allMembers as $mIdx => $mItem)
                         <option value="sheet-mhs-{{ $mItem->id }}">
-                            Lembar {{ $mIdx + 1 }}: {{ $mItem->name }} ({{ $mItem->nim }})
+                            Lembar {{ $mIdx + 1 }}: {{ $mItem->name }} ({{ $mItem->nim ?? $mItem->identifier_number ?? '-' }})
                         </option>
                     @endforeach
                 @endif
@@ -377,7 +377,7 @@
                         <tr>
                             <td>2. NIM</td>
                             <td>:</td>
-                            <td><strong>{{ $mhs->nim }}</strong></td>
+                            <td><strong>{{ $mhs->nim ?? $mhs->identifier_number ?? '-' }}</strong></td>
                         </tr>
                         <tr>
                             <td>3. Program Studi</td>
@@ -494,7 +494,7 @@
                         <tr>
                             <td>NIM</td>
                             <td>:</td>
-                            <td><strong>{{ $mhs->nim }}</strong></td>
+                            <td><strong>{{ $mhs->nim ?? $mhs->identifier_number ?? '-' }}</strong></td>
                         </tr>
                         <tr>
                             <td>Program Studi</td>
@@ -597,7 +597,7 @@
                             <tr>
                                 <td>NIM</td>
                                 <td>:</td>
-                                <td><strong>{{ $mhs->nim }}</strong></td>
+                                <td><strong>{{ $mhs->nim ?? $mhs->identifier_number ?? '-' }}</strong></td>
                             </tr>
                             <tr>
                                 <td>Program Studi</td>
@@ -776,14 +776,14 @@
                         <tr>
                             <td style="width: 140px;">Nama Kelompok / Ketua</td>
                             <td style="width: 12px;">:</td>
-                            <td><strong>{{ $group->leader?->name }} (NIM. {{ $group->leader?->nim }})</strong></td>
+                            <td><strong>{{ $group->leader?->name }} (NIM. {{ $group->leader?->nim ?? $group->leader?->identifier_number ?? '-' }})</strong></td>
                         </tr>
                         <tr>
                             <td>Anggota Kelompok</td>
                             <td>:</td>
                             <td>
                                 @foreach($group->members->where('status', 'accepted') as $idx => $member)
-                                    {{ $idx + 1 }}. {{ $member->student?->name }} (NIM. {{ $member->student?->nim }})@if(!$loop->last)<br>@endif
+                                    {{ $idx + 1 }}. {{ $member->student?->name }} (NIM. {{ $member->student?->nim ?? $member->student?->identifier_number ?? '-' }})@if(!$loop->last)<br>@endif
                                 @endforeach
                             </td>
                         </tr>
