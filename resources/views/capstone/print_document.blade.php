@@ -413,7 +413,7 @@
                     <div style="border: 1px solid #111; padding: 6px 12px; margin: 10px 0; background: #fafafa; font-size: 10.5pt;">
                         Berdasarkan hasil evaluasi dan penilaian dari Tim Penguji, maka mahasiswa yang bersangkutan dinyatakan:
                         <div style="text-align: center; margin: 8px 0; font-size: 12pt; font-weight: bold; letter-spacing: 1px;">
-                            L U L U S &nbsp;/&nbsp; <del>T I D A K &nbsp; L U L U S</del> *)
+                            L U L U S &nbsp;/&nbsp; T I D A K &nbsp; L U L U S *)
                         </div>
                         <div style="display: flex; justify-content: space-around; font-size: 10.5pt; font-weight: bold;">
                             <span>Nilai Angka : ................</span>
