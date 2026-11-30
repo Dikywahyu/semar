@@ -445,7 +445,7 @@
                                     <table style="width: 100%; margin-top: 6px; font-size: 9.5pt; border-collapse: collapse;">
                                         <tr>
                                             <td style="vertical-align: bottom; height: 38px;">1. Dosen Pembimbing</td>
-                                            <td style="vertical-align: bottom; width: 110px; text-align: center;">( .................................. )</td>
+                                            <td style="vertical-align: bottom; width: 140px; text-align: center;">( .................................. )</td>
                                         </tr>
                                         <tr>
                                             <td colspan="2" style="font-size: 8.5pt; color: #333; padding-left: 14px;">{{ $group->supervisor?->nama_dosen }}</td>
