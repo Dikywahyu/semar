@@ -74,6 +74,20 @@
         .btn-secondary-tool:hover {
             background: #334155;
         }
+        .select-sheet {
+            background: #334155;
+            border: 1px solid #475569;
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12.5px;
+            max-width: 250px;
+        }
+        .select-sheet:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: #1e293b;
+        }
         .input-nomor {
             background: #334155;
             border: 1px solid #475569;
@@ -81,7 +95,7 @@
             padding: 5px 10px;
             border-radius: 5px;
             font-size: 12.5px;
-            width: 250px;
+            width: 220px;
         }
         .input-nomor:focus {
             outline: none;
@@ -92,7 +106,9 @@
             padding-top: 70px;
             padding-bottom: 40px;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
         }
         .page {
             position: relative;
@@ -102,6 +118,13 @@
             background-color: #ffffff;
             box-shadow: 0 4px 15px rgba(0,0,0,0.15);
             overflow: hidden;
+            page-break-after: always;
+            page-break-inside: avoid;
+            break-after: page;
+        }
+        .page:last-child {
+            page-break-after: auto;
+            break-after: auto;
         }
         .kop-image {
             position: absolute;
@@ -129,14 +152,6 @@
             vertical-align: top;
             padding: 1px 0;
             font-size: 11pt;
-        }
-        .section-title {
-            text-align: center;
-            font-weight: bold;
-            font-size: 12pt;
-            text-decoration: underline;
-            margin: 10px 0 14px 0;
-            letter-spacing: 0.5px;
         }
         .info-table {
             width: 100%;
@@ -194,13 +209,51 @@
                 margin: 0;
                 width: 210mm;
                 height: 297mm;
-                page-break-after: avoid;
+                page-break-after: always;
                 page-break-inside: avoid;
+                break-after: page;
+            }
+            .page:last-child {
+                page-break-after: auto;
+                break-after: auto;
             }
         }
     </style>
 </head>
 <body>
+
+    @php
+        $invitationDosens = collect();
+        if ($group->supervisor) {
+            $invitationDosens->push([
+                'id' => 'pembimbing',
+                'label' => 'Dosen Pembimbing: ' . $group->supervisor->nama_dosen,
+                'peran' => 'Dosen Pembimbing',
+                'dosen' => $group->supervisor
+            ]);
+        }
+        if ($group->examiner) {
+            $invitationDosens->push([
+                'id' => 'penguji',
+                'label' => 'Dosen Penguji: ' . $group->examiner->nama_dosen,
+                'peran' => 'Dosen Penguji',
+                'dosen' => $group->examiner
+            ]);
+        }
+        if ($invitationDosens->isEmpty()) {
+            $invitationDosens->push([
+                'id' => 'umum',
+                'label' => 'Tim Penguji Capstone',
+                'peran' => 'Tim Penguji',
+                'dosen' => null
+            ]);
+        }
+
+        $allMembers = collect([$group->leader])->merge(
+            $group->members->where('status', 'accepted')->pluck('student')
+        )->filter()->unique('id');
+        $totalRows = $allMembers->count();
+    @endphp
 
     <!-- Toolbar Atas (No-Print) -->
     <div class="toolbar">
@@ -211,6 +264,12 @@
             <span style="font-weight: 600; color: #cbd5e1;">| Undangan Ujian Capstone Design</span>
         </div>
         <div class="toolbar-group">
+            <select class="select-sheet" onchange="filterSheet(this.value)">
+                <option value="all">Tampilkan Semua ({{ $invitationDosens->count() }} Lembar)</option>
+                @foreach($invitationDosens as $dItem)
+                    <option value="{{ $dItem['id'] }}">{{ $dItem['label'] }}</option>
+                @endforeach
+            </select>
             <span style="color: #94a3b8; font-size: 12px;">No. Surat:</span>
             <input type="text" id="nomorSuratInput" class="input-nomor" value="{{ $group->nomor_surat ?? '' }}" placeholder="Contoh: 012/TB-FTT/DL-120/09/2026">
             <button onclick="saveNomorSurat()" id="btnSaveNomor" class="btn-tool btn-secondary-tool">
@@ -222,9 +281,10 @@
         </div>
     </div>
 
-    <!-- Halaman Dokumen A4 -->
+    <!-- Halaman Dokumen A4 (Per Dosen Penerima Undangan) -->
     <div class="print-page-wrapper">
-        <div class="page">
+        @foreach($invitationDosens as $invIdx => $invItem)
+        <div class="page" data-sheet="{{ $invItem['id'] }}">
             <!-- Kop Surat Latar Belakang -->
             <img src="{{ asset('kop.jpg') }}" class="kop-image" alt="Kop Surat FTT UNITRI">
 
@@ -234,7 +294,7 @@
                     <tr>
                         <td style="width: 80px;">Nomor</td>
                         <td style="width: 15px;">:</td>
-                        <td style="width: 320px;" id="dispNomorSurat">{{ $group->nomor_surat ?: '.../TB- FTT /DL-120 /' . date('m/Y') }}</td>
+                        <td style="width: 320px;" class="dispNomorSurat">{{ $group->nomor_surat ?: '.../TB- FTT /DL-120 /' . date('m/Y') }}</td>
                         <td style="text-align: right;">Malang, {{ $group->exam_date ? \Carbon\Carbon::parse($group->exam_date)->translatedFormat('d F Y') : \Carbon\Carbon::now()->translatedFormat('d F Y') }}</td>
                     </tr>
                     <tr>
@@ -253,16 +313,15 @@
 
                 <div style="margin-top: 10px; margin-bottom: 12px;">
                     Kepada Yth.<br>
-                    <strong>Bapak / Ibu Dosen Tim Penguji Capstone Design:</strong><br>
-                    1. {{ $group->supervisor?->nama_dosen ?? 'Dosen Pembimbing' }} (Dosen Pembimbing)<br>
-                    2. {{ $group->examiner?->nama_dosen ?? 'Dosen Penguji' }} (Dosen Penguji)<br>
+                    <strong>{{ $invItem['peran'] }} Capstone Design:</strong><br>
+                    <strong>{{ $invItem['dosen']?->nama_dosen ?? 'Bapak / Ibu Dosen Tim Penguji' }}</strong><br>
                     Fakultas Teknik dan Teknologi - Universitas Tribhuwana Tunggadewi<br>
                     di - <br>
                     &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<strong>T E M P A T</strong>
                 </div>
 
                 <p style="margin: 8px 0; text-align: justify; text-indent: 28px;">
-                    Dengan hormat, sehubungan dengan pelaksanaan Ujian Capstone Design bagi Mahasiswa Program Studi Teknik Sipil Fakultas Teknik dan Teknologi Universitas Tribhuwana Tunggadewi Malang Semester {{ \Carbon\Carbon::now()->month >= 8 || \Carbon\Carbon::now()->month <= 1 ? 'Ganjil' : 'Genap' }} Tahun Akademik {{ date('Y') }}/{{ date('Y')+1 }}, maka dengan ini kami mengundang Bapak/Ibu Dosen untuk berkenan hadir sebagai Tim Penguji yang akan diselenggarakan pada:
+                    Dengan hormat, sehubungan dengan pelaksanaan Ujian Capstone Design bagi Mahasiswa Program Studi Teknik Sipil Fakultas Teknik dan Teknologi Universitas Tribhuwana Tunggadewi Malang Semester {{ \Carbon\Carbon::now()->month >= 8 || \Carbon\Carbon::now()->month <= 1 ? 'Ganjil' : 'Genap' }} Tahun Akademik {{ date('Y') }}/{{ date('Y')+1 }}, maka dengan ini kami mengundang Bapak/Ibu Dosen untuk berkenan hadir sebagai {{ $invItem['peran'] }} yang akan diselenggarakan pada:
                 </p>
 
                 <table class="info-table" style="margin-left: 20px; width: 95%;">
@@ -301,16 +360,10 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @php
-                            $allMembers = collect([$group->leader])->merge(
-                                $group->members->where('status', 'accepted')->pluck('student')
-                            )->filter()->unique('id');
-                            $totalRows = $allMembers->count();
-                        @endphp
                         @foreach($allMembers as $idx => $mhs)
                         <tr>
                             <td style="text-align: center;">{{ $idx + 1 }}</td>
-                            <td>{{ $mhs->name }}</td>
+                            <td><strong>{{ $mhs->name }}</strong></td>
                             <td style="text-align: center;">{{ $mhs->nim }}</td>
                             <td style="text-align: center;">Teknik Sipil</td>
                             @if($idx === 0)
@@ -344,13 +397,25 @@
                 </div>
             </div>
         </div>
+        @endforeach
     </div>
 
     <script>
+        function filterSheet(sheetId) {
+            const pages = document.querySelectorAll('.page');
+            pages.forEach(p => {
+                if (!sheetId || sheetId === 'all' || p.dataset.sheet === sheetId) {
+                    p.style.display = 'block';
+                } else {
+                    p.style.display = 'none';
+                }
+            });
+        }
+
         function saveNomorSurat() {
             const input = document.getElementById('nomorSuratInput');
             const btn = document.getElementById('btnSaveNomor');
-            const disp = document.getElementById('dispNomorSurat');
+            const disps = document.querySelectorAll('.dispNomorSurat');
             const val = input.value.trim();
 
             btn.disabled = true;
@@ -370,7 +435,9 @@
                 btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-save"></i> Simpan';
                 if (data.status === 'success') {
-                    disp.textContent = val || '.../TB- FTT /DL-120 /{{ date("m/Y") }}';
+                    disps.forEach(d => {
+                        d.textContent = val || '.../TB- FTT /DL-120 /{{ date("m/Y") }}';
+                    });
                     alert('Nomor surat berhasil disimpan!');
                 } else {
                     alert(data.message || 'Gagal menyimpan nomor surat.');

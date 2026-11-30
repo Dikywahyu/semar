@@ -513,7 +513,12 @@
                         let jadwalHtml = '';
                         if (group.exam_date) {
                             jadwalHtml = `<div class="fw-semibold text-dark mt-1"><i class="ti ti-calendar-check text-success me-1"></i>${escapeHtml(group.exam_date)} · ${escapeHtml(String(group.exam_time || '').slice(0,5))}</div>
-                                          <div class="small text-muted"><i class="ti ti-map-pin text-danger me-1"></i>${escapeHtml(group.exam_room || 'Ruang TBD')}</div>`;
+                                          <div class="small text-muted"><i class="ti ti-map-pin text-danger me-1"></i>${escapeHtml(group.exam_room || 'Ruang TBD')}</div>
+                                          <div class="mt-1">
+                                              <a class="btn btn-xs btn-outline-primary py-0 px-2 rounded-pill" style="font-size: 11px;" target="_blank" href="{{ url('capstone/admin/invitation') }}/${group.id}">
+                                                  <i class="ti ti-printer me-1"></i>Undangan
+                                              </a>
+                                          </div>`;
                         } else if (group.proposed_exam_date) {
                             jadwalHtml = `<div class="small text-warning-emphasis mt-1"><i class="ti ti-clock me-1"></i>Usulan: ${escapeHtml(group.proposed_exam_date)} (${escapeHtml(String(group.proposed_exam_time || '').slice(0,5))})</div>`;
                         } else {
@@ -618,13 +623,8 @@
                                         </li>
                                         <li>
                                             <a class="dropdown-item" target="_blank" href="{{ url('capstone/admin/invitation') }}/${group.id}">
-                                                <i class="ti ti-file-text text-secondary me-2"></i>Lihat Undangan
+                                                <i class="ti ti-printer text-primary me-2"></i>Cetak Undangan Ujian
                                             </a>
-                                        </li>
-                                        <li>
-                                            <button class="dropdown-item btn-send-invitation" data-id="${group.id}">
-                                                <i class="ti ti-send text-primary me-2"></i>Kirim Undangan
-                                            </button>
                                         </li>
                                         <li>
                                             <button class="dropdown-item btn-print-document" data-id="${group.id}" data-type="berita-acara">
