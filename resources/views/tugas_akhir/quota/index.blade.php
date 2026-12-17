@@ -10,7 +10,7 @@
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">
                 <h3 class="fw-bold mb-0">Rekap Kuota & Beban Dosen</h3>
-                <span class="badge bg-dark-subtle text-dark rounded-pill">Panel Dosen & Admin</span>
+                <span class="badge bg-dark text-white rounded-pill" style="color: #ffffff !important;">Panel Dosen & Admin</span>
             </div>
             <div class="text-muted">Semester Aktif: <strong>{{ $ctx['semester']?->nama ?? 'Belum ditetapkan' }}</strong></div>
         </div>

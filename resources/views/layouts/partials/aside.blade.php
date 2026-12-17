@@ -16,10 +16,23 @@
         @endphp
 
         @if($menuCollection->isNotEmpty())
+        <div class="px-3 pt-2 pb-1">
+            <div class="input-group input-group-sm rounded-3 border bg-light-subtle overflow-hidden">
+                <span class="input-group-text bg-transparent border-0 text-muted pe-1">
+                    <i class="ti ti-search fs-4"></i>
+                </span>
+                <input type="text" id="sidebarMenuSearch" class="form-control border-0 bg-transparent shadow-none ps-1"
+                       placeholder="Cari menu..." autocomplete="off">
+                <button type="button" id="sidebarMenuClear" class="btn btn-sm border-0 bg-transparent text-muted d-none" title="Bersihkan">
+                    <i class="ti ti-x fs-4"></i>
+                </button>
+            </div>
+        </div>
         <nav class="sidebar-nav scroll-sidebar" data-simplebar>
             <ul id="sidebarnav">
                 @foreach($menuCollection->groupBy('category') as $category => $items)
-                <li class="nav-small-cap">
+                @php $catIndex = $loop->index; @endphp
+                <li class="nav-small-cap" data-cat-group="{{ $catIndex }}">
                     <i class="ti ti-dots nav-small-cap-icon fs-4"></i>
                     <span class="hide-menu text-uppercase fw-bold fs-2">{{ $category ?: 'General' }}</span>
                 </li>
@@ -29,7 +42,9 @@
                 // Memastikan akses attribute aman baik format Array ['key'] atau Object ->key
                 $menu = (array) $menu;
                 @endphp
-                <li class="sidebar-item {{ ($menu['active'] ?? false) ? 'selected' : '' }}">
+                <li class="sidebar-item {{ ($menu['active'] ?? false) ? 'selected' : '' }}"
+                    data-cat-group="{{ $catIndex }}"
+                    data-search-text="{{ strtolower(($menu['title'] ?? '') . ' ' . ($category ?? '')) }}">
                     <a class="sidebar-link {{ $menu['class'] ?? '' }} {{ ($menu['active'] ?? false) ? 'active' : '' }}"
                         href="{{ $menu['url'] ?? '#' }}"
                         aria-expanded="false">
@@ -45,8 +60,64 @@
                 </li>
                 @endforeach
                 @endforeach
+                <li id="sidebarMenuEmpty" class="px-3 py-3 text-center text-muted small d-none">
+                    <i class="ti ti-search-off d-block fs-5 mb-1"></i>
+                    Menu tidak ditemukan
+                </li>
             </ul>
         </nav>
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const input = document.getElementById('sidebarMenuSearch');
+            const clearBtn = document.getElementById('sidebarMenuClear');
+            const emptyEl = document.getElementById('sidebarMenuEmpty');
+            if (!input) return;
+
+            const items = Array.from(document.querySelectorAll('#sidebarnav .sidebar-item[data-search-text]'));
+            const caps = Array.from(document.querySelectorAll('#sidebarnav .nav-small-cap[data-cat-group]'));
+
+            function filterSidebar() {
+                const q = (input.value || '').trim().toLowerCase();
+                if (clearBtn) clearBtn.classList.toggle('d-none', q === '');
+
+                const visiblePerCat = {};
+                let totalVisible = 0;
+
+                items.forEach(item => {
+                    const text = item.getAttribute('data-search-text') || '';
+                    const match = q === '' || text.includes(q);
+                    item.classList.toggle('d-none', !match);
+                    if (match) {
+                        const grp = item.getAttribute('data-cat-group');
+                        visiblePerCat[grp] = (visiblePerCat[grp] || 0) + 1;
+                        totalVisible++;
+                    }
+                });
+
+                caps.forEach(cap => {
+                    const grp = cap.getAttribute('data-cat-group');
+                    cap.classList.toggle('d-none', !visiblePerCat[grp]);
+                });
+
+                if (emptyEl) emptyEl.classList.toggle('d-none', totalVisible > 0);
+            }
+
+            input.addEventListener('input', filterSidebar);
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    input.value = '';
+                    filterSidebar();
+                }
+            });
+            if (clearBtn) {
+                clearBtn.addEventListener('click', function () {
+                    input.value = '';
+                    filterSidebar();
+                    input.focus();
+                });
+            }
+        });
+        </script>
         @else
         <div class="p-3 text-center text-muted fs-2">
             Tidak ada menu yang tersedia.

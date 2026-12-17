@@ -10,7 +10,7 @@
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">
                 <h3 class="fw-bold mb-0">Seminar Hasil (Semhas)</h3>
-                <span class="badge {{ $viewMode === 'student' ? 'bg-info-subtle text-info' : 'bg-dark-subtle text-dark' }} rounded-pill">
+                <span class="badge {{ $viewMode === 'student' ? 'bg-info text-white' : 'bg-dark text-white' }} rounded-pill" style="color: #ffffff !important;">
                     {{ $viewMode === 'student' ? 'Tampilan Mahasiswa' : 'Panel Dosen & Admin' }}
                 </span>
             </div>

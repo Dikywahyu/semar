@@ -210,6 +210,7 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
         Route::post('{sempro}/panel', [TaSemproController::class, 'plotPanel'])->name('panel');
         Route::post('kuota-override', [TaSemproController::class, 'overrideQuota'])->name('quota.override');
         Route::post('import-plotting', [TaSemproController::class, 'importPlotting'])->name('import');
+        Route::get('template-plotting', [TaSemproController::class, 'downloadPlottingTemplate'])->name('import.template');
         Route::post('{sempro}/konsultasi', [TaSemproController::class, 'uploadConsultation'])->name('consultation.upload');
         Route::post('{sempro}/konsultasi/acc', [TaSemproController::class, 'approveConsultation'])->name('consultation.approve');
         Route::post('{sempro}/jadwal/usulan', [TaSemproController::class, 'proposeSchedule'])->name('schedule.propose');

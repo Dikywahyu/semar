@@ -10,7 +10,7 @@
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">
                 <h3 class="fw-bold mb-0">Seminar Proposal (Sempro)</h3>
-                <span class="badge {{ $viewMode === 'student' ? 'bg-info-subtle text-info' : 'bg-dark-subtle text-dark' }} rounded-pill">
+                <span class="badge {{ $viewMode === 'student' ? 'bg-info text-white' : 'bg-dark text-white' }} rounded-pill" style="color: #ffffff !important;">
                     {{ $viewMode === 'student' ? 'Tampilan Mahasiswa' : 'Panel Dosen & Admin' }}
                 </span>
             </div>
@@ -268,6 +268,9 @@
                                 <input type="file" name="file" class="form-control form-control-sm" accept=".xlsx,.xls,.csv" required>
                                 <button type="submit" class="btn btn-sm btn-primary">Import</button>
                             </form>
+                            <a href="{{ route('ta.sempro.import.template') }}" class="btn btn-sm btn-outline-success">
+                                <i class="ti ti-download me-1"></i> Download Template
+                            </a>
                             <a href="{{ route('ta.quota.index') }}" class="btn btn-sm btn-outline-dark">
                                 <i class="ti ti-users me-1"></i> Lihat Kuota & Beban Dosen
                             </a>

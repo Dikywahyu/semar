@@ -4,6 +4,7 @@ namespace App\Http\Controllers\TugasAkhir;
 
 use App\Exports\TugasAkhir\TaDosenQuotaExport;
 use App\Exports\TugasAkhir\TaSemproExport;
+use App\Exports\TugasAkhir\TaSemproPlottingTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Imports\TugasAkhir\TaSemproPlottingImport;
 use App\Models\Dosen\Dosen;
@@ -245,6 +246,17 @@ class TaSemproController extends Controller
         Excel::import(new TaSemproPlottingImport($semester?->id, $request->user()->id), $request->file('file'));
 
         return back()->with('success', 'Import plotting P2 dan Penguji Sempro berhasil.');
+    }
+
+    public function downloadPlottingTemplate(Request $request): BinaryFileResponse
+    {
+        abort_unless($this->context->isKaprodi($request->user()) || $this->context->isSuperAdmin($request->user()), 403);
+        $semester = $this->context->activeSemester();
+
+        return Excel::download(
+            new TaSemproPlottingTemplateExport($semester?->id),
+            'template-plotting-sempro-' . date('Ymd-His') . '.xlsx'
+        );
     }
 
     public function uploadConsultation(Request $request, TaSempro $sempro): RedirectResponse
