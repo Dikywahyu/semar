@@ -23,13 +23,41 @@ class TaSemhasController extends Controller
 
     public function index(Request $request)
     {
+        $user = $request->user();
+        $isManager = $this->context->isAdmin($user)
+            || $this->context->isKaprodi($user)
+            || $this->context->isKoordinator($user)
+            || $this->context->isDosen($user);
+
+        return redirect()->route($isManager ? 'ta.semhas.admin' : 'ta.semhas.student');
+    }
+
+    public function studentIndex(Request $request)
+    {
+        return $this->renderView($request, 'student');
+    }
+
+    public function adminIndex(Request $request)
+    {
+        $user = $request->user();
+        $isManager = $this->context->isAdmin($user)
+            || $this->context->isKaprodi($user)
+            || $this->context->isKoordinator($user)
+            || $this->context->isDosen($user);
+        abort_unless($isManager, 403);
+
+        return $this->renderView($request, 'admin');
+    }
+
+    private function renderView(Request $request, string $viewMode)
+    {
         $ctx = $this->context->resolve($request);
         $semester = $ctx['semester'];
         $user = $ctx['user'];
 
         $mySemhas = null;
         $defaultSempro = null;
-        if ($ctx['mahasiswa'] && $semester) {
+        if ($viewMode === 'student' && $ctx['mahasiswa'] && $semester) {
             $mySemhas = TaSemhas::query()
                 ->with(['mahasiswa', 'p1', 'p2', 'penilaians.evaluator', 'actor'])
                 ->where('semester_id', $semester->id)
@@ -58,7 +86,7 @@ class TaSemhasController extends Controller
         ];
         $allLecturers = Dosen::query()->where('aktif', true)->orderBy('nama_dosen')->get();
 
-        if ($isManager && $semester) {
+        if ($viewMode === 'admin' && $isManager && $semester) {
             $baseQuery = TaSemhas::query()->where('semester_id', $semester->id);
 
             if (! $this->context->isAdmin($user) && ! $this->context->isKaprodi($user) && ! $this->context->isKoordinator($user) && $ctx['dosen']) {
@@ -89,6 +117,7 @@ class TaSemhasController extends Controller
         }
 
         return view('tugas_akhir.semhas.index', [
+            'viewMode' => $viewMode,
             'ctx' => $ctx,
             'mySemhas' => $mySemhas,
             'defaultSempro' => $defaultSempro,

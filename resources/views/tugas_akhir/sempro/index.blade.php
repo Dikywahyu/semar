@@ -8,22 +8,47 @@
 <div class="container-fluid py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
-            <h3 class="fw-bold mb-1">Menu 1: Seminar Proposal (Sempro)</h3>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h3 class="fw-bold mb-0">Seminar Proposal (Sempro)</h3>
+                <span class="badge {{ $viewMode === 'student' ? 'bg-info-subtle text-info' : 'bg-dark-subtle text-dark' }} rounded-pill">
+                    {{ $viewMode === 'student' ? 'Tampilan Mahasiswa' : 'Panel Dosen & Admin' }}
+                </span>
+            </div>
             <div class="text-muted">Semester Aktif: <strong>{{ $ctx['semester']?->nama ?? 'Belum ditetapkan' }}</strong></div>
         </div>
-        <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill">
-            <i class="ti ti-shield-check me-1"></i> Role: {{ $ctx['primary_role_label'] }}
-        </span>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if($isManager)
+                @if($viewMode === 'student')
+                    <a href="{{ route('ta.sempro.admin') }}" class="btn btn-sm btn-outline-dark">
+                        <i class="ti ti-layout-dashboard me-1"></i> Buka Panel Dosen & Admin
+                    </a>
+                @else
+                    <a href="{{ route('ta.sempro.student') }}" class="btn btn-sm btn-outline-info">
+                        <i class="ti ti-user me-1"></i> Tampilan Mahasiswa (Act As)
+                    </a>
+                @endif
+            @endif
+            <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill">
+                <i class="ti ti-shield-check me-1"></i> Role: {{ $ctx['primary_role_label'] }}
+            </span>
+        </div>
     </div>
 
     @include('tugas_akhir.partials.alerts')
-    @include('tugas_akhir.partials.act_as_banner')
+    @if($viewMode === 'student')
+        @include('tugas_akhir.partials.act_as_banner')
+    @endif
 
     @if(!$ctx['semester'])
         <div class="alert alert-warning rounded-4">Semester aktif belum ditetapkan oleh admin.</div>
     @else
         {{-- ================= WORKSPACE MAHASISWA / MODE ACT AS ================= --}}
-        @if($ctx['mahasiswa'])
+        @if($viewMode === 'student')
+            @if(!$ctx['mahasiswa'])
+                <div class="alert alert-info rounded-4">
+                    <i class="ti ti-info-circle me-1"></i> Pilih mahasiswa pada dropdown <strong>Bertindak Sebagai Mahasiswa</strong> di atas untuk membuka tampilan mahasiswa.
+                </div>
+            @else
             @php
                 $steps = $mySempro ? $mySempro->roadmapSteps() : \App\Models\TugasAkhir\TaSempro::resolveStepStates([
                     ['title' => 'Pengajuan & P1', 'subtitle' => 'Tema & Dospem 1', 'done' => false],
@@ -217,10 +242,11 @@
                     </div>
                 </div>
             @endif
+            @endif
         @endif
 
         {{-- ================= DASHBOARD ADMIN / KAPRODI / DOSEN ================= --}}
-        @if($isManager)
+        @if($viewMode === 'admin' && $isManager)
             @include('tugas_akhir.partials.stat_widgets', ['widgets' => [
                 ['label' => 'Total Pengajuan', 'value' => $stats['total'], 'sublabel' => 'Sempro Semester Aktif', 'icon' => 'ti ti-file-description', 'gradient' => 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)'],
                 ['label' => 'Menunggu Plotting', 'value' => $stats['menunggu_plotting'], 'sublabel' => 'Butuh P2 & Penguji', 'icon' => 'ti ti-users-plus', 'gradient' => 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)'],
@@ -318,7 +344,7 @@
                 <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h5 class="fw-bold mb-0">Daftar Pengajuan Seminar Proposal</h5>
                     <div class="d-flex flex-wrap gap-2">
-                        <form method="GET" action="{{ route('ta.sempro.index') }}" class="d-flex gap-2">
+                        <form method="GET" action="{{ route('ta.sempro.admin') }}" class="d-flex gap-2">
                             <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
                                 <option value="">Semua Status</option>
                                 @foreach(['pengajuan_awal','menunggu_plotting','sk_terbit','menunggu_acc_konsultasi','siap_jadwal','terjadwal','pasca_ujian','selesai'] as $st)

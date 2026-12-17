@@ -195,6 +195,8 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
     // Menu 1: Seminar Proposal (Sempro)
     Route::prefix('sempro')->name('sempro.')->group(function () {
         Route::get('/', [TaSemproController::class, 'index'])->name('index');
+        Route::get('mahasiswa', [TaSemproController::class, 'studentIndex'])->name('student');
+        Route::get('admin', [TaSemproController::class, 'adminIndex'])->name('admin');
         Route::post('proposal', [TaSemproController::class, 'storeProposal'])->name('proposal.store');
         Route::post('{sempro}/panel', [TaSemproController::class, 'plotPanel'])->name('panel');
         Route::post('kuota-override', [TaSemproController::class, 'overrideQuota'])->name('quota.override');
@@ -215,6 +217,8 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
     // Menu 2: Seminar Hasil (Semhas)
     Route::prefix('semhas')->name('semhas.')->group(function () {
         Route::get('/', [TaSemhasController::class, 'index'])->name('index');
+        Route::get('mahasiswa', [TaSemhasController::class, 'studentIndex'])->name('student');
+        Route::get('admin', [TaSemhasController::class, 'adminIndex'])->name('admin');
         Route::post('syarat', [TaSemhasController::class, 'storeRequirements'])->name('requirements.store');
         Route::post('{semhas}/verifikasi', [TaSemhasController::class, 'verifyAndAssignAdvisors'])->name('verify');
         Route::post('{semhas}/draft', [TaSemhasController::class, 'uploadDraft'])->name('draft.upload');
@@ -230,6 +234,8 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
     // Menu 3: Tugas Akhir / Skripsi (Sidang TA)
     Route::prefix('sidang')->name('sidang.')->group(function () {
         Route::get('/', [TaSidangController::class, 'index'])->name('index');
+        Route::get('mahasiswa', [TaSidangController::class, 'studentIndex'])->name('student');
+        Route::get('admin', [TaSidangController::class, 'adminIndex'])->name('admin');
         Route::post('awal', [TaSidangController::class, 'storeInitial'])->name('initial.store');
         Route::post('{sidang}/awal/acc', [TaSidangController::class, 'approveInitial'])->name('initial.approve');
         Route::post('{sidang}/verifikasi-jadwal', [TaSidangController::class, 'adminVerifyAndSchedule'])->name('admin.verify-schedule');

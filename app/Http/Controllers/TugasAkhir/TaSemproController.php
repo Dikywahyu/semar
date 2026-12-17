@@ -28,12 +28,40 @@ class TaSemproController extends Controller
 
     public function index(Request $request)
     {
+        $user = $request->user();
+        $isManager = $this->context->isAdmin($user)
+            || $this->context->isKaprodi($user)
+            || $this->context->isKoordinator($user)
+            || $this->context->isDosen($user);
+
+        return redirect()->route($isManager ? 'ta.sempro.admin' : 'ta.sempro.student');
+    }
+
+    public function studentIndex(Request $request)
+    {
+        return $this->renderView($request, 'student');
+    }
+
+    public function adminIndex(Request $request)
+    {
+        $user = $request->user();
+        $isManager = $this->context->isAdmin($user)
+            || $this->context->isKaprodi($user)
+            || $this->context->isKoordinator($user)
+            || $this->context->isDosen($user);
+        abort_unless($isManager, 403);
+
+        return $this->renderView($request, 'admin');
+    }
+
+    private function renderView(Request $request, string $viewMode)
+    {
         $ctx = $this->context->resolve($request);
         $semester = $ctx['semester'];
         $user = $ctx['user'];
 
         $mySempro = null;
-        if ($ctx['mahasiswa'] && $semester) {
+        if ($viewMode === 'student' && $ctx['mahasiswa'] && $semester) {
             $mySempro = TaSempro::query()
                 ->with(['mahasiswa', 'p1', 'p2', 'penguji', 'penilaiansPelaksanaan.evaluator', 'penilaiansKomprehensif.evaluator', 'actor', 'updater'])
                 ->where('semester_id', $semester->id)
@@ -62,7 +90,7 @@ class TaSemproController extends Controller
         $allLecturers = Dosen::query()->where('aktif', true)->orderBy('nama_dosen')->get();
         $allStudents = collect();
 
-        if ($isManager && $semester) {
+        if ($viewMode === 'admin' && $isManager && $semester) {
             $baseQuery = TaSempro::query()->where('semester_id', $semester->id);
 
             // Dosen biasa (bukan Admin/Kaprodi) hanya melihat mahasiswa bimbingan/ujiannya
@@ -101,6 +129,7 @@ class TaSemproController extends Controller
         }
 
         return view('tugas_akhir.sempro.index', [
+            'viewMode' => $viewMode,
             'ctx' => $ctx,
             'mySempro' => $mySempro,
             'availableP1' => $availableP1,
