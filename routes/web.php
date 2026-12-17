@@ -35,6 +35,7 @@ use App\Http\Controllers\Capstone\CapstoneScoreController;
 use App\Http\Controllers\Capstone\CapstoneAdminController;
 use App\Http\Controllers\TugasAkhir\ThesisWorkflowController;
 use App\Http\Controllers\TugasAkhir\TaActAsController;
+use App\Http\Controllers\TugasAkhir\TaQuotaController;
 use App\Http\Controllers\TugasAkhir\TaSemproController;
 use App\Http\Controllers\TugasAkhir\TaSemhasController;
 use App\Http\Controllers\TugasAkhir\TaSidangController;
@@ -187,6 +188,14 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
     // Akses File Tanpa Symlink & Halaman Tutorial
     Route::get('file', [TaStorageController::class, 'show'])->name('file');
     Route::get('tutorial', [TaTutorialController::class, 'index'])->name('tutorial.index');
+
+    // Menu Rekap Kuota & Beban Dosen (Terpisah dari Kelola Sempro)
+    Route::prefix('kuota-dosen')->name('quota.')->group(function () {
+        Route::get('/', [TaQuotaController::class, 'index'])->name('index');
+        Route::post('override', [TaQuotaController::class, 'override'])->name('override');
+        Route::get('export/excel', [TaQuotaController::class, 'exportExcel'])->name('export.excel');
+        Route::get('export/pdf', [TaQuotaController::class, 'exportPdf'])->name('export.pdf');
+    });
 
     // Act As / Impersonate Mahasiswa
     Route::post('act-as/switch', [TaActAsController::class, 'switch'])->name('act-as.switch');

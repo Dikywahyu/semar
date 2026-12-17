@@ -254,87 +254,24 @@
                 ['label' => 'Selesai Sempro', 'value' => $stats['selesai'], 'sublabel' => 'ACC Lengkap P1, P2, PU', 'icon' => 'ti ti-circle-check', 'gradient' => 'linear-gradient(135deg, #059669 0%, #10b981 100%)'],
             ]])
 
-            {{-- Rekap Kuota & Beban Dosen + Override Super Admin + Import Excel --}}
-            @if(auth()->user()->hasAnyRole(['Super Admin', 'KPS', 'Kaprodi', 'Admin', 'BAAK', 'Akademik']))
-                <div class="row g-4 mb-4">
-                    <div class="col-lg-7">
-                        <div class="card border-0 shadow-sm rounded-4 h-100">
-                            <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
-                                <h5 class="fw-bold mb-0">Rekap Kuota & Beban Dosen</h5>
-                                <a href="{{ route('ta.sempro.export.quota') }}" class="btn btn-sm btn-outline-success">
-                                    <i class="ti ti-file-spreadsheet me-1"></i> Export Kuota Excel
-                                </a>
-                            </div>
-                            <div class="card-body px-4 pb-4">
-                                <div class="table-responsive">
-                                    <table class="table table-sm table-hover align-middle ta-datatable">
-                                        <thead>
-                                            <tr>
-                                                <th>Dosen</th>
-                                                <th>Kuota P1</th>
-                                                <th>P2 Sempro</th>
-                                                <th>Penguji Sempro</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach($lecturerLoads as $load)
-                                                <tr>
-                                                    <td>{{ $load['dosen']->nama_dosen }}</td>
-                                                    <td>
-                                                        <span class="badge {{ $load['p1_sempro'] >= $load['max_p1_quota'] ? 'bg-danger' : 'bg-primary-subtle text-primary' }}">
-                                                            {{ $load['p1_sempro'] }} / {{ $load['max_p1_quota'] }}
-                                                        </span>
-                                                    </td>
-                                                    <td>{{ $load['p2_sempro'] }}</td>
-                                                    <td>{{ $load['penguji_sempro'] }}</td>
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
+            {{-- Import Excel Plotting P2 & Penguji (Rekap Kuota & Override dipisah ke menu Kuota & Beban Dosen) --}}
+            @if(auth()->user()->hasAnyRole(['Super Admin', 'KPS', 'Kaprodi']))
+                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                    <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div>
+                            <h6 class="fw-bold mb-1"><i class="ti ti-upload me-1 text-primary"></i> Import Excel Plotting P2 & Penguji</h6>
+                            <p class="small text-muted mb-0">Kolom: <code>sempro_id</code> (atau <code>nim</code>), <code>p2_id</code> / <code>p2_nidn</code>, <code>penguji_id</code> / <code>penguji_nidn</code>.</p>
                         </div>
-                    </div>
-
-                    <div class="col-lg-5">
-                        @if(auth()->user()->hasAnyRole(['Super Admin', 'KPS', 'Kaprodi']))
-                            <div class="card border-0 shadow-sm rounded-4 mb-3">
-                                <div class="card-body p-4">
-                                    <h6 class="fw-bold mb-2"><i class="ti ti-upload me-1 text-primary"></i> Import Excel Plotting P2 & Penguji</h6>
-                                    <p class="small text-muted mb-2">Kolom: <code>sempro_id</code> (atau <code>nim</code>), <code>p2_id</code> / <code>p2_nidn</code>, <code>penguji_id</code> / <code>penguji_nidn</code>.</p>
-                                    <form method="POST" action="{{ route('ta.sempro.import') }}" enctype="multipart/form-data" class="d-flex gap-2">
-                                        @csrf
-                                        <input type="file" name="file" class="form-control form-control-sm" accept=".xlsx,.xls,.csv" required>
-                                        <button type="submit" class="btn btn-sm btn-primary">Import</button>
-                                    </form>
-                                </div>
-                            </div>
-                        @endif
-
-                        @if(auth()->user()->hasRole('Super Admin'))
-                            <div class="card border-0 shadow-sm rounded-4">
-                                <div class="card-body p-4">
-                                    <h6 class="fw-bold mb-2"><i class="ti ti-adjustments me-1 text-warning"></i> Override Kuota P1 Dosen (Super Admin)</h6>
-                                    <form method="POST" action="{{ route('ta.sempro.quota.override') }}" class="row g-2">
-                                        @csrf
-                                        <div class="col-md-7">
-                                            <select name="dosen_id" class="form-select form-select-sm ta-select2" required>
-                                                <option value="">Pilih Dosen...</option>
-                                                @foreach($allLecturers as $d)
-                                                    <option value="{{ $d->id_dosen }}">{{ $d->nama_dosen }}</option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                        <div class="col-md-3">
-                                            <input type="number" name="max_p1_quota" class="form-control form-control-sm" min="1" max="50" value="12" required>
-                                        </div>
-                                        <div class="col-md-2">
-                                            <button type="submit" class="btn btn-sm btn-warning w-100">Simpan</button>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
-                        @endif
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <form method="POST" action="{{ route('ta.sempro.import') }}" enctype="multipart/form-data" class="d-flex gap-2">
+                                @csrf
+                                <input type="file" name="file" class="form-control form-control-sm" accept=".xlsx,.xls,.csv" required>
+                                <button type="submit" class="btn btn-sm btn-primary">Import</button>
+                            </form>
+                            <a href="{{ route('ta.quota.index') }}" class="btn btn-sm btn-outline-dark">
+                                <i class="ti ti-users me-1"></i> Lihat Kuota & Beban Dosen
+                            </a>
+                        </div>
                     </div>
                 </div>
             @endif

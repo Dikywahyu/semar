@@ -1,3 +1,3 @@
 git add .
-git commit -m "Menu sidebar dan tampilan Mahasiswa vs Dosen & Admin sudah dipisahkan agar jelas"
+git commit -m "Menu Tutorial & Panduan Untuk Seluruh Menu SEMAR"
 git push origin main
