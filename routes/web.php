@@ -34,6 +34,12 @@ use App\Http\Controllers\Capstone\CapstoneCoordinatorController;
 use App\Http\Controllers\Capstone\CapstoneScoreController;
 use App\Http\Controllers\Capstone\CapstoneAdminController;
 use App\Http\Controllers\TugasAkhir\ThesisWorkflowController;
+use App\Http\Controllers\TugasAkhir\TaActAsController;
+use App\Http\Controllers\TugasAkhir\TaSemproController;
+use App\Http\Controllers\TugasAkhir\TaSemhasController;
+use App\Http\Controllers\TugasAkhir\TaSidangController;
+use App\Http\Controllers\TugasAkhir\TaStorageController;
+use App\Http\Controllers\TugasAkhir\TaTutorialController;
 
 // PENCEGAT DARURAT: Mengintip data yang dilempar dari SIAKAD Lokal
 // Route::get('/oauth/authorize', function(\Illuminate\Http\Request $request) {
@@ -175,6 +181,65 @@ Route::middleware(['auth'])->prefix('tugas-akhir')->name('thesis.')->group(funct
     Route::put('{application}/judul', [ThesisWorkflowController::class, 'updateTitle'])->name('title.update');
     Route::post('{application}/nilai', [ThesisWorkflowController::class, 'saveScore'])->name('scores.store');
     Route::get('{application}/nilai-ringkas', [ThesisWorkflowController::class, 'gradeSummary'])->name('scores.summary');
+});
+
+Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
+    // Akses File Tanpa Symlink & Halaman Tutorial
+    Route::get('file', [TaStorageController::class, 'show'])->name('file');
+    Route::get('tutorial', [TaTutorialController::class, 'index'])->name('tutorial.index');
+
+    // Act As / Impersonate Mahasiswa
+    Route::post('act-as/switch', [TaActAsController::class, 'switch'])->name('act-as.switch');
+    Route::post('act-as/clear', [TaActAsController::class, 'clear'])->name('act-as.clear');
+
+    // Menu 1: Seminar Proposal (Sempro)
+    Route::prefix('sempro')->name('sempro.')->group(function () {
+        Route::get('/', [TaSemproController::class, 'index'])->name('index');
+        Route::post('proposal', [TaSemproController::class, 'storeProposal'])->name('proposal.store');
+        Route::post('{sempro}/panel', [TaSemproController::class, 'plotPanel'])->name('panel');
+        Route::post('kuota-override', [TaSemproController::class, 'overrideQuota'])->name('quota.override');
+        Route::post('import-plotting', [TaSemproController::class, 'importPlotting'])->name('import');
+        Route::post('{sempro}/konsultasi', [TaSemproController::class, 'uploadConsultation'])->name('consultation.upload');
+        Route::post('{sempro}/konsultasi/acc', [TaSemproController::class, 'approveConsultation'])->name('consultation.approve');
+        Route::post('{sempro}/jadwal/usulan', [TaSemproController::class, 'proposeSchedule'])->name('schedule.propose');
+        Route::post('{sempro}/jadwal/ruangan', [TaSemproController::class, 'setScheduleRoom'])->name('schedule.room');
+        Route::post('{sempro}/nilai', [TaSemproController::class, 'storeScore'])->name('scores.store');
+        Route::post('{sempro}/berkas-akhir', [TaSemproController::class, 'uploadFinalDocs'])->name('final.upload');
+        Route::post('{sempro}/acc-akhir', [TaSemproController::class, 'approveFinal'])->name('final.approve');
+        Route::get('{sempro}/cetak/{type}', [TaSemproController::class, 'printDocument'])->name('print');
+        Route::get('export/excel', [TaSemproController::class, 'exportExcel'])->name('export.excel');
+        Route::get('export/pdf', [TaSemproController::class, 'exportPdf'])->name('export.pdf');
+        Route::get('export/kuota', [TaSemproController::class, 'exportQuotaExcel'])->name('export.quota');
+    });
+
+    // Menu 2: Seminar Hasil (Semhas)
+    Route::prefix('semhas')->name('semhas.')->group(function () {
+        Route::get('/', [TaSemhasController::class, 'index'])->name('index');
+        Route::post('syarat', [TaSemhasController::class, 'storeRequirements'])->name('requirements.store');
+        Route::post('{semhas}/verifikasi', [TaSemhasController::class, 'verifyAndAssignAdvisors'])->name('verify');
+        Route::post('{semhas}/draft', [TaSemhasController::class, 'uploadDraft'])->name('draft.upload');
+        Route::post('{semhas}/draft/acc', [TaSemhasController::class, 'approveDraft'])->name('draft.approve');
+        Route::post('{semhas}/pasca-ujian', [TaSemhasController::class, 'storePostExam'])->name('post-exam.store');
+        Route::post('{semhas}/acc-akhir', [TaSemhasController::class, 'approveFinal'])->name('final.approve');
+        Route::post('{semhas}/bukti-selesai', [TaSemhasController::class, 'issueCompletion'])->name('completion.issue');
+        Route::get('{semhas}/cetak/{type}', [TaSemhasController::class, 'printDocument'])->name('print');
+        Route::get('export/excel', [TaSemhasController::class, 'exportExcel'])->name('export.excel');
+        Route::get('export/pdf', [TaSemhasController::class, 'exportPdf'])->name('export.pdf');
+    });
+
+    // Menu 3: Tugas Akhir / Skripsi (Sidang TA)
+    Route::prefix('sidang')->name('sidang.')->group(function () {
+        Route::get('/', [TaSidangController::class, 'index'])->name('index');
+        Route::post('awal', [TaSidangController::class, 'storeInitial'])->name('initial.store');
+        Route::post('{sidang}/awal/acc', [TaSidangController::class, 'approveInitial'])->name('initial.approve');
+        Route::post('{sidang}/verifikasi-jadwal', [TaSidangController::class, 'adminVerifyAndSchedule'])->name('admin.verify-schedule');
+        Route::post('{sidang}/nilai', [TaSidangController::class, 'storeScore'])->name('scores.store');
+        Route::post('{sidang}/berkas-akhir', [TaSidangController::class, 'uploadFinalDocs'])->name('final.upload');
+        Route::post('{sidang}/acc-akhir', [TaSidangController::class, 'approveFinal'])->name('final.approve');
+        Route::get('{sidang}/template/{type}', [TaSidangController::class, 'downloadTemplate'])->name('template');
+        Route::get('export/excel', [TaSidangController::class, 'exportExcel'])->name('export.excel');
+        Route::get('export/pdf', [TaSidangController::class, 'exportPdf'])->name('export.pdf');
+    });
 });
 
 /*

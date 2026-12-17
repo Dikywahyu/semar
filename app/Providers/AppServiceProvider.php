@@ -150,6 +150,42 @@ class AppServiceProvider extends ServiceProvider
 
                 // --- CATEGORY: TUGAS AKHIR ---
                 [
+                    'title' => 'Seminar Proposal (Sempro)',
+                    'icon' => 'solar:document-text-line-duotone',
+                    'url' => route('ta.sempro.index'),
+                    'category' => 'Tugas Akhir',
+                    'apps_menu' => true,
+                    'active' => request()->is('ta/sempro*'),
+                    'roles' => ['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi', 'Koordinator Skripsi', 'Koordinator TA', 'Koordinator Skripsi/TA', 'dosen_pembimbing', 'dosen_penguji', 'dosen', 'Dosen', 'DosenLB', 'Guru Besar', 'mahasiswa', 'Mahasiswa'],
+                ],
+                [
+                    'title' => 'Seminar Hasil (Semhas)',
+                    'icon' => 'solar:presentation-graph-line-duotone',
+                    'url' => route('ta.semhas.index'),
+                    'category' => 'Tugas Akhir',
+                    'apps_menu' => true,
+                    'active' => request()->is('ta/semhas*'),
+                    'roles' => ['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi', 'Koordinator Skripsi', 'Koordinator TA', 'Koordinator Skripsi/TA', 'dosen_pembimbing', 'dosen_penguji', 'dosen', 'Dosen', 'DosenLB', 'Guru Besar', 'mahasiswa', 'Mahasiswa'],
+                ],
+                [
+                    'title' => 'Sidang Tugas Akhir / Skripsi',
+                    'icon' => 'solar:square-academic-cap-line-duotone',
+                    'url' => route('ta.sidang.index'),
+                    'category' => 'Tugas Akhir',
+                    'apps_menu' => true,
+                    'active' => request()->is('ta/sidang*'),
+                    'roles' => ['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi', 'Koordinator Skripsi', 'Koordinator TA', 'Koordinator Skripsi/TA', 'dosen_pembimbing', 'dosen_penguji', 'dosen', 'Dosen', 'DosenLB', 'Guru Besar', 'mahasiswa', 'Mahasiswa'],
+                ],
+                [
+                    'title' => 'Tutorial & Panduan TA',
+                    'icon' => 'solar:book-2-line-duotone',
+                    'url' => route('ta.tutorial.index'),
+                    'category' => 'Tugas Akhir',
+                    'apps_menu' => true,
+                    'active' => request()->is('ta/tutorial*'),
+                    'roles' => ['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi', 'Koordinator Skripsi', 'Koordinator TA', 'Koordinator Skripsi/TA', 'dosen_pembimbing', 'dosen_penguji', 'dosen', 'Dosen', 'DosenLB', 'Guru Besar', 'mahasiswa', 'Mahasiswa'],
+                ],
+                [
                     'title' => 'Sempro / Semhas / Sidang TA',
                     'icon' => 'solar:document-text-line-duotone',
                     'url' => route('thesis.student.index'),

@@ -27,6 +27,7 @@ SEMAR adalah aplikasi web internal untuk mendukung pengelolaan identitas dan akt
 - **Keamanan akun** — verifikasi email, autentikasi dua faktor (2FA), pengaturan profil, dan pengelolaan password.
 - **Integrasi aplikasi** — OAuth 2.0 dengan Laravel Passport, endpoint profil pengguna, dan sinkronisasi role.
 - **Pengelolaan PKL** — alur pengajuan dan berkas, bimbingan dosen, penilaian, serta pengelolaan data mahasiswa dan dosen. Master data mendukung impor CSV/Excel dan ekspor Excel.
+- **Tugas Akhir (Sempro, Semhas, & Sidang TA)** — alur terpisah per tahap dengan roadmap progres, kuota P1 (maks 10 & override Super Admin), mode *Act As / Impersonate* dengan audit trail, cetak SK/Undangan/Berita Acara/Template otomatis, impor/ekspor Excel & PDF, serta menu Tutorial interaktif.
 - **Kegiatan dan presensi** — pengelolaan kegiatan dan sesi, presensi melalui QR, input manual, serta ekspor rekap ke Excel/PDF.
 - **Berita acara** — pengelolaan laporan kegiatan, persetujuan digital, dokumen PDF, dan verifikasi tanda tangan melalui QR.
 - **Kolaborasi** — papan Kanban dengan dukungan berbagi board dan tautan singkat.
@@ -125,6 +126,24 @@ Data dosen dan mahasiswa dikelola secara lokal dan tidak bergantung pada Feeder.
 Impor master data menerima berkas `.xlsx` atau `.csv` dengan baris pertama sebagai header. Gunakan format kolom pada file ekspor; impor menambahkan data baru dan melewati baris tidak valid atau identitas yang sudah digunakan.
 
 Portal PKL tersedia pada `/pkl/mahasiswa`, `/pkl/dosen`, dan `/pkl/admin`. Ketiganya memerlukan login; hak akses admin mengikuti konfigurasi role/permission aplikasi.
+
+## Modul Tugas Akhir (Sempro, Semhas, Sidang TA)
+
+Modul Tugas Akhir dipisahkan per tahap pada tabel `ta_dosen_quotas`, `ta_sempros`, `ta_semhas`, `ta_sidangs`, dan `ta_penilaians`:
+
+- **Menu 1 — Sempro (`/ta/sempro`)**: Pengajuan tema & P1 (validasi kuota maks 10, override oleh Super Admin), plotting P2 & Penguji (manual atau impor Excel), cetak SK & Undangan PDF, kartu konsultasi + ACC P1/P2, penilaian pelaksanaan & komprehensif, berkas akhir, dan status selesai.
+- **Menu 2 — Semhas (`/ta/semhas`)**: Terpisah dari Sempro (P1/P2 dapat berbeda). Unggah screenshot Capstone & Sempro, verifikasi Koordinator & Kaprodi, draft Bab 1–5 + ACC P1/P2, penilaian + daftar hadir + saran/rekomendasi + berita acara, serta penerbitan Bukti Penyelesaian Semhas khusus oleh Super Admin.
+- **Menu 3 — Sidang TA (`/ta/sidang`)**: Unggah screenshot Semhas, bukti submit artikel, & draft TA; ACC P1/P2; verifikasi & jadwal oleh Admin (*Siap Ujian*); 4 template otomatis dinamis (*Berita Acara*, *Nilai Sidang TA*, *Permintaan Revisi*, *Pernyataan Kesediaan TA*); serta unggah luaran, final PDF, & kartu puas hingga status *Selesai Sidang/Skripsi*.
+- **Tutorial & Panduan (`/ta/tutorial`)**: Halaman panduan langkah demi langkah per role yang dapat dicari secara langsung (*live search*).
+- **Mode *Act As / Impersonate***: Dosen Pembimbing dapat bertindak sebagai mahasiswa bimbingannya, sementara Kaprodi & Super Admin dapat bertindak sebagai mahasiswa mana pun di `mahasiswa_registrasis` meskipun belum memiliki akun `users`. Seluruh aksi mencatat `updated_by`, `acted_by`, dan `acted_as_role`.
+
+### Migrasi & Akses Storage Tanpa `storage:link`
+
+1. Jalankan migrasi tabel Tugas Akhir:
+   ```powershell
+   php artisan migrate --path=database/migrations/TA
+   ```
+2. **Tidak perlu `php artisan storage:link`**: Berkas di `storage/app/public` dilayani langsung melalui route terautentikasi `/ta/file?path=...` (`ta.file`) sehingga tidak memerlukan symlink `public/storage`.
 
 ---
 

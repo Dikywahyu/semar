@@ -1,0 +1,452 @@
+<?php
+
+namespace App\Http\Controllers\TugasAkhir;
+
+use App\Exports\TugasAkhir\TaSemhasExport;
+use App\Http\Controllers\Controller;
+use App\Models\Dosen\Dosen;
+use App\Models\TugasAkhir\TaPenilaian;
+use App\Models\TugasAkhir\TaSemhas;
+use App\Models\TugasAkhir\TaSempro;
+use App\Services\TugasAkhir\TaContextService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class TaSemhasController extends Controller
+{
+    public function __construct(private readonly TaContextService $context)
+    {
+    }
+
+    public function index(Request $request)
+    {
+        $ctx = $this->context->resolve($request);
+        $semester = $ctx['semester'];
+        $user = $ctx['user'];
+
+        $mySemhas = null;
+        $defaultSempro = null;
+        if ($ctx['mahasiswa'] && $semester) {
+            $mySemhas = TaSemhas::query()
+                ->with(['mahasiswa', 'p1', 'p2', 'penilaians.evaluator', 'actor'])
+                ->where('semester_id', $semester->id)
+                ->where('mahasiswa_registrasi_id', $ctx['mahasiswa']->id_registrasi_mahasiswa)
+                ->first();
+
+            $defaultSempro = TaSempro::query()
+                ->where('semester_id', $semester->id)
+                ->where('mahasiswa_registrasi_id', $ctx['mahasiswa']->id_registrasi_mahasiswa)
+                ->first();
+        }
+
+        $isManager = $this->context->isAdmin($user)
+            || $this->context->isKaprodi($user)
+            || $this->context->isKoordinator($user)
+            || $this->context->isDosen($user);
+
+        $statusFilter = $request->query('status');
+        $searchFilter = $request->query('search');
+        $applications = collect();
+        $stats = [
+            'total' => 0,
+            'menunggu_verifikasi' => 0,
+            'proses_draft_ujian' => 0,
+            'selesai' => 0,
+        ];
+        $allLecturers = Dosen::query()->where('aktif', true)->orderBy('nama_dosen')->get();
+
+        if ($isManager && $semester) {
+            $baseQuery = TaSemhas::query()->where('semester_id', $semester->id);
+
+            if (! $this->context->isAdmin($user) && ! $this->context->isKaprodi($user) && ! $this->context->isKoordinator($user) && $ctx['dosen']) {
+                $dosenId = $ctx['dosen']->id_dosen;
+                $baseQuery->where(fn ($q) => $q->where('p1_id', $dosenId)->orWhere('p2_id', $dosenId));
+            }
+
+            $allForStats = (clone $baseQuery)->get();
+            $stats = [
+                'total' => $allForStats->count(),
+                'menunggu_verifikasi' => $allForStats->where('status', 'pengajuan_syarat')->count(),
+                'proses_draft_ujian' => $allForStats->whereIn('status', ['terverifikasi', 'menunggu_acc_draft', 'siap_ujian', 'pasca_ujian'])->count(),
+                'selesai' => $allForStats->where('status', 'selesai')->count(),
+            ];
+
+            $applications = (clone $baseQuery)
+                ->with(['mahasiswa', 'p1', 'p2', 'sempro.p1', 'sempro.p2', 'penilaians', 'actor'])
+                ->when($statusFilter, fn ($q) => $q->where('status', $statusFilter))
+                ->when($searchFilter, function ($q) use ($searchFilter) {
+                    $term = '%' . $searchFilter . '%';
+                    $q->where(function ($sub) use ($term) {
+                        $sub->where('judul', 'like', $term)
+                            ->orWhereHas('mahasiswa', fn ($m) => $m->where('nama_mahasiswa', 'like', $term)->orWhere('nim', 'like', $term));
+                    });
+                })
+                ->latest()
+                ->get();
+        }
+
+        return view('tugas_akhir.semhas.index', [
+            'ctx' => $ctx,
+            'mySemhas' => $mySemhas,
+            'defaultSempro' => $defaultSempro,
+            'isManager' => $isManager,
+            'applications' => $applications,
+            'stats' => $stats,
+            'allLecturers' => $allLecturers,
+            'statusFilter' => $statusFilter,
+            'searchFilter' => $searchFilter,
+        ]);
+    }
+
+    public function storeRequirements(Request $request): RedirectResponse
+    {
+        $ctx = $this->context->resolve($request);
+        $semester = $ctx['semester'];
+        abort_unless($semester && $ctx['mahasiswa'], 403, 'Profil mahasiswa atau semester aktif tidak ditemukan.');
+
+        $request->validate([
+            'judul' => ['required', 'string', 'max:500'],
+            'ss_capstone' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'ss_sempro' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ]);
+
+        $sempro = TaSempro::query()
+            ->where('semester_id', $semester->id)
+            ->where('mahasiswa_registrasi_id', $ctx['mahasiswa']->id_registrasi_mahasiswa)
+            ->first();
+
+        $semhas = TaSemhas::query()->firstOrNew([
+            'semester_id' => $semester->id,
+            'mahasiswa_registrasi_id' => $ctx['mahasiswa']->id_registrasi_mahasiswa,
+        ]);
+
+        $isNew = ! $semhas->exists;
+        if ($isNew) {
+            $semhas->ta_sempro_id = $sempro?->id;
+            $semhas->p1_id = $sempro?->p1_id;
+            $semhas->p2_id = $sempro?->p2_id;
+            $semhas->status = 'pengajuan_syarat';
+        }
+
+        $semhas->save();
+
+        $dir = "tugas-akhir/semhas/{$semhas->id}";
+        $ssCapstone = $this->context->storeFile($request->file('ss_capstone'), $dir, $semhas->ss_capstone_path);
+        $ssSempro = $this->context->storeFile($request->file('ss_sempro'), $dir, $semhas->ss_sempro_path);
+
+        $semhas->update(array_merge([
+            'judul' => $request->input('judul'),
+            'ss_capstone_path' => $ssCapstone,
+            'ss_sempro_path' => $ssSempro,
+        ], $this->context->auditFields($request, $isNew)));
+
+        return back()->with('success', 'Persyaratan Semhas (Screenshot Capstone & Sempro) berhasil diunggah.');
+    }
+
+    public function verifyAndAssignAdvisors(Request $request, TaSemhas $semhas): RedirectResponse
+    {
+        abort_unless($this->context->isKoordinator($request->user()) || $this->context->isKaprodi($request->user()), 403);
+
+        $validated = $request->validate([
+            'p1_id' => ['required', 'string', Rule::exists('dosens', 'id_dosen')->where('aktif', true)],
+            'p2_id' => ['required', 'string', Rule::exists('dosens', 'id_dosen')->where('aktif', true)],
+            'verifikasi_koordinator' => ['nullable', 'boolean'],
+            'verifikasi_kaprodi' => ['nullable', 'boolean'],
+            'catatan_verifikasi' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        if ($validated['p1_id'] === $validated['p2_id']) {
+            return back()->with('error', 'P1 dan P2 harus merupakan dosen yang berbeda.');
+        }
+
+        $updates = [
+            'p1_id' => $validated['p1_id'],
+            'p2_id' => $validated['p2_id'],
+            'catatan_verifikasi' => $validated['catatan_verifikasi'] ?? $semhas->catatan_verifikasi,
+            'updated_by' => $request->user()->id,
+        ];
+
+        $user = $request->user();
+        if (($this->context->isKoordinator($user) || $this->context->isSuperAdmin($user)) && $request->boolean('verifikasi_koordinator')) {
+            $updates['verifikasi_koordinator'] = true;
+            $updates['verifikasi_koordinator_at'] = $semhas->verifikasi_koordinator_at ?? now();
+            $updates['verifikasi_koordinator_by'] = $user->id;
+        }
+        if (($this->context->isKaprodi($user) || $this->context->isSuperAdmin($user)) && $request->boolean('verifikasi_kaprodi')) {
+            $updates['verifikasi_kaprodi'] = true;
+            $updates['verifikasi_kaprodi_at'] = $semhas->verifikasi_kaprodi_at ?? now();
+            $updates['verifikasi_kaprodi_by'] = $user->id;
+        }
+
+        $semhas->update($updates);
+        $semhas->refresh();
+
+        if ($semhas->isVerified() && $semhas->status === 'pengajuan_syarat') {
+            $semhas->update(['status' => 'terverifikasi']);
+        }
+
+        return back()->with('success', 'Verifikasi Semhas & penetapan P1/P2 berhasil disimpan.');
+    }
+
+    public function uploadDraft(Request $request, TaSemhas $semhas): RedirectResponse
+    {
+        $this->authorizeStudentOrActAs($request, $semhas->mahasiswa_registrasi_id);
+
+        $request->validate([
+            'draft_semhas' => ['required', 'file', 'mimes:pdf', 'max:15360'],
+        ]);
+
+        $path = $this->context->storeFile($request->file('draft_semhas'), "tugas-akhir/semhas/{$semhas->id}", $semhas->draft_semhas_path);
+
+        $semhas->update(array_merge([
+            'draft_semhas_path' => $path,
+            'status' => 'menunggu_acc_draft',
+        ], $this->context->auditFields($request)));
+
+        return back()->with('success', 'Draft Semhas (Bab 1-5) berhasil diunggah.');
+    }
+
+    public function approveDraft(Request $request, TaSemhas $semhas): RedirectResponse
+    {
+        $role = $this->resolveAdvisorRole($request, $semhas);
+
+        $updates = ['updated_by' => $request->user()->id];
+        if ($role === 'P1' || $this->context->isSuperAdmin($request->user())) {
+            $updates['acc_draft_p1'] = true;
+            $updates['acc_draft_p1_at'] = now();
+            $updates['acc_draft_p1_by'] = $request->user()->id;
+        }
+        if ($role === 'P2' || $this->context->isSuperAdmin($request->user())) {
+            $updates['acc_draft_p2'] = true;
+            $updates['acc_draft_p2_at'] = now();
+            $updates['acc_draft_p2_by'] = $request->user()->id;
+        }
+
+        $semhas->update($updates);
+        $semhas->refresh();
+
+        if ($semhas->isDraftApproved() && in_array($semhas->status, ['terverifikasi', 'menunggu_acc_draft'], true)) {
+            $semhas->update(['status' => 'siap_ujian']);
+        }
+
+        return back()->with('success', 'ACC Draft Semhas berhasil dicatat.');
+    }
+
+    public function storePostExam(Request $request, TaSemhas $semhas): RedirectResponse
+    {
+        $user = $request->user();
+        $isPanel = $this->context->isSuperAdmin($user) || $this->context->isKaprodi($user) || $this->context->isAdmin($user);
+        $dosen = $this->context->dosenForUser($user);
+        $role = null;
+
+        if ($dosen) {
+            if ($semhas->p1_id === $dosen->id_dosen) {
+                $role = 'P1';
+            } elseif ($semhas->p2_id === $dosen->id_dosen) {
+                $role = 'P2';
+            }
+        }
+        if ($this->context->isSuperAdmin($user)) {
+            $role = $request->input('evaluator_role', $role ?? 'P1');
+        }
+
+        abort_unless($isPanel || $role !== null, 403);
+
+        $validated = $request->validate([
+            'nilai' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'catatan_nilai' => ['nullable', 'string', 'max:1000'],
+            'saran_rekomendasi' => ['nullable', 'string', 'max:3000'],
+            'daftar_hadir' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'tanggal_ujian' => ['nullable', 'date'],
+            'ruangan_ujian' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        if (isset($validated['nilai']) && $role !== null) {
+            TaPenilaian::query()->updateOrCreate(
+                [
+                    'stage' => 'semhas',
+                    'stage_record_id' => $semhas->id,
+                    'evaluator_role' => $role,
+                ],
+                [
+                    'evaluator_id' => $role === 'P1' ? $semhas->p1_id : $semhas->p2_id,
+                    'nilai' => $validated['nilai'],
+                    'catatan' => $validated['catatan_nilai'] ?? null,
+                    'updated_by' => $user->id,
+                ]
+            );
+        }
+
+        $updates = ['updated_by' => $user->id];
+        if (array_key_exists('saran_rekomendasi', $validated) && filled($validated['saran_rekomendasi'])) {
+            $updates['saran_rekomendasi'] = $validated['saran_rekomendasi'];
+        }
+        if ($request->hasFile('daftar_hadir')) {
+            $updates['daftar_hadir_path'] = $this->context->storeFile($request->file('daftar_hadir'), "tugas-akhir/semhas/{$semhas->id}", $semhas->daftar_hadir_path);
+        }
+        if (filled($validated['tanggal_ujian'] ?? null)) {
+            $updates['tanggal_ujian'] = $validated['tanggal_ujian'];
+        }
+        if (filled($validated['ruangan_ujian'] ?? null)) {
+            $updates['ruangan_ujian'] = $validated['ruangan_ujian'];
+        }
+        if ($semhas->status === 'siap_ujian') {
+            $updates['status'] = 'pasca_ujian';
+        }
+
+        $semhas->update($updates);
+
+        return back()->with('success', 'Data pasca-ujian Semhas (Nilai / Daftar Hadir / Saran) berhasil disimpan.');
+    }
+
+    public function approveFinal(Request $request, TaSemhas $semhas): RedirectResponse
+    {
+        $user = $request->user();
+        $dosen = $this->context->dosenForUser($user);
+
+        $updates = ['updated_by' => $user->id];
+        $authorized = false;
+
+        if ($this->context->isSuperAdmin($user)) {
+            $authorized = true;
+            $target = $request->input('target_role', 'ALL');
+            if ($target === 'P1' || $target === 'ALL') {
+                $updates['acc_akhir_p1'] = true;
+                $updates['acc_akhir_p1_at'] = now();
+                $updates['acc_akhir_p1_by'] = $user->id;
+            }
+            if ($target === 'P2' || $target === 'ALL') {
+                $updates['acc_akhir_p2'] = true;
+                $updates['acc_akhir_p2_at'] = now();
+                $updates['acc_akhir_p2_by'] = $user->id;
+            }
+            if ($target === 'KAPRODI' || $target === 'ALL') {
+                $updates['acc_akhir_kaprodi'] = true;
+                $updates['acc_akhir_kaprodi_at'] = now();
+                $updates['acc_akhir_kaprodi_by'] = $user->id;
+            }
+        } else {
+            if ($dosen && $semhas->p1_id === $dosen->id_dosen) {
+                $authorized = true;
+                $updates['acc_akhir_p1'] = true;
+                $updates['acc_akhir_p1_at'] = now();
+                $updates['acc_akhir_p1_by'] = $user->id;
+            }
+            if ($dosen && $semhas->p2_id === $dosen->id_dosen) {
+                $authorized = true;
+                $updates['acc_akhir_p2'] = true;
+                $updates['acc_akhir_p2_at'] = now();
+                $updates['acc_akhir_p2_by'] = $user->id;
+            }
+            if ($this->context->isKaprodi($user)) {
+                $authorized = true;
+                $updates['acc_akhir_kaprodi'] = true;
+                $updates['acc_akhir_kaprodi_at'] = now();
+                $updates['acc_akhir_kaprodi_by'] = $user->id;
+            }
+        }
+
+        abort_unless($authorized, 403);
+        $semhas->update($updates);
+
+        return back()->with('success', 'ACC Akhir Semhas berhasil disimpan.');
+    }
+
+    public function issueCompletion(Request $request, TaSemhas $semhas): RedirectResponse
+    {
+        // Hanya dapat diakses/diterbitkan oleh Super Admin
+        abort_unless($this->context->isSuperAdmin($request->user()), 403, 'Hanya Super Admin yang berwenang menerbitkan Bukti Penyelesaian Semhas.');
+
+        if (! $semhas->isFinalApproved()) {
+            return back()->with('error', 'Bukti Penyelesaian Semhas hanya dapat diterbitkan setelah ACC P1, P2, dan Kaprodi.');
+        }
+
+        $semhas->update([
+            'bukti_selesai_terbit_at' => now(),
+            'bukti_selesai_by' => $request->user()->id,
+            'status' => 'selesai',
+            'updated_by' => $request->user()->id,
+        ]);
+
+        return back()->with('success', 'Bukti Penyelesaian Semhas berhasil diterbitkan.');
+    }
+
+    public function printDocument(Request $request, TaSemhas $semhas, string $type)
+    {
+        abort_unless(in_array($type, ['berita-acara', 'daftar-hadir', 'saran-rekomendasi', 'penilaian', 'bukti-selesai'], true), 404);
+
+        if ($type === 'bukti-selesai') {
+            $isSuperAdmin = $this->context->isSuperAdmin($request->user());
+            $ctx = $this->context->resolve($request);
+            $isOwner = $ctx['mahasiswa'] && $ctx['mahasiswa']->id_registrasi_mahasiswa === $semhas->mahasiswa_registrasi_id;
+            abort_unless($isSuperAdmin || ($isOwner && $semhas->bukti_selesai_terbit_at !== null), 403, 'Bukti Penyelesaian Semhas belum diterbitkan oleh Super Admin.');
+        }
+
+        $semhas->load(['mahasiswa', 'semester', 'p1', 'p2', 'penilaians.evaluator']);
+
+        return view('tugas_akhir.semhas.print', [
+            'semhas' => $semhas,
+            'type' => $type,
+        ]);
+    }
+
+    public function exportExcel(Request $request): BinaryFileResponse
+    {
+        $semester = $this->context->activeSemester();
+
+        return Excel::download(
+            new TaSemhasExport($semester?->id, $request->query('status'), $request->query('search')),
+            'rekap-semhas-' . date('Ymd-His') . '.xlsx'
+        );
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $semester = $this->context->activeSemester();
+        $rows = (new TaSemhasExport($semester?->id, $request->query('status'), $request->query('search')))->collection();
+
+        return view('tugas_akhir.partials.export_pdf', [
+            'title' => 'Rekap Seminar Hasil (Semhas)',
+            'semester' => $semester,
+            'headings' => ['ID', 'NIM', 'Mahasiswa', 'Judul', 'P1', 'P2', 'Verifikasi', 'ACC Draft', 'Rata Nilai', 'Bukti Selesai', 'Status'],
+            'rows' => $rows->map(fn ($r) => [
+                $r['semhas_id'], $r['nim'], $r['nama_mahasiswa'], $r['judul'],
+                $r['p1_nama'], $r['p2_nama'],
+                "Koor: {$r['verifikasi_koordinator']} / Kap: {$r['verifikasi_kaprodi']}",
+                "P1: {$r['acc_draft_p1']} / P2: {$r['acc_draft_p2']}",
+                $r['rata_nilai_semhas'], $r['bukti_selesai_terbit'], $r['status'],
+            ]),
+        ]);
+    }
+
+    private function authorizeStudentOrActAs(Request $request, string $mahasiswaId): void
+    {
+        $ctx = $this->context->resolve($request);
+        if ($ctx['mahasiswa'] && $ctx['mahasiswa']->id_registrasi_mahasiswa === $mahasiswaId) {
+            return;
+        }
+        abort(403, 'Anda tidak memiliki akses untuk mengelola data mahasiswa ini.');
+    }
+
+    private function resolveAdvisorRole(Request $request, TaSemhas $semhas): string
+    {
+        if ($this->context->isSuperAdmin($request->user())) {
+            return $request->input('evaluator_role', 'P1');
+        }
+
+        $dosen = $this->context->dosenForUser($request->user());
+        abort_unless($dosen, 403);
+
+        if ($semhas->p1_id === $dosen->id_dosen) {
+            return 'P1';
+        }
+        if ($semhas->p2_id === $dosen->id_dosen) {
+            return 'P2';
+        }
+
+        abort(403, 'Anda bukan Pembimbing 1 atau 2 pada Semhas ini.');
+    }
+}
