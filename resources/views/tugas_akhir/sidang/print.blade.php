@@ -4,12 +4,11 @@
     <meta charset="utf-8">
     <title>{{ strtoupper(str_replace('-', ' ', $type)) }} - Sidang TA</title>
     <style>
-        body { font: 12.5px "Times New Roman", Times, serif; max-width: 820px; margin: 24px auto; color: #111; line-height: 1.5; }
-        .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 16px; }
-        .kop .yayasan { font-size: 11px; font-weight: bold; text-transform: uppercase; }
-        .kop .univ { font-size: 15px; font-weight: bold; text-transform: uppercase; }
-        .kop .fak { font-size: 13px; font-weight: bold; text-transform: uppercase; }
-        .kop .prodi { font-size: 12px; font-weight: bold; text-transform: uppercase; }
+        @page { size: A4 portrait; margin: 0; }
+        body { font: 12.5px "Times New Roman", Times, serif; margin: 0; background: #e9ecef; color: #111; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .document-page { position: relative; width: 210mm; min-height: 297mm; margin: 20px auto; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,.15); overflow: hidden; }
+        .document-kop { position: absolute; top: 0; left: 0; width: 210mm; height: 297mm; z-index: 1; pointer-events: none; }
+        .document-content { position: relative; z-index: 2; padding: 50mm 22mm 18mm; }
         h1 { font-size: 15px; text-transform: uppercase; text-align: center; margin: 12px 0 4px; text-decoration: underline; }
         .sub { text-align: center; color: #444; margin-bottom: 14px; font-size: 12px; }
         table { border-collapse: collapse; width: 100%; margin: 12px 0; }
@@ -20,21 +19,16 @@
         .signatures div { width: 32%; }
         .draft-note { background: #fff3cd; border: 1px solid #ffc107; padding: 8px 12px; font-family: Arial, sans-serif; font-size: 11px; margin-bottom: 12px; }
         .no-print { margin-bottom: 12px; }
-        @media print { .no-print, .draft-note { display: none; } body { margin: 8px 16px; } }
+        @media print { .no-print, .draft-note { display: none; } body { background: #fff; } .document-page { width: 210mm; min-height: 297mm; margin: 0; box-shadow: none; } }
     </style>
 </head>
 <body>
-    <div class="no-print"><button onclick="window.print()">Cetak / Simpan PDF</button></div>
+    <div class="no-print" style="position:fixed;z-index:9999;top:12px;right:12px;"><button onclick="window.print()">Cetak / Simpan PDF</button></div>
     <div class="draft-note">
         <strong>Catatan:</strong> Template resmi Sidang Tugas Akhir masih dalam proses finalisasi. Dokumen ini otomatis terisi biodata mahasiswa, Pembimbing 1, Pembimbing 2, dan Penguji.
     </div>
 
-    <div class="kop">
-        <div class="yayasan">YAYASAN BINA PATRIA NUSANTARA</div>
-        <div class="univ">UNIVERSITAS TRIBHUWANA TUNGGADEWI MALANG</div>
-        <div class="fak">FAKULTAS TEKNIK DAN TEKNOLOGI</div>
-        <div class="prodi">PROGRAM STUDI TEKNIK SIPIL</div>
-    </div>
+    @include('tugas_akhir.partials.print_page_open')
 
     @php
         $sesi = $sidang->sesi_ujian ? (\App\Services\TugasAkhir\TaScheduleService::SESSIONS[$sidang->sesi_ujian]['label'] ?? '') : ($sidang->waktu_ujian ? substr($sidang->waktu_ujian, 0, 5) : '-');
@@ -97,5 +91,6 @@
         <div>Pembimbing 2<br><br><br><br><strong>{{ $sidang->p2?->nama_dosen ?? '..................' }}</strong></div>
         <div>Penguji<br><br><br><br><strong>{{ $sidang->penguji?->nama_dosen ?? '..................' }}</strong></div>
     </div>
+    @include('tugas_akhir.partials.print_page_close')
 </body>
 </html>

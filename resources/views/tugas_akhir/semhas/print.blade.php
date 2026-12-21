@@ -4,7 +4,11 @@
     <meta charset="utf-8">
     <title>{{ strtoupper(str_replace('-', ' ', $type)) }} - Semhas</title>
     <style>
-        body { font: 13px Arial, sans-serif; max-width: 820px; margin: 28px auto; color: #222; line-height: 1.55; }
+        @page { size: A4 portrait; margin: 0; }
+        body { font: 13px "Times New Roman", Times, serif; margin: 0; background: #e9ecef; color: #222; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .document-page { position: relative; width: 210mm; min-height: 297mm; margin: 20px auto; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,.15); overflow: hidden; }
+        .document-kop { position: absolute; top: 0; left: 0; width: 210mm; height: 297mm; z-index: 1; pointer-events: none; }
+        .document-content { position: relative; z-index: 2; padding: 50mm 22mm 18mm; }
         h1 { font-size: 17px; text-transform: uppercase; text-align: center; margin-bottom: 4px; }
         .sub { text-align: center; color: #555; margin-bottom: 18px; }
         table { border-collapse: collapse; width: 100%; margin: 14px 0; }
@@ -14,11 +18,12 @@
         .signatures { display: flex; justify-content: space-between; text-align: center; margin-top: 48px; }
         .signatures div { width: 30%; }
         .no-print { margin-bottom: 16px; }
-        @media print { .no-print { display: none; } body { margin: 8px; } }
+        @media print { .no-print { display: none; } body { background: #fff; } .document-page { width: 210mm; min-height: 297mm; margin: 0; box-shadow: none; } }
     </style>
 </head>
 <body>
-    <div class="no-print"><button onclick="window.print()">Cetak / Simpan PDF</button></div>
+    <div class="no-print" style="position:fixed;z-index:9999;top:12px;right:12px;"><button onclick="window.print()">Cetak / Simpan PDF</button></div>
+    @include('tugas_akhir.partials.print_page_open')
 
     <h1>
         @switch($type)
@@ -83,5 +88,6 @@
         <div>Pembimbing 2<br><br><br><br><strong>{{ $semhas->p2?->nama_dosen ?? '..................' }}</strong></div>
         <div>Kaprodi<br><br><br><br><strong>(____________________)</strong></div>
     </div>
+    @include('tugas_akhir.partials.print_page_close')
 </body>
 </html>

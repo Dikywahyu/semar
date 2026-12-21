@@ -4,12 +4,11 @@
     <meta charset="utf-8">
     <title>{{ strtoupper(str_replace('-', ' ', $type)) }} - Sempro</title>
     <style>
-        body { font: 12.5px "Times New Roman", Times, serif; max-width: 820px; margin: 24px auto; color: #111; line-height: 1.45; }
-        .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 16px; }
-        .kop .yayasan { font-size: 11px; font-weight: bold; letter-spacing: .04em; text-transform: uppercase; }
-        .kop .univ { font-size: 15px; font-weight: bold; text-transform: uppercase; }
-        .kop .fak { font-size: 13px; font-weight: bold; text-transform: uppercase; }
-        .kop .prodi { font-size: 12px; font-weight: bold; text-transform: uppercase; }
+        @page { size: A4 portrait; margin: 0; }
+        body { font: 12.5px "Times New Roman", Times, serif; margin: 0; background: #e9ecef; color: #111; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .document-page { position: relative; width: 210mm; min-height: 297mm; margin: 20px auto; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,.15); overflow: hidden; }
+        .document-kop { position: absolute; top: 0; left: 0; width: 210mm; height: 297mm; z-index: 1; pointer-events: none; }
+        .document-content { position: relative; z-index: 2; padding: 50mm 22mm 18mm; }
         h1 { font-size: 14.5px; text-transform: uppercase; text-align: center; margin: 12px 0 6px; text-decoration: underline; }
         .sub { text-align: center; font-size: 12px; margin-bottom: 14px; }
         table.bio { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
@@ -26,18 +25,12 @@
         .right-sign { text-align: right; margin-top: 24px; }
         .right-sign .inner { display: inline-block; text-align: center; min-width: 240px; }
         .no-print { margin-bottom: 14px; }
-        @media print { .no-print { display: none; } body { margin: 8px 16px; } }
+        @media print { .no-print { display: none; } body { background: #fff; } .document-page { width: 210mm; min-height: 297mm; margin: 0; box-shadow: none; } }
     </style>
 </head>
 <body>
-    <div class="no-print"><button onclick="window.print()">Cetak / Simpan PDF</button></div>
-
-    <div class="kop">
-        <div class="yayasan">YAYASAN BINA PATRIA NUSANTARA</div>
-        <div class="univ">UNIVERSITAS TRIBHUWANA TUNGGADEWI MALANG</div>
-        <div class="fak">FAKULTAS TEKNIK DAN TEKNOLOGI</div>
-        <div class="prodi">PROGRAM STUDI TEKNIK SIPIL</div>
-    </div>
+    <div class="no-print" style="position:fixed;z-index:9999;top:12px;right:12px;"><button onclick="window.print()">Cetak / Simpan PDF</button></div>
+    @include('tugas_akhir.partials.print_page_open')
 
     @php
         $sesiLabel = \App\Services\TugasAkhir\TaScheduleService::SESSIONS[$sempro->sesi_ujian]['start'] ?? ($sempro->waktu_ujian ? substr($sempro->waktu_ujian, 0, 5) : '-');
@@ -207,5 +200,6 @@
             </tbody>
         </table>
     @endif
+    @include('tugas_akhir.partials.print_page_close')
 </body>
 </html>
