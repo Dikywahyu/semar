@@ -40,6 +40,11 @@ default => 'bg-secondary-subtle text-secondary',
             <span class="mx-1">·</span>
             <i class="ti ti-users me-1"></i>{{ $groupStudents->count() }} Mahasiswa
         </div>
+        @if($group->kpi_approval === 'rejected' && $group->kpi_rejection_reason)
+        <div class="alert alert-danger py-2 px-3 small rounded-3 mb-3">
+            <strong>Alasan KPI Rejected:</strong> {{ $group->kpi_rejection_reason }}
+        </div>
+        @endif
 
         <!-- Info Ringkas Jadwal & Pasangan Dosen -->
         <div class="rounded-3 bg-light px-3 py-2 mb-3 small">

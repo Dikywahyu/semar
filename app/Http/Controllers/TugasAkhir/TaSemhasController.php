@@ -9,6 +9,7 @@ use App\Models\TugasAkhir\TaPenilaian;
 use App\Models\TugasAkhir\TaSemhas;
 use App\Models\TugasAkhir\TaSempro;
 use App\Services\TugasAkhir\TaContextService;
+use App\Services\TugasAkhir\TaScheduleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -17,8 +18,10 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class TaSemhasController extends Controller
 {
-    public function __construct(private readonly TaContextService $context)
-    {
+    public function __construct(
+        private readonly TaContextService $context,
+        private readonly TaScheduleService $schedule
+    ) {
     }
 
     public function index(Request $request)
@@ -138,8 +141,13 @@ class TaSemhasController extends Controller
 
         $request->validate([
             'judul' => ['required', 'string', 'max:500'],
-            'ss_capstone' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-            'ss_sempro' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'kartu_konsultasi' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'transkrip' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'draft_semhas' => ['nullable', 'file', 'mimes:pdf', 'max:15360'],
+            'krs' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'bukti_pembayaran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'ss_capstone' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'ss_sempro' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ]);
 
         $sempro = TaSempro::query()
@@ -163,16 +171,29 @@ class TaSemhasController extends Controller
         $semhas->save();
 
         $dir = "tugas-akhir/semhas/{$semhas->id}";
-        $ssCapstone = $this->context->storeFile($request->file('ss_capstone'), $dir, $semhas->ss_capstone_path);
-        $ssSempro = $this->context->storeFile($request->file('ss_sempro'), $dir, $semhas->ss_sempro_path);
-
-        $semhas->update(array_merge([
+        $updates = array_merge([
             'judul' => $request->input('judul'),
-            'ss_capstone_path' => $ssCapstone,
-            'ss_sempro_path' => $ssSempro,
-        ], $this->context->auditFields($request, $isNew)));
+        ], $this->context->auditFields($request, $isNew));
 
-        return back()->with('success', 'Persyaratan Semhas (Screenshot Capstone & Sempro) berhasil diunggah.');
+        $fileMap = [
+            'kartu_konsultasi' => 'kartu_konsultasi_path',
+            'transkrip' => 'transkrip_path',
+            'draft_semhas' => 'draft_semhas_path',
+            'krs' => 'krs_path',
+            'bukti_pembayaran' => 'bukti_pembayaran_path',
+            'ss_capstone' => 'ss_capstone_path',
+            'ss_sempro' => 'ss_sempro_path',
+        ];
+
+        foreach ($fileMap as $input => $column) {
+            if ($request->hasFile($input)) {
+                $updates[$column] = $this->context->storeFile($request->file($input), $dir, $semhas->{$column});
+            }
+        }
+
+        $semhas->update($updates);
+
+        return back()->with('success', 'Berkas pendaftaran Semhas berhasil disimpan.');
     }
 
     public function verifyAndAssignAdvisors(Request $request, TaSemhas $semhas): RedirectResponse
@@ -264,10 +285,81 @@ class TaSemhasController extends Controller
         return back()->with('success', 'ACC Draft Semhas berhasil dicatat.');
     }
 
+    public function setSchedule(Request $request, TaSemhas $semhas): RedirectResponse
+    {
+        abort_unless($this->context->isSuperAdmin($request->user()) || $this->context->isAdmin($request->user()), 403);
+
+        $validated = $request->validate([
+            'tanggal_ujian' => ['required', 'date'],
+            'sesi_ujian' => ['required', 'integer', Rule::in(array_keys(TaScheduleService::SESSIONS))],
+            'ruangan_ujian' => ['required', 'string', Rule::in(TaScheduleService::ROOMS)],
+        ]);
+
+        $sesi = (int) $validated['sesi_ujian'];
+        $conflict = $this->schedule->checkConflict($validated['tanggal_ujian'], $sesi, $validated['ruangan_ujian'], 'semhas', $semhas->id);
+        if ($conflict['conflict']) {
+            return back()->with('error', "Jadwal bentrok! {$validated['ruangan_ujian']} pada tanggal {$validated['tanggal_ujian']} ({$this->schedule->sessionLabel($sesi)}) sudah terisi oleh {$conflict['stage']} — {$conflict['student']}.");
+        }
+
+        $semhas->update([
+            'verifikasi_koordinator' => true,
+            'verifikasi_koordinator_at' => $semhas->verifikasi_koordinator_at ?? now(),
+            'verifikasi_kaprodi' => true,
+            'verifikasi_kaprodi_at' => $semhas->verifikasi_kaprodi_at ?? now(),
+            'tanggal_ujian' => $validated['tanggal_ujian'],
+            'sesi_ujian' => $sesi,
+            'waktu_ujian' => $this->schedule->sessionStart($sesi),
+            'ruangan_ujian' => $validated['ruangan_ujian'],
+            'status' => 'siap_ujian',
+            'updated_by' => $request->user()->id,
+        ]);
+
+        return back()->with('success', 'Jadwal ujian Semhas ditetapkan dan tersinkronisasi.');
+    }
+
+    public function uploadPostExamDocs(Request $request, TaSemhas $semhas): RedirectResponse
+    {
+        $this->authorizeStudentOrActAs($request, $semhas->mahasiswa_registrasi_id);
+
+        $request->validate([
+            'form_pendaftaran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'berita_acara' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'penilaian_semhas' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'saran_rekomendasi_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'daftar_hadir' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ]);
+
+        $dir = "tugas-akhir/semhas/{$semhas->id}";
+        $updates = $this->context->auditFields($request);
+
+        $fileMap = [
+            'form_pendaftaran' => 'form_pendaftaran_path',
+            'berita_acara' => 'berita_acara_path',
+            'penilaian_semhas' => 'penilaian_semhas_path',
+            'saran_rekomendasi_file' => 'saran_rekomendasi_path',
+            'daftar_hadir' => 'daftar_hadir_path',
+        ];
+
+        foreach ($fileMap as $input => $column) {
+            if ($request->hasFile($input)) {
+                $updates[$column] = $this->context->storeFile($request->file($input), $dir, $semhas->{$column});
+            }
+        }
+
+        if (in_array($semhas->status, ['terverifikasi', 'siap_ujian'], true)) {
+            $updates['status'] = 'pasca_ujian';
+        }
+
+        $semhas->update($updates);
+
+        return back()->with('success', 'Berkas pasca-Semhas berhasil diunggah.');
+    }
+
     public function storePostExam(Request $request, TaSemhas $semhas): RedirectResponse
     {
         $user = $request->user();
-        $isPanel = $this->context->isSuperAdmin($user) || $this->context->isKaprodi($user) || $this->context->isAdmin($user);
+        $isSuperAdmin = $this->context->isSuperAdmin($user);
+        $isPanel = $isSuperAdmin || $this->context->isKaprodi($user) || $this->context->isAdmin($user);
         $dosen = $this->context->dosenForUser($user);
         $role = null;
 
@@ -278,34 +370,36 @@ class TaSemhasController extends Controller
                 $role = 'P2';
             }
         }
-        if ($this->context->isSuperAdmin($user)) {
-            $role = $request->input('evaluator_role', $role ?? 'P1');
-        }
 
         abort_unless($isPanel || $role !== null, 403);
 
         $validated = $request->validate([
+            'nilai_p1' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'nilai_p2' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'nilai' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'catatan_nilai' => ['nullable', 'string', 'max:1000'],
             'saran_rekomendasi' => ['nullable', 'string', 'max:3000'],
             'daftar_hadir' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-            'tanggal_ujian' => ['nullable', 'date'],
-            'ruangan_ujian' => ['nullable', 'string', 'max:120'],
+            'set_selesai' => ['nullable', 'boolean'],
         ]);
 
-        if (isset($validated['nilai']) && $role !== null) {
+        if (isset($validated['nilai_p1'])) {
             TaPenilaian::query()->updateOrCreate(
-                [
-                    'stage' => 'semhas',
-                    'stage_record_id' => $semhas->id,
-                    'evaluator_role' => $role,
-                ],
-                [
-                    'evaluator_id' => $role === 'P1' ? $semhas->p1_id : $semhas->p2_id,
-                    'nilai' => $validated['nilai'],
-                    'catatan' => $validated['catatan_nilai'] ?? null,
-                    'updated_by' => $user->id,
-                ]
+                ['stage' => 'semhas', 'stage_record_id' => $semhas->id, 'evaluator_role' => 'P1'],
+                ['evaluator_id' => $semhas->p1_id, 'nilai' => $validated['nilai_p1'], 'catatan' => $validated['catatan_nilai'] ?? null, 'updated_by' => $user->id]
+            );
+        }
+        if (isset($validated['nilai_p2'])) {
+            TaPenilaian::query()->updateOrCreate(
+                ['stage' => 'semhas', 'stage_record_id' => $semhas->id, 'evaluator_role' => 'P2'],
+                ['evaluator_id' => $semhas->p2_id, 'nilai' => $validated['nilai_p2'], 'catatan' => $validated['catatan_nilai'] ?? null, 'updated_by' => $user->id]
+            );
+        }
+        if (isset($validated['nilai']) && ($role !== null || $isSuperAdmin)) {
+            $targetRole = $isSuperAdmin ? $request->input('evaluator_role', $role ?? 'P1') : $role;
+            TaPenilaian::query()->updateOrCreate(
+                ['stage' => 'semhas', 'stage_record_id' => $semhas->id, 'evaluator_role' => $targetRole],
+                ['evaluator_id' => $targetRole === 'P1' ? $semhas->p1_id : $semhas->p2_id, 'nilai' => $validated['nilai'], 'catatan' => $validated['catatan_nilai'] ?? null, 'updated_by' => $user->id]
             );
         }
 
@@ -316,19 +410,22 @@ class TaSemhasController extends Controller
         if ($request->hasFile('daftar_hadir')) {
             $updates['daftar_hadir_path'] = $this->context->storeFile($request->file('daftar_hadir'), "tugas-akhir/semhas/{$semhas->id}", $semhas->daftar_hadir_path);
         }
-        if (filled($validated['tanggal_ujian'] ?? null)) {
-            $updates['tanggal_ujian'] = $validated['tanggal_ujian'];
-        }
-        if (filled($validated['ruangan_ujian'] ?? null)) {
-            $updates['ruangan_ujian'] = $validated['ruangan_ujian'];
-        }
         if ($semhas->status === 'siap_ujian') {
             $updates['status'] = 'pasca_ujian';
+        }
+        if ($isSuperAdmin && $request->boolean('set_selesai')) {
+            $scoreCount = $semhas->penilaians()->whereIn('evaluator_role', ['P1', 'P2'])->count();
+            if ($scoreCount < 2) {
+                return back()->with('error', 'Nilai P1 dan P2 wajib diisi sebelum status Semhas diubah menjadi Selesai.');
+            }
+            $updates['status'] = 'selesai';
+            $updates['bukti_selesai_terbit_at'] = $semhas->bukti_selesai_terbit_at ?? now();
+            $updates['bukti_selesai_by'] = $user->id;
         }
 
         $semhas->update($updates);
 
-        return back()->with('success', 'Data pasca-ujian Semhas (Nilai / Daftar Hadir / Saran) berhasil disimpan.');
+        return back()->with('success', 'Data pasca-ujian Semhas (Nilai P1/P2 / Berkas / Status) berhasil disimpan.');
     }
 
     public function approveFinal(Request $request, TaSemhas $semhas): RedirectResponse

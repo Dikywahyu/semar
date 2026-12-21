@@ -10,6 +10,7 @@ use App\Models\TugasAkhir\TaSemhas;
 use App\Models\TugasAkhir\TaSempro;
 use App\Models\TugasAkhir\TaSidang;
 use App\Services\TugasAkhir\TaContextService;
+use App\Services\TugasAkhir\TaScheduleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,8 +19,10 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class TaSidangController extends Controller
 {
-    public function __construct(private readonly TaContextService $context)
-    {
+    public function __construct(
+        private readonly TaContextService $context,
+        private readonly TaScheduleService $schedule
+    ) {
     }
 
     public function index(Request $request)
@@ -132,9 +135,17 @@ class TaSidangController extends Controller
 
         $request->validate([
             'judul' => ['required', 'string', 'max:500'],
-            'ss_semhas' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-            'bukti_artikel' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-            'draft_ta' => ['required', 'file', 'mimes:pdf', 'max:20480'],
+            'ss_semhas' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'bukti_artikel' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'], // Opsional
+            'bukti_pembayaran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'ktp' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'ijazah_legalisir' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'transkrip' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'krs' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'kartu_konsultasi' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'sertifikat_toefl' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'sertifikat_komputer' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'draft_ta' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
         ]);
 
         $semhas = TaSemhas::query()
@@ -162,18 +173,33 @@ class TaSidangController extends Controller
         $sidang->save();
 
         $dir = "tugas-akhir/sidang/{$sidang->id}";
-        $ssSemhas = $this->context->storeFile($request->file('ss_semhas'), $dir, $sidang->ss_semhas_path);
-        $buktiArtikel = $this->context->storeFile($request->file('bukti_artikel'), $dir, $sidang->bukti_artikel_path);
-        $draftTa = $this->context->storeFile($request->file('draft_ta'), $dir, $sidang->draft_ta_path);
-
-        $sidang->update(array_merge([
+        $updates = array_merge([
             'judul' => $request->input('judul'),
-            'ss_semhas_path' => $ssSemhas,
-            'bukti_artikel_path' => $buktiArtikel,
-            'draft_ta_path' => $draftTa,
-        ], $this->context->auditFields($request, $isNew)));
+        ], $this->context->auditFields($request, $isNew));
 
-        return back()->with('success', 'Berkas awal Sidang Tugas Akhir berhasil diunggah.');
+        $fileMap = [
+            'ss_semhas' => 'ss_semhas_path',
+            'bukti_artikel' => 'bukti_artikel_path',
+            'bukti_pembayaran' => 'bukti_pembayaran_path',
+            'ktp' => 'ktp_path',
+            'ijazah_legalisir' => 'ijazah_legalisir_path',
+            'transkrip' => 'transkrip_path',
+            'krs' => 'krs_path',
+            'kartu_konsultasi' => 'kartu_konsultasi_path',
+            'sertifikat_toefl' => 'sertifikat_toefl_path',
+            'sertifikat_komputer' => 'sertifikat_komputer_path',
+            'draft_ta' => 'draft_ta_path',
+        ];
+
+        foreach ($fileMap as $input => $column) {
+            if ($request->hasFile($input)) {
+                $updates[$column] = $this->context->storeFile($request->file($input), $dir, $sidang->{$column});
+            }
+        }
+
+        $sidang->update($updates);
+
+        return back()->with('success', 'Berkas pendaftaran Sidang Akhir berhasil disimpan.');
     }
 
     public function approveInitial(Request $request, TaSidang $sidang): RedirectResponse
@@ -204,7 +230,7 @@ class TaSidangController extends Controller
 
     public function adminVerifyAndSchedule(Request $request, TaSidang $sidang): RedirectResponse
     {
-        abort_unless($this->context->isAdmin($request->user()), 403);
+        abort_unless($this->context->isAdmin($request->user()) || $this->context->isSuperAdmin($request->user()), 403);
 
         $validated = $request->validate([
             'judul' => ['required', 'string', 'max:500'],
@@ -213,12 +239,18 @@ class TaSidangController extends Controller
             'penguji_id' => ['required', 'string', Rule::exists('dosens', 'id_dosen')->where('aktif', true)],
             'nomor_sk' => ['nullable', 'string', 'max:120'],
             'tanggal_ujian' => ['required', 'date'],
-            'waktu_ujian' => ['required', 'date_format:H:i'],
-            'ruangan_ujian' => ['required', 'string', 'max:120'],
+            'sesi_ujian' => ['required', 'integer', Rule::in(array_keys(TaScheduleService::SESSIONS))],
+            'ruangan_ujian' => ['required', 'string', Rule::in(TaScheduleService::ROOMS)],
         ]);
 
         if ($validated['p1_id'] === $validated['p2_id'] || in_array($validated['penguji_id'], [$validated['p1_id'], $validated['p2_id']], true)) {
             return back()->with('error', 'P1, P2, dan Penguji harus merupakan dosen yang berbeda.');
+        }
+
+        $sesi = (int) $validated['sesi_ujian'];
+        $conflict = $this->schedule->checkConflict($validated['tanggal_ujian'], $sesi, $validated['ruangan_ujian'], 'sidang', $sidang->id);
+        if ($conflict['conflict']) {
+            return back()->with('error', "Jadwal bentrok! {$validated['ruangan_ujian']} pada tanggal {$validated['tanggal_ujian']} ({$this->schedule->sessionLabel($sesi)}) sudah terisi oleh {$conflict['stage']} — {$conflict['student']}.");
         }
 
         $sidang->update([
@@ -231,21 +263,69 @@ class TaSidangController extends Controller
             'verifikasi_admin_at' => now(),
             'verifikasi_admin_by' => $request->user()->id,
             'tanggal_ujian' => $validated['tanggal_ujian'],
-            'waktu_ujian' => $validated['waktu_ujian'],
+            'sesi_ujian' => $sesi,
+            'waktu_ujian' => $this->schedule->sessionStart($sesi),
             'ruangan_ujian' => $validated['ruangan_ujian'],
             'status' => 'siap_ujian',
             'updated_by' => $request->user()->id,
         ]);
 
-        return back()->with('success', 'Data SK diperbarui, jadwal & ruangan ditetapkan. Status: Siap Ujian.');
+        return back()->with('success', 'Data SK diperbarui, jadwal & ruangan ditetapkan (tersinkron dengan Sempro & Semhas). Status: Siap Ujian.');
     }
 
     public function storeScore(Request $request, TaSidang $sidang): RedirectResponse
     {
-        $role = $this->resolvePanelRole($request, $sidang, ['P1', 'P2', 'PU']);
+        $user = $request->user();
+        $isSuperAdmin = $this->context->isSuperAdmin($user);
+        $role = $isSuperAdmin ? $request->input('evaluator_role', 'ALL') : $this->resolvePanelRole($request, $sidang, ['P1', 'P2', 'PU']);
+
+        if ($isSuperAdmin && $request->hasAny(['ujian_p1', 'ujian_p2', 'ujian_pu', 'luaran_p1', 'luaran_p2', 'luaran_pu'])) {
+            $validated = $request->validate([
+                'ujian_p1' => ['nullable', 'numeric', 'min:0', 'max:100'],
+                'ujian_p2' => ['nullable', 'numeric', 'min:0', 'max:100'],
+                'ujian_pu' => ['nullable', 'numeric', 'min:0', 'max:100'],
+                'luaran_p1' => ['nullable', 'numeric', 'min:0', 'max:100'],
+                'luaran_p2' => ['nullable', 'numeric', 'min:0', 'max:100'],
+                'luaran_pu' => ['nullable', 'numeric', 'min:0', 'max:100'],
+                'set_lulus' => ['nullable', 'boolean'],
+            ]);
+
+            $map = [
+                ['input' => 'ujian_p1', 'stage' => 'sidang_ta_ujian', 'role' => 'P1', 'eval' => $sidang->p1_id],
+                ['input' => 'ujian_p2', 'stage' => 'sidang_ta_ujian', 'role' => 'P2', 'eval' => $sidang->p2_id],
+                ['input' => 'ujian_pu', 'stage' => 'sidang_ta_ujian', 'role' => 'PU', 'eval' => $sidang->penguji_id],
+                ['input' => 'luaran_p1', 'stage' => 'sidang_ta_luaran', 'role' => 'P1', 'eval' => $sidang->p1_id],
+                ['input' => 'luaran_p2', 'stage' => 'sidang_ta_luaran', 'role' => 'P2', 'eval' => $sidang->p2_id],
+                ['input' => 'luaran_pu', 'stage' => 'sidang_ta_luaran', 'role' => 'PU', 'eval' => $sidang->penguji_id],
+            ];
+
+            foreach ($map as $item) {
+                if (isset($validated[$item['input']])) {
+                    TaPenilaian::query()->updateOrCreate(
+                        ['stage' => $item['stage'], 'stage_record_id' => $sidang->id, 'evaluator_role' => $item['role']],
+                        ['evaluator_id' => $item['eval'], 'nilai' => $validated[$item['input']], 'updated_by' => $user->id]
+                    );
+                }
+            }
+
+            if ($request->boolean('set_lulus')) {
+                if ($sidang->penilaiansUjian()->count() < 3 || $sidang->penilaiansLuaran()->count() < 3) {
+                    return back()->with('error', 'Status LULUS memerlukan Nilai Ujian dan Nilai Luaran lengkap dari P1, P2, dan Penguji.');
+                }
+                $sidang->update(['status' => 'lulus', 'updated_by' => $user->id]);
+                return back()->with('success', 'Nilai Ujian & Luaran tersimpan. Status mahasiswa ditetapkan: LULUS.');
+            }
+
+            if ($sidang->status === 'siap_ujian') {
+                $sidang->update(['status' => 'pasca_ujian', 'updated_by' => $user->id]);
+            }
+
+            return back()->with('success', 'Nilai Ujian & Luaran Sidang TA berhasil disimpan.');
+        }
 
         $validated = $request->validate([
             'nilai' => ['required', 'numeric', 'min:0', 'max:100'],
+            'nilai_luaran' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'catatan' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -257,21 +337,19 @@ class TaSidangController extends Controller
         };
 
         TaPenilaian::query()->updateOrCreate(
-            [
-                'stage' => 'sidang_ta',
-                'stage_record_id' => $sidang->id,
-                'evaluator_role' => $role,
-            ],
-            [
-                'evaluator_id' => $evaluatorId,
-                'nilai' => $validated['nilai'],
-                'catatan' => $validated['catatan'] ?? null,
-                'updated_by' => $request->user()->id,
-            ]
+            ['stage' => 'sidang_ta_ujian', 'stage_record_id' => $sidang->id, 'evaluator_role' => $role],
+            ['evaluator_id' => $evaluatorId, 'nilai' => $validated['nilai'], 'catatan' => $validated['catatan'] ?? null, 'updated_by' => $user->id]
         );
 
+        if (isset($validated['nilai_luaran'])) {
+            TaPenilaian::query()->updateOrCreate(
+                ['stage' => 'sidang_ta_luaran', 'stage_record_id' => $sidang->id, 'evaluator_role' => $role],
+                ['evaluator_id' => $evaluatorId, 'nilai' => $validated['nilai_luaran'], 'catatan' => $validated['catatan'] ?? null, 'updated_by' => $user->id]
+            );
+        }
+
         if ($sidang->status === 'siap_ujian') {
-            $sidang->update(['status' => 'pasca_ujian', 'updated_by' => $request->user()->id]);
+            $sidang->update(['status' => 'pasca_ujian', 'updated_by' => $user->id]);
         }
 
         return back()->with('success', "Nilai Sidang TA ({$role}) berhasil disimpan.");
@@ -282,6 +360,11 @@ class TaSidangController extends Controller
         $this->authorizeStudentOrActAs($request, $sidang->mahasiswa_registrasi_id);
 
         $request->validate([
+            'berita_acara' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'nilai_sidang' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'nilai_luaran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'permintaan_revisi' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'pernyataan_kesediaan_revisi' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'luaran_ta' => ['nullable', 'file', 'mimes:pdf,zip,jpg,jpeg,png', 'max:15360'],
             'final_ta_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:25600'],
             'kartu_puas' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
@@ -290,14 +373,21 @@ class TaSidangController extends Controller
         $updates = $this->context->auditFields($request);
         $dir = "tugas-akhir/sidang/{$sidang->id}";
 
-        if ($request->hasFile('luaran_ta')) {
-            $updates['luaran_ta_path'] = $this->context->storeFile($request->file('luaran_ta'), $dir, $sidang->luaran_ta_path);
-        }
-        if ($request->hasFile('final_ta_pdf')) {
-            $updates['final_ta_pdf_path'] = $this->context->storeFile($request->file('final_ta_pdf'), $dir, $sidang->final_ta_pdf_path);
-        }
-        if ($request->hasFile('kartu_puas')) {
-            $updates['kartu_puas_path'] = $this->context->storeFile($request->file('kartu_puas'), $dir, $sidang->kartu_puas_path);
+        $fileMap = [
+            'berita_acara' => 'berita_acara_path',
+            'nilai_sidang' => 'nilai_sidang_path',
+            'nilai_luaran' => 'nilai_luaran_path',
+            'permintaan_revisi' => 'permintaan_revisi_path',
+            'pernyataan_kesediaan_revisi' => 'pernyataan_kesediaan_revisi_path',
+            'luaran_ta' => 'luaran_ta_path',
+            'final_ta_pdf' => 'final_ta_pdf_path',
+            'kartu_puas' => 'kartu_puas_path',
+        ];
+
+        foreach ($fileMap as $input => $column) {
+            if ($request->hasFile($input)) {
+                $updates[$column] = $this->context->storeFile($request->file($input), $dir, $sidang->{$column});
+            }
         }
 
         if ($sidang->status === 'siap_ujian') {
@@ -306,7 +396,7 @@ class TaSidangController extends Controller
 
         $sidang->update($updates);
 
-        return back()->with('success', 'Berkas penyelesaian Sidang Tugas Akhir berhasil diunggah.');
+        return back()->with('success', 'Berkas pasca-sidang Tugas Akhir berhasil diunggah.');
     }
 
     public function approveFinal(Request $request, TaSidang $sidang): RedirectResponse
@@ -342,7 +432,10 @@ class TaSidangController extends Controller
 
     public function downloadTemplate(Request $request, TaSidang $sidang, string $type)
     {
-        abort_unless(in_array($type, ['berita-acara', 'nilai-sidang', 'permintaan-revisi', 'pernyataan-kesediaan', 'sk'], true), 404);
+        abort_unless(in_array($type, [
+            'berita-acara', 'nilai-sidang', 'nilai-luaran',
+            'permintaan-revisi', 'pernyataan-kesediaan', 'pernyataan-kesediaan-revisi', 'sk',
+        ], true), 404);
         $sidang->load(['mahasiswa', 'semester', 'p1', 'p2', 'penguji', 'penilaians.evaluator']);
 
         return view('tugas_akhir.sidang.print', [

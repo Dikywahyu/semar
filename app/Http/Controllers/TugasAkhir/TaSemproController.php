@@ -13,6 +13,7 @@ use App\Models\TugasAkhir\TaPenilaian;
 use App\Models\TugasAkhir\TaSempro;
 use App\Services\TugasAkhir\TaContextService;
 use App\Services\TugasAkhir\TaQuotaService;
+use App\Services\TugasAkhir\TaScheduleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -23,7 +24,8 @@ class TaSemproController extends Controller
 {
     public function __construct(
         private readonly TaContextService $context,
-        private readonly TaQuotaService $quota
+        private readonly TaQuotaService $quota,
+        private readonly TaScheduleService $schedule
     ) {
     }
 
@@ -264,19 +266,48 @@ class TaSemproController extends Controller
         $this->authorizeStudentOrActAs($request, $sempro->mahasiswa_registrasi_id);
 
         $request->validate([
-            'kartu_konsultasi' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'kartu_konsultasi' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'transkrip' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'draft_proposal' => ['nullable', 'file', 'mimes:pdf', 'max:15360'],
+            'krs' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'cek_plagiasi' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'bukti_pembayaran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'judul' => ['nullable', 'string', 'max:500'],
+            'bidang_keahlian_kompre' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $path = $this->context->storeFile($request->file('kartu_konsultasi'), "tugas-akhir/sempro/{$sempro->id}", $sempro->kartu_konsultasi_path);
+        $dir = "tugas-akhir/sempro/{$sempro->id}";
+        $updates = $this->context->auditFields($request);
 
-        $sempro->update(array_merge([
-            'kartu_konsultasi_path' => $path,
-            'judul' => $request->input('judul') ?: $sempro->judul,
-            'status' => 'menunggu_acc_konsultasi',
-        ], $this->context->auditFields($request)));
+        if ($request->filled('judul')) {
+            $updates['judul'] = $request->input('judul');
+        }
+        if ($request->filled('bidang_keahlian_kompre')) {
+            $updates['bidang_keahlian_kompre'] = $request->input('bidang_keahlian_kompre');
+        }
 
-        return back()->with('success', 'Kartu konsultasi (Bab 1-3) berhasil diunggah.');
+        $fileMap = [
+            'kartu_konsultasi' => 'kartu_konsultasi_path',
+            'transkrip' => 'transkrip_path',
+            'draft_proposal' => 'draft_proposal_path',
+            'krs' => 'krs_path',
+            'cek_plagiasi' => 'cek_plagiasi_path',
+            'bukti_pembayaran' => 'bukti_pembayaran_path',
+        ];
+
+        foreach ($fileMap as $input => $column) {
+            if ($request->hasFile($input)) {
+                $updates[$column] = $this->context->storeFile($request->file($input), $dir, $sempro->{$column});
+            }
+        }
+
+        if (in_array($sempro->status, ['pengajuan_awal', 'menunggu_plotting', 'sk_terbit'], true)) {
+            $updates['status'] = 'menunggu_acc_konsultasi';
+        }
+
+        $sempro->update($updates);
+
+        return back()->with('success', 'Berkas pendaftaran Sempro berhasil disimpan.');
     }
 
     public function approveConsultation(Request $request, TaSempro $sempro): RedirectResponse
@@ -302,24 +333,43 @@ class TaSemproController extends Controller
             $sempro->update(['status' => 'siap_jadwal']);
         }
 
-        return back()->with('success', 'ACC Kartu Konsultasi Sempro berhasil dicatat.');
+        return back()->with('success', 'ACC Pembimbing Sempro berhasil dicatat.');
     }
 
     public function proposeSchedule(Request $request, TaSempro $sempro): RedirectResponse
     {
         $this->authorizeStudentOrActAs($request, $sempro->mahasiswa_registrasi_id);
 
+        if (! $sempro->isConsultationApproved()) {
+            return back()->with('error', 'Penjadwalan Sempro memerlukan ACC dari Pembimbing 1 dan Pembimbing 2 terlebih dahulu.');
+        }
+
         $validated = $request->validate([
-            'tanggal_ujian_usulan' => ['required', 'date'],
-            'waktu_ujian_usulan' => ['nullable', 'date_format:H:i'],
+            'tanggal_ujian' => ['required', 'date'],
+            'sesi_ujian' => ['required', 'integer', Rule::in(array_keys(TaScheduleService::SESSIONS))],
+            'ruangan_ujian' => ['required', 'string', Rule::in(TaScheduleService::ROOMS)],
         ]);
 
+        $sesi = (int) $validated['sesi_ujian'];
+        $conflict = $this->schedule->checkConflict($validated['tanggal_ujian'], $sesi, $validated['ruangan_ujian'], 'sempro', $sempro->id);
+        if ($conflict['conflict']) {
+            return back()->with('error', "Jadwal sudah terisi! {$validated['ruangan_ujian']} pada tanggal {$validated['tanggal_ujian']} ({$this->schedule->sessionLabel($sesi)}) sudah digunakan oleh {$conflict['stage']} — {$conflict['student']}. Silakan pilih sesi atau ruangan lain.");
+        }
+
+        $startTime = $this->schedule->sessionStart($sesi);
+
         $sempro->update(array_merge([
-            'tanggal_ujian_usulan' => $validated['tanggal_ujian_usulan'],
-            'waktu_ujian_usulan' => $validated['waktu_ujian_usulan'] ?? null,
+            'tanggal_ujian_usulan' => $validated['tanggal_ujian'],
+            'waktu_ujian_usulan' => $startTime,
+            'tanggal_ujian' => $validated['tanggal_ujian'],
+            'sesi_ujian' => $sesi,
+            'waktu_ujian' => $startTime,
+            'ruangan_ujian' => $validated['ruangan_ujian'],
+            'undangan_terbit_at' => $sempro->undangan_terbit_at ?? now(),
+            'status' => 'terjadwal',
         ], $this->context->auditFields($request)));
 
-        return back()->with('success', 'Usulan tanggal ujian Sempro berhasil disimpan.');
+        return back()->with('success', 'Jadwal & ruangan ujian Sempro berhasil dipilih dan dikunci.');
     }
 
     public function setScheduleRoom(Request $request, TaSempro $sempro): RedirectResponse
@@ -328,20 +378,27 @@ class TaSemproController extends Controller
 
         $validated = $request->validate([
             'tanggal_ujian' => ['required', 'date'],
-            'waktu_ujian' => ['required', 'date_format:H:i'],
-            'ruangan_ujian' => ['required', 'string', 'max:120'],
+            'sesi_ujian' => ['required', 'integer', Rule::in(array_keys(TaScheduleService::SESSIONS))],
+            'ruangan_ujian' => ['required', 'string', Rule::in(TaScheduleService::ROOMS)],
         ]);
+
+        $sesi = (int) $validated['sesi_ujian'];
+        $conflict = $this->schedule->checkConflict($validated['tanggal_ujian'], $sesi, $validated['ruangan_ujian'], 'sempro', $sempro->id);
+        if ($conflict['conflict']) {
+            return back()->with('error', "Jadwal sudah terisi! {$validated['ruangan_ujian']} pada tanggal {$validated['tanggal_ujian']} ({$this->schedule->sessionLabel($sesi)}) sudah digunakan oleh {$conflict['stage']} — {$conflict['student']}.");
+        }
 
         $sempro->update([
             'tanggal_ujian' => $validated['tanggal_ujian'],
-            'waktu_ujian' => $validated['waktu_ujian'],
+            'sesi_ujian' => $sesi,
+            'waktu_ujian' => $this->schedule->sessionStart($sesi),
             'ruangan_ujian' => $validated['ruangan_ujian'],
             'undangan_terbit_at' => now(),
             'status' => 'terjadwal',
             'updated_by' => $request->user()->id,
         ]);
 
-        return back()->with('success', 'Ruangan & jadwal ujian Sempro ditetapkan. Undangan Ujian siap dicetak.');
+        return back()->with('success', 'Ruangan & jadwal ujian Sempro berhasil diperbarui oleh Admin.');
     }
 
     public function storeScore(Request $request, TaSempro $sempro): RedirectResponse
@@ -393,7 +450,11 @@ class TaSemproController extends Controller
         $this->authorizeStudentOrActAs($request, $sempro->mahasiswa_registrasi_id);
 
         $request->validate([
+            'penilaian_pelaksanaan' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'berita_acara_sempro' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'kesepakatan_bersama' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'nilai_kompre' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'berita_acara_kompre' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'draft_final' => ['nullable', 'file', 'mimes:pdf', 'max:15360'],
             'kartu_puas' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ]);
@@ -401,19 +462,29 @@ class TaSemproController extends Controller
         $updates = $this->context->auditFields($request);
         $dir = "tugas-akhir/sempro/{$sempro->id}";
 
-        if ($request->hasFile('kesepakatan_bersama')) {
-            $updates['kesepakatan_bersama_path'] = $this->context->storeFile($request->file('kesepakatan_bersama'), $dir, $sempro->kesepakatan_bersama_path);
+        $fileMap = [
+            'penilaian_pelaksanaan' => 'penilaian_pelaksanaan_path',
+            'berita_acara_sempro' => 'berita_acara_sempro_path',
+            'kesepakatan_bersama' => 'kesepakatan_bersama_path',
+            'nilai_kompre' => 'nilai_kompre_path',
+            'berita_acara_kompre' => 'berita_acara_kompre_path',
+            'draft_final' => 'draft_final_path',
+            'kartu_puas' => 'kartu_puas_path',
+        ];
+
+        foreach ($fileMap as $input => $column) {
+            if ($request->hasFile($input)) {
+                $updates[$column] = $this->context->storeFile($request->file($input), $dir, $sempro->{$column});
+            }
         }
-        if ($request->hasFile('draft_final')) {
-            $updates['draft_final_path'] = $this->context->storeFile($request->file('draft_final'), $dir, $sempro->draft_final_path);
-        }
-        if ($request->hasFile('kartu_puas')) {
-            $updates['kartu_puas_path'] = $this->context->storeFile($request->file('kartu_puas'), $dir, $sempro->kartu_puas_path);
+
+        if (in_array($sempro->status, ['terjadwal', 'siap_jadwal'], true)) {
+            $updates['status'] = 'pasca_ujian';
         }
 
         $sempro->update($updates);
 
-        return back()->with('success', 'Berkas pasca-ujian Sempro berhasil diunggah.');
+        return back()->with('success', 'Berkas pasca-Sempro berhasil diunggah.');
     }
 
     public function approveFinal(Request $request, TaSempro $sempro): RedirectResponse
@@ -438,18 +509,36 @@ class TaSemproController extends Controller
         }
 
         $sempro->update($updates);
-        $sempro->refresh();
-
-        if ($sempro->isFinalApproved()) {
-            $sempro->update(['status' => 'selesai']);
-        }
 
         return back()->with('success', 'ACC Akhir Sempro berhasil disimpan.');
     }
 
+    public function adminFinish(Request $request, TaSempro $sempro): RedirectResponse
+    {
+        abort_unless($this->context->isAdmin($request->user()), 403);
+
+        $missing = $sempro->missingScoreEvaluators();
+        if (! empty($missing)) {
+            return back()->with('error', 'Status tidak dapat diubah menjadi Selesai! Nilai Sempro/Komprehensif belum diinput oleh: ' . implode(', ', $missing) . '.');
+        }
+
+        $sempro->update([
+            'validasi_admin_selesai' => true,
+            'validasi_admin_selesai_at' => now(),
+            'validasi_admin_selesai_by' => $request->user()->id,
+            'status' => 'selesai',
+            'updated_by' => $request->user()->id,
+        ]);
+
+        return back()->with('success', 'Berkas Sempro divalidasi dan status diubah menjadi Selesai. Nilai kini tampil di halaman mahasiswa.');
+    }
+
     public function printDocument(Request $request, TaSempro $sempro, string $type)
     {
-        abort_unless(in_array($type, ['sk', 'undangan', 'ba-sempro', 'ba-komprehensif'], true), 404);
+        abort_unless(in_array($type, [
+            'sk', 'undangan', 'penilaian-sempro', 'ba-sempro',
+            'kesepakatan-sempro', 'nilai-kompre', 'ba-komprehensif',
+        ], true), 404);
         $sempro->load(['mahasiswa', 'semester', 'p1', 'p2', 'penguji', 'penilaiansPelaksanaan', 'penilaiansKomprehensif']);
 
         return view('tugas_akhir.sempro.print', [

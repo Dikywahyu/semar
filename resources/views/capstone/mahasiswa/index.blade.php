@@ -498,6 +498,32 @@
                         </div>
                     </div>
 
+                    {{-- Status Update KPI dari Koordinator --}}
+                    @php
+                        $kpiStatus = $group->kpi_approval ?? 'pending';
+                        $kpiBadgeClass = match($kpiStatus) {
+                            'approved' => 'bg-success text-white',
+                            'rejected' => 'bg-danger text-white',
+                            default => 'bg-warning text-dark',
+                        };
+                        $kpiLabel = match($kpiStatus) {
+                            'approved' => 'Disetujui (ACC)',
+                            'rejected' => 'Belum Layak (Rejected)',
+                            default => 'Pending',
+                        };
+                    @endphp
+                    <div class="p-2 px-3 rounded-3 border mb-3 {{ $kpiStatus === 'rejected' ? 'bg-danger-subtle border-danger-subtle' : ($kpiStatus === 'approved' ? 'bg-success-subtle border-success-subtle' : 'bg-light') }}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="small fw-semibold text-dark">Status KPI (Koordinator):</span>
+                            <span class="badge rounded-pill {{ $kpiBadgeClass }}">{{ $kpiLabel }}</span>
+                        </div>
+                        @if($kpiStatus === 'rejected' && $group->kpi_rejection_reason)
+                            <div class="small text-danger mt-2 pt-2 border-top border-danger border-opacity-25">
+                                <strong>Alasan Penolakan:</strong> {{ $group->kpi_rejection_reason }}
+                            </div>
+                        @endif
+                    </div>
+
                     <form id="formProposeSchedule" class="border-top pt-3">
                         @csrf
                         <div class="d-flex justify-content-between align-items-center mb-2">
@@ -617,6 +643,15 @@
                         'color' => 'info',
                         'optional' => true,
                         'file' => $group->structural_calculation_file ?? null,
+                    ],
+                    'payment_proof' => [
+                        'label' => 'Bukti Pembayaran',
+                        'format' => 'PDF / JPG / PNG',
+                        'accept' => '.pdf,.jpg,.jpeg,.png',
+                        'icon' => 'ti-receipt',
+                        'color' => 'warning',
+                        'optional' => false,
+                        'file' => $group->payment_proof_file ?? null,
                     ],
                 ];
 

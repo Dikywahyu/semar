@@ -218,6 +218,7 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
         Route::post('{sempro}/nilai', [TaSemproController::class, 'storeScore'])->name('scores.store');
         Route::post('{sempro}/berkas-akhir', [TaSemproController::class, 'uploadFinalDocs'])->name('final.upload');
         Route::post('{sempro}/acc-akhir', [TaSemproController::class, 'approveFinal'])->name('final.approve');
+        Route::post('{sempro}/validasi-selesai', [TaSemproController::class, 'adminFinish'])->name('admin.finish');
         Route::get('{sempro}/cetak/{type}', [TaSemproController::class, 'printDocument'])->name('print');
         Route::get('export/excel', [TaSemproController::class, 'exportExcel'])->name('export.excel');
         Route::get('export/pdf', [TaSemproController::class, 'exportPdf'])->name('export.pdf');
@@ -233,6 +234,8 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
         Route::post('{semhas}/verifikasi', [TaSemhasController::class, 'verifyAndAssignAdvisors'])->name('verify');
         Route::post('{semhas}/draft', [TaSemhasController::class, 'uploadDraft'])->name('draft.upload');
         Route::post('{semhas}/draft/acc', [TaSemhasController::class, 'approveDraft'])->name('draft.approve');
+        Route::post('{semhas}/jadwal', [TaSemhasController::class, 'setSchedule'])->name('schedule');
+        Route::post('{semhas}/berkas-pasca', [TaSemhasController::class, 'uploadPostExamDocs'])->name('post-exam.upload');
         Route::post('{semhas}/pasca-ujian', [TaSemhasController::class, 'storePostExam'])->name('post-exam.store');
         Route::post('{semhas}/acc-akhir', [TaSemhasController::class, 'approveFinal'])->name('final.approve');
         Route::post('{semhas}/bukti-selesai', [TaSemhasController::class, 'issueCompletion'])->name('completion.issue');

@@ -76,6 +76,7 @@
                                 'drawings' => $group->drawings_file,
                                 'rab' => $group->rab_file,
                                 'structural_calculation' => $group->structural_calculation_file,
+                                'payment_proof' => $group->payment_proof_file,
                                 'final_report' => $group->final_report_file,
                                 'berita_acara' => $group->berita_acara_file,
                                 'agreement' => $group->agreement_file,
@@ -139,17 +140,20 @@
                         <td>
                             <form class="form-kpi-approval" data-id="{{ $group->id }}">
                                 @csrf
-                                <select name="kpi_approval" class="form-select form-select-sm mb-2 {{ $group->kpi_approval == 'approved' ? 'border-success text-success' : ($group->kpi_approval == 'rejected' ? 'border-danger text-danger' : 'border-warning text-warning') }}">
+                                <select name="kpi_approval" class="form-select form-select-sm mb-2 kpi-select {{ $group->kpi_approval == 'approved' ? 'border-success text-success' : ($group->kpi_approval == 'rejected' ? 'border-danger text-danger' : 'border-warning text-warning') }}">
                                     <option value="pending" {{ $group->kpi_approval == 'pending' ? 'selected' : '' }}>Pending</option>
                                     <option value="approved" {{ $group->kpi_approval == 'approved' ? 'selected' : '' }}>Disetujui (ACC)</option>
                                     <option value="rejected" {{ $group->kpi_approval == 'rejected' ? 'selected' : '' }}>Belum Layak</option>
                                 </select>
+                                <textarea name="kpi_rejection_reason" rows="2" class="form-control form-control-sm mb-2 kpi-reason-input {{ $group->kpi_approval == 'rejected' ? '' : 'd-none' }}" placeholder="Alasan ditolak / belum layak...">{{ $group->kpi_rejection_reason }}</textarea>
                                 <button type="submit" class="btn btn-outline-secondary btn-sm w-100 py-1">
                                     <i class="ti ti-check"></i> Update KPI
                                 </button>
                             </form>
                             @if($group->kpi_approval === 'approved')
                             <small class="text-muted">{{ $group->kpi_approved_by_role }}{{ $group->kpiApprover ? ' — '.$group->kpiApprover->name : '' }}</small>
+                            @elseif($group->kpi_approval === 'rejected' && $group->kpi_rejection_reason)
+                            <small class="text-danger d-block mt-1">Alasan: {{ $group->kpi_rejection_reason }}</small>
                             @endif
                         </td>
 
@@ -300,6 +304,7 @@
                 { key: 'drawings', label: 'Gambar Kerja / Desain', stage: 'Proposal / Pelaksanaan' },
                 { key: 'rab', label: 'Rencana Anggaran Biaya (RAB)', stage: 'Proposal / Pelaksanaan' },
                 { key: 'structural_calculation', label: 'Perhitungan Struktural', stage: 'Proposal / Pelaksanaan' },
+                { key: 'payment_proof', label: 'Bukti Pembayaran', stage: 'Proposal / Pelaksanaan' },
                 { key: 'final_report', label: 'Laporan Final Capstone', stage: 'Sidang Akhir' },
                 { key: 'berita_acara', label: 'Berita Acara Ujian', stage: 'Sidang Akhir' },
                 { key: 'agreement', label: 'Kesepakatan Bersama', stage: 'Sidang Akhir' },
@@ -362,7 +367,16 @@
             });
         });
 
-        // 2. Submit Update KPI
+        // 2. Toggle alasan penolakan & Submit Update KPI
+        $(document).on('change', '.kpi-select', function() {
+            const reasonInput = $(this).closest('form').find('.kpi-reason-input');
+            if ($(this).val() === 'rejected') {
+                reasonInput.removeClass('d-none').prop('required', true);
+            } else {
+                reasonInput.addClass('d-none').prop('required', false);
+            }
+        });
+
         $('.form-kpi-approval').on('submit', function(e) {
             e.preventDefault();
             let groupId = $(this).data('id');

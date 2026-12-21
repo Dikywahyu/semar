@@ -30,6 +30,7 @@ class TaSidang extends Model
         'acc_akhir_p2_at' => 'datetime',
         'acc_akhir_pu' => 'boolean',
         'acc_akhir_pu_at' => 'datetime',
+        'sesi_ujian' => 'integer',
     ];
 
     public function mahasiswa(): BelongsTo
@@ -75,7 +76,41 @@ class TaSidang extends Model
     public function penilaians(): HasMany
     {
         return $this->hasMany(TaPenilaian::class, 'stage_record_id')
-            ->where('stage', 'sidang_ta');
+            ->whereIn('stage', ['sidang_ta', 'sidang_ta_ujian', 'sidang_ta_luaran']);
+    }
+
+    public function penilaiansUjian(): HasMany
+    {
+        return $this->hasMany(TaPenilaian::class, 'stage_record_id')
+            ->where('stage', 'sidang_ta_ujian');
+    }
+
+    public function penilaiansLuaran(): HasMany
+    {
+        return $this->hasMany(TaPenilaian::class, 'stage_record_id')
+            ->where('stage', 'sidang_ta_luaran');
+    }
+
+    public function hasAllRegistrationDocs(): bool
+    {
+        return filled($this->bukti_pembayaran_path)
+            && filled($this->ktp_path)
+            && filled($this->ijazah_legalisir_path)
+            && filled($this->transkrip_path)
+            && filled($this->krs_path)
+            && filled($this->kartu_konsultasi_path)
+            && filled($this->sertifikat_toefl_path)
+            && filled($this->sertifikat_komputer_path)
+            && filled($this->draft_ta_path);
+    }
+
+    public function hasAllPostSidangDocs(): bool
+    {
+        return filled($this->berita_acara_path)
+            && filled($this->nilai_sidang_path)
+            && filled($this->nilai_luaran_path)
+            && filled($this->permintaan_revisi_path)
+            && filled($this->pernyataan_kesediaan_revisi_path);
     }
 
     public function isInitialApproved(): bool
@@ -93,22 +128,18 @@ class TaSidang extends Model
      */
     public function roadmapSteps(): array
     {
-        $hasSyarat = filled($this->ss_semhas_path)
-            && filled($this->bukti_artikel_path)
-            && filled($this->draft_ta_path);
-        $hasAccAwal = $this->isInitialApproved();
+        $hasSyarat = $this->hasAllRegistrationDocs();
         $hasSchedule = $this->verifikasi_admin && filled($this->tanggal_ujian) && filled($this->ruangan_ujian);
-        $hasFinalDocs = filled($this->luaran_ta_path)
-            && filled($this->final_ta_pdf_path)
-            && filled($this->kartu_puas_path);
-        $isFinished = $this->status === 'selesai' && $this->isFinalApproved();
+        $hasFinalDocs = $this->hasAllPostSidangDocs();
+        $hasScores = $this->penilaiansUjian()->count() >= 3 && $this->penilaiansLuaran()->count() >= 3;
+        $isFinished = $this->status === 'lulus' || $this->status === 'selesai';
 
         $steps = [
-            ['title' => 'Syarat & Draft TA', 'subtitle' => 'SS Semhas, Artikel, Draft', 'done' => $hasSyarat],
-            ['title' => 'ACC Pembimbing', 'subtitle' => 'Persetujuan P1 & P2', 'done' => $hasAccAwal],
-            ['title' => 'Verifikasi & Jadwal', 'subtitle' => 'Admin & Siap Ujian', 'done' => $hasSchedule],
-            ['title' => 'Pelaksanaan & Berkas', 'subtitle' => 'Luaran, Final PDF, Kartu Puas', 'done' => $hasFinalDocs],
-            ['title' => 'Selesai Sidang TA', 'subtitle' => 'ACC P1, P2 & Penguji', 'done' => $isFinished],
+            ['title' => 'Berkas Pendaftaran', 'subtitle' => '9 Wajib + Artikel Opsional', 'done' => $hasSyarat],
+            ['title' => 'Verifikasi & Jadwal', 'subtitle' => 'Super Admin (Tersinkron)', 'done' => $hasSchedule],
+            ['title' => 'Berkas Pasca-Sidang', 'subtitle' => '5 Berkas Hasil Sidang', 'done' => $hasFinalDocs],
+            ['title' => 'Nilai Ujian & Luaran', 'subtitle' => 'P1, P2 & Penguji', 'done' => $hasScores],
+            ['title' => 'Status LULUS', 'subtitle' => 'Penetapan Super Admin', 'done' => $isFinished],
         ];
 
         return TaSempro::resolveStepStates($steps);

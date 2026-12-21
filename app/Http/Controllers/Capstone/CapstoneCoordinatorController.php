@@ -165,15 +165,22 @@ class CapstoneCoordinatorController extends Controller
     // Menu KPI: Setujui / Belum untuk Ujian
     public function updateKpiApproval(Request $request, $groupId)
     {
-        $validated = $request->validate(['kpi_approval' => 'required|in:pending,approved,rejected']);
+        $validated = $request->validate([
+            'kpi_approval' => 'required|in:pending,approved,rejected',
+            'kpi_rejection_reason' => 'nullable|required_if:kpi_approval,rejected|string|max:1000',
+        ], [
+            'kpi_rejection_reason.required_if' => 'Alasan penolakan wajib diisi jika status KPI adalah Belum Layak (Rejected).',
+        ]);
         $group = CapstoneGroup::findOrFail($groupId);
         $this->authorizeGroupCoordinator($group);
         abort_if($validated['kpi_approval'] === 'approved' && (! $group->draft_report_file || ! $group->consultation_card_file), 409, 'Kartu konsultasi dan draft laporan Capstone harus diunggah sebelum KPI disetujui untuk ujian.');
         $approved = $validated['kpi_approval'] === 'approved';
+        $rejected = $validated['kpi_approval'] === 'rejected';
         $isSuperAdmin = Auth::user()->hasRole('Super Admin');
         $role = $isSuperAdmin ? 'Koordinator CD (diwakilkan Super Admin)' : 'Koordinator CD';
         $changes = [
             'kpi_approval' => $validated['kpi_approval'],
+            'kpi_rejection_reason' => $rejected ? ($validated['kpi_rejection_reason'] ?? null) : null,
         ];
         if ($approved) {
             $changes += [

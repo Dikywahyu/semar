@@ -31,6 +31,9 @@ class TaSempro extends Model
         'acc_akhir_p2_at' => 'datetime',
         'acc_akhir_pu' => 'boolean',
         'acc_akhir_pu_at' => 'datetime',
+        'validasi_admin_selesai' => 'boolean',
+        'validasi_admin_selesai_at' => 'datetime',
+        'sesi_ujian' => 'integer',
     ];
 
     public function mahasiswa(): BelongsTo
@@ -95,6 +98,30 @@ class TaSempro extends Model
         return $this->acc_akhir_p1 && $this->acc_akhir_p2 && $this->acc_akhir_pu;
     }
 
+    public function hasAllRegistrationDocs(): bool
+    {
+        return filled($this->kartu_konsultasi_path)
+            && filled($this->transkrip_path)
+            && filled($this->draft_proposal_path)
+            && filled($this->krs_path)
+            && filled($this->cek_plagiasi_path)
+            && filled($this->bukti_pembayaran_path);
+    }
+
+    public function missingScoreEvaluators(): array
+    {
+        $pelaksanaan = $this->penilaiansPelaksanaan()->pluck('evaluator_role')->all();
+        $kompre = $this->penilaiansKomprehensif()->pluck('evaluator_role')->all();
+        $missing = [];
+        foreach (['P1' => 'Pembimbing 1', 'P2' => 'Pembimbing 2', 'PU' => 'Penguji'] as $code => $label) {
+            if (! in_array($code, $pelaksanaan, true) || ! in_array($code, $kompre, true)) {
+                $missing[] = $label;
+            }
+        }
+
+        return $missing;
+    }
+
     /**
      * Build horizontal roadmap stepper state for Sempro.
      *
@@ -104,22 +131,24 @@ class TaSempro extends Model
     {
         $hasProposal = filled($this->p1_id) && filled($this->tema_keahlian);
         $hasPanel = filled($this->p2_id) && filled($this->penguji_id);
-        $hasConsult = filled($this->kartu_konsultasi_path) && $this->isConsultationApproved();
+        $hasConsult = $this->hasAllRegistrationDocs() && $this->isConsultationApproved();
         $hasSchedule = filled($this->tanggal_ujian) && filled($this->ruangan_ujian);
-        $hasScores = $this->penilaiansPelaksanaan()->count() >= 3 && $this->penilaiansKomprehensif()->count() >= 3;
-        $hasFinalDocs = filled($this->kesepakatan_bersama_path)
-            && filled($this->draft_final_path)
-            && filled($this->kartu_puas_path);
-        $isFinished = $this->status === 'selesai' && $this->isFinalApproved();
+        $hasScores = empty($this->missingScoreEvaluators());
+        $hasFinalDocs = filled($this->penilaian_pelaksanaan_path)
+            && filled($this->berita_acara_sempro_path)
+            && filled($this->kesepakatan_bersama_path)
+            && filled($this->nilai_kompre_path)
+            && filled($this->berita_acara_kompre_path);
+        $isFinished = $this->status === 'selesai' && $this->validasi_admin_selesai;
 
         $steps = [
             ['title' => 'Pengajuan & P1', 'subtitle' => 'Tema & Dospem 1', 'done' => $hasProposal],
             ['title' => 'Plotting & SK', 'subtitle' => 'P2, Penguji & SK', 'done' => $hasPanel],
-            ['title' => 'Kartu Konsultasi', 'subtitle' => 'Upload & ACC P1/P2', 'done' => $hasConsult],
-            ['title' => 'Jadwal & Undangan', 'subtitle' => 'Tanggal & Ruangan', 'done' => $hasSchedule],
+            ['title' => 'Berkas & ACC', 'subtitle' => '6 Berkas & ACC P1/P2', 'done' => $hasConsult],
+            ['title' => 'Jadwal & Ruangan', 'subtitle' => '5 Sesi & 3 Ruang', 'done' => $hasSchedule],
             ['title' => 'Penilaian Ujian', 'subtitle' => 'Sempro & Kompre', 'done' => $hasScores],
-            ['title' => 'Berkas Akhir', 'subtitle' => 'Kesepakatan, Draft, Kartu Puas', 'done' => $hasFinalDocs],
-            ['title' => 'Selesai Sempro', 'subtitle' => 'ACC P1, P2, PU', 'done' => $isFinished],
+            ['title' => 'Berkas Pasca-Sempro', 'subtitle' => '5 Berkas Hasil', 'done' => $hasFinalDocs],
+            ['title' => 'Selesai Sempro', 'subtitle' => 'Validasi Admin & Nilai', 'done' => $isFinished],
         ];
 
         return self::resolveStepStates($steps);

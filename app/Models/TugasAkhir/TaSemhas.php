@@ -33,6 +33,7 @@ class TaSemhas extends Model
         'acc_akhir_kaprodi' => 'boolean',
         'acc_akhir_kaprodi_at' => 'datetime',
         'bukti_selesai_terbit_at' => 'datetime',
+        'sesi_ujian' => 'integer',
     ];
 
     public function mahasiswa(): BelongsTo
@@ -101,25 +102,45 @@ class TaSemhas extends Model
         return round((float) $scores->avg('nilai'), 2);
     }
 
+    public function hasAllRegistrationDocs(): bool
+    {
+        return filled($this->kartu_konsultasi_path)
+            && filled($this->transkrip_path)
+            && filled($this->draft_semhas_path)
+            && filled($this->krs_path)
+            && filled($this->bukti_pembayaran_path)
+            && filled($this->ss_capstone_path)
+            && filled($this->ss_sempro_path);
+    }
+
+    public function hasAllPostExamDocs(): bool
+    {
+        return filled($this->form_pendaftaran_path)
+            && filled($this->berita_acara_path)
+            && filled($this->penilaian_semhas_path)
+            && filled($this->saran_rekomendasi_path)
+            && filled($this->daftar_hadir_path);
+    }
+
     /**
      * @return array<int, array{title: string, subtitle: string, status: string}>
      */
     public function roadmapSteps(): array
     {
-        $hasSyarat = filled($this->ss_capstone_path) && filled($this->ss_sempro_path);
+        $hasSyarat = $this->hasAllRegistrationDocs();
         $isVerified = $this->isVerified() && filled($this->p1_id) && filled($this->p2_id);
-        $hasDraft = filled($this->draft_semhas_path) && $this->isDraftApproved();
+        $hasSchedule = filled($this->tanggal_ujian) && filled($this->ruangan_ujian);
+        $hasPostDocs = $this->hasAllPostExamDocs();
         $hasScores = $this->penilaians()->count() >= 2;
-        $isFinalAcc = $this->isFinalApproved();
-        $isFinished = $this->status === 'selesai' && filled($this->bukti_selesai_terbit_at);
+        $isFinished = $this->status === 'selesai';
 
         $steps = [
-            ['title' => 'Upload Syarat', 'subtitle' => 'SS Capstone & Sempro', 'done' => $hasSyarat],
-            ['title' => 'Verifikasi & P1/P2', 'subtitle' => 'Koordinator & Kaprodi', 'done' => $isVerified],
-            ['title' => 'Draft Semhas', 'subtitle' => 'Bab 1-5 & ACC P1/P2', 'done' => $hasDraft],
-            ['title' => 'Pelaksanaan & Nilai', 'subtitle' => 'Nilai, Hadir, Saran', 'done' => $hasScores],
-            ['title' => 'ACC Akhir', 'subtitle' => 'P1, P2 & Kaprodi', 'done' => $isFinalAcc],
-            ['title' => 'Bukti Selesai', 'subtitle' => 'Terbit oleh Super Admin', 'done' => $isFinished],
+            ['title' => 'Berkas Pendaftaran', 'subtitle' => '7 Berkas Semhas', 'done' => $hasSyarat],
+            ['title' => 'Validasi Super Admin', 'subtitle' => 'Verifikasi & P1/P2', 'done' => $isVerified],
+            ['title' => 'Jadwal Tersinkron', 'subtitle' => '5 Sesi & 3 Ruang', 'done' => $hasSchedule],
+            ['title' => 'Berkas Pasca-Semhas', 'subtitle' => '5 Berkas Hasil', 'done' => $hasPostDocs],
+            ['title' => 'Nilai P1 & P2', 'subtitle' => 'Input Super Admin', 'done' => $hasScores],
+            ['title' => 'Selesai Semhas', 'subtitle' => 'Status & Rekap Nilai', 'done' => $isFinished],
         ];
 
         return TaSempro::resolveStepStates($steps);

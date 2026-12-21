@@ -67,63 +67,81 @@
                 <div class="col-lg-6">
                     <div class="card border-0 shadow-sm rounded-4 h-100">
                         <div class="card-body p-4">
-                            <h5 class="fw-bold mb-3"><i class="ti ti-upload me-2 text-primary"></i>Tahap Awal: Upload Syarat Semhas</h5>
-                            <form method="POST" action="{{ route('ta.semhas.requirements.store') }}" enctype="multipart/form-data" class="row g-3">
+                            <h5 class="fw-bold mb-3"><i class="ti ti-upload me-2 text-primary"></i>Tahap 1: 7 Berkas Pendaftaran Semhas</h5>
+                            <form method="POST" action="{{ route('ta.semhas.requirements.store') }}" enctype="multipart/form-data" class="row g-2">
                                 @csrf
                                 <div class="col-12">
                                     <label class="form-label small fw-semibold">Judul Tugas Akhir / Semhas</label>
-                                    <input type="text" name="judul" class="form-control" value="{{ old('judul', $mySemhas?->judul ?? $defaultSempro?->judul) }}" required>
+                                    <input type="text" name="judul" class="form-control form-control-sm" value="{{ old('judul', $mySemhas?->judul ?? $defaultSempro?->judul) }}" required>
                                 </div>
-                                <div class="col-md-6">
-                                    <label class="form-label small fw-semibold">Screenshot Status Capstone Design (CD)</label>
-                                    <input type="file" name="ss_capstone" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" required>
-                                    @if($mySemhas?->ss_capstone_path)
-                                        <a class="small" href="{{ route('ta.file', ['path' => $mySemhas->ss_capstone_path]) }}" target="_blank">Lihat SS Capstone</a>
-                                    @endif
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label small fw-semibold">Screenshot Kelulusan Sempro</label>
-                                    <input type="file" name="ss_sempro" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" required>
-                                    @if($mySemhas?->ss_sempro_path)
-                                        <a class="small" href="{{ route('ta.file', ['path' => $mySemhas->ss_sempro_path]) }}" target="_blank">Lihat SS Sempro</a>
-                                    @endif
-                                </div>
-                                <div class="col-12">
-                                    <button type="submit" class="btn btn-primary btn-sm">Simpan / Perbarui Syarat</button>
+                                @php
+                                    $semhasRegDocs = [
+                                        'kartu_konsultasi' => ['Kartu Konsultasi', $mySemhas?->kartu_konsultasi_path, '.pdf,.jpg,.jpeg,.png'],
+                                        'transkrip' => ['Transkrip Akademik', $mySemhas?->transkrip_path, '.pdf,.jpg,.jpeg,.png'],
+                                        'draft_semhas' => ['Draft Semhas (PDF)', $mySemhas?->draft_semhas_path, '.pdf'],
+                                        'krs' => ['KRS', $mySemhas?->krs_path, '.pdf,.jpg,.jpeg,.png'],
+                                        'bukti_pembayaran' => ['Bukti Pembayaran', $mySemhas?->bukti_pembayaran_path, '.pdf,.jpg,.jpeg,.png'],
+                                        'ss_capstone' => ['SS Status Capstone', $mySemhas?->ss_capstone_path, '.pdf,.jpg,.jpeg,.png'],
+                                        'ss_sempro' => ['SS Status Ujian Sempro', $mySemhas?->ss_sempro_path, '.pdf,.jpg,.jpeg,.png'],
+                                    ];
+                                @endphp
+                                @foreach($semhasRegDocs as $field => [$label, $pathVal, $accept])
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold mb-1">{{ $label }}</label>
+                                        <input type="file" name="{{ $field }}" class="form-control form-control-sm" accept="{{ $accept }}">
+                                        @if($pathVal)
+                                            <a class="small" href="{{ route('ta.file', ['path' => $pathVal]) }}" target="_blank">Lihat File</a>
+                                        @else
+                                            <span class="small text-muted">Belum ada</span>
+                                        @endif
+                                    </div>
+                                @endforeach
+                                <div class="col-12 mt-2">
+                                    <button type="submit" class="btn btn-primary btn-sm">Simpan Berkas Pendaftaran</button>
                                 </div>
                             </form>
 
                             @if($mySemhas)
                                 <hr>
                                 <div class="small">
-                                    <div><strong>Verifikasi Koordinator:</strong> {!! $mySemhas->verifikasi_koordinator ? '<span class="text-success fw-bold">Terverifikasi</span>' : '<span class="text-warning">Menunggu</span>' !!}</div>
-                                    <div><strong>Verifikasi Kaprodi:</strong> {!! $mySemhas->verifikasi_kaprodi ? '<span class="text-success fw-bold">Terverifikasi</span>' : '<span class="text-warning">Menunggu</span>' !!}</div>
-                                    <div><strong>P1 Semhas:</strong> {{ $mySemhas->p1?->nama_dosen ?? '-' }}</div>
-                                    <div><strong>P2 Semhas:</strong> {{ $mySemhas->p2?->nama_dosen ?? '-' }}</div>
+                                    <div><strong>Validasi & Jadwal:</strong> {{ $mySemhas->tanggal_ujian?->format('d-m-Y') ?? 'Belum dijadwalkan' }} {{ $mySemhas->sesi_ujian ? '· ' . (\App\Services\TugasAkhir\TaScheduleService::SESSIONS[$mySemhas->sesi_ujian]['label'] ?? '') : '' }} {{ $mySemhas->ruangan_ujian ? '· ' . $mySemhas->ruangan_ujian : '' }}</div>
+                                    <div><strong>P1 Semhas:</strong> {{ $mySemhas->p1?->nama_dosen ?? '-' }} · <strong>P2 Semhas:</strong> {{ $mySemhas->p2?->nama_dosen ?? '-' }}</div>
                                 </div>
                             @endif
                         </div>
                     </div>
                 </div>
 
-                {{-- Pendaftaran Draft & Nilai Semhas --}}
+                {{-- Pasca-Semhas Upload & Nilai --}}
                 <div class="col-lg-6">
                     @if($mySemhas)
                         <div class="card border-0 shadow-sm rounded-4 mb-3">
                             <div class="card-body p-4">
-                                <h6 class="fw-bold mb-3"><i class="ti ti-file-type-pdf me-1 text-danger"></i> Pendaftaran Semhas: Draft (Bab 1–5)</h6>
-                                <form method="POST" action="{{ route('ta.semhas.draft.upload', $mySemhas) }}" enctype="multipart/form-data" class="d-flex gap-2 mb-2">
+                                <h6 class="fw-bold mb-3"><i class="ti ti-files me-1 text-primary"></i> Tahap 2: Upload 5 Berkas Pasca-Semhas</h6>
+                                <form method="POST" action="{{ route('ta.semhas.post-exam.upload', $mySemhas) }}" enctype="multipart/form-data" class="row g-2">
                                     @csrf
-                                    <input type="file" name="draft_semhas" class="form-control form-control-sm" accept=".pdf" required>
-                                    <button type="submit" class="btn btn-sm btn-primary">Upload PDF</button>
+                                    @php
+                                        $semhasPostDocs = [
+                                            'form_pendaftaran' => ['1. Formulir Pendaftaran Semhas', $mySemhas->form_pendaftaran_path],
+                                            'berita_acara' => ['2. Berita Acara Ujian Semhas', $mySemhas->berita_acara_path],
+                                            'penilaian_semhas' => ['3. Penilaian Seminar Hasil', $mySemhas->penilaian_semhas_path],
+                                            'saran_rekomendasi_file' => ['4. Saran & Rekomendasi', $mySemhas->saran_rekomendasi_path],
+                                            'daftar_hadir' => ['5. Daftar Hadir Semhas', $mySemhas->daftar_hadir_path],
+                                        ];
+                                    @endphp
+                                    @foreach($semhasPostDocs as $field => [$label, $pathVal])
+                                        <div class="col-md-6">
+                                            <label class="form-label small mb-1">{{ $label }}</label>
+                                            <input type="file" name="{{ $field }}" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
+                                            @if($pathVal)
+                                                <a class="small" href="{{ route('ta.file', ['path' => $pathVal]) }}" target="_blank">File terunggah</a>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                    <div class="col-12 mt-2">
+                                        <button type="submit" class="btn btn-sm btn-primary">Upload Berkas Pasca-Semhas</button>
+                                    </div>
                                 </form>
-                                <div class="small text-muted">
-                                    @if($mySemhas->draft_semhas_path)
-                                        <a href="{{ route('ta.file', ['path' => $mySemhas->draft_semhas_path]) }}" target="_blank">Lihat Draft Semhas</a> ·
-                                    @endif
-                                    ACC P1: {!! $mySemhas->acc_draft_p1 ? '<span class="text-success fw-bold">ACC</span>' : '<span class="text-warning">Menunggu</span>' !!} ·
-                                    ACC P2: {!! $mySemhas->acc_draft_p2 ? '<span class="text-success fw-bold">ACC</span>' : '<span class="text-warning">Menunggu</span>' !!}
-                                </div>
                             </div>
                         </div>
 
@@ -242,13 +260,10 @@
                                                 @if(auth()->user()->hasAnyRole(['Super Admin', 'KPS', 'Kaprodi', 'Koordinator Skripsi', 'Koordinator TA', 'Koordinator Skripsi/TA']))
                                                     <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#verifyModal{{ $row->id }}">Verifikasi & P1/P2</button>
                                                 @endif
-                                                @if($ctx['dosen'] && in_array($ctx['dosen']->id_dosen, [$row->p1_id, $row->p2_id], true) || auth()->user()->hasRole('Super Admin'))
-                                                    <form method="POST" action="{{ route('ta.semhas.draft.approve', $row) }}">
-                                                        @csrf
-                                                        <button class="btn btn-sm btn-outline-success">ACC Draft</button>
-                                                    </form>
+                                                @if(auth()->user()->hasAnyRole(['Super Admin', 'Admin']))
+                                                    <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#scheduleSemhasModal{{ $row->id }}">Jadwal/Ruang</button>
                                                 @endif
-                                                <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#postExamModal{{ $row->id }}">Nilai & Pasca-Ujian</button>
+                                                <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#postExamModal{{ $row->id }}">Nilai P1/P2 & Selesai</button>
                                                 @if(auth()->user()->hasAnyRole(['Super Admin', 'KPS', 'Kaprodi']) || ($ctx['dosen'] && in_array($ctx['dosen']->id_dosen, [$row->p1_id, $row->p2_id], true)))
                                                     <form method="POST" action="{{ route('ta.semhas.final.approve', $row) }}">
                                                         @csrf
@@ -305,33 +320,71 @@
                                         </div>
                                     </div>
 
-                                    {{-- Modal Nilai & Pasca Ujian --}}
+                                    {{-- Modal Jadwal Tersinkron Super Admin --}}
+                                    <div class="modal fade" id="scheduleSemhasModal{{ $row->id }}" tabindex="-1">
+                                        <div class="modal-dialog">
+                                            <form method="POST" action="{{ route('ta.semhas.schedule', $row) }}" class="modal-content">
+                                                @csrf
+                                                <div class="modal-header"><h6 class="modal-title fw-bold">Jadwal & Ruangan Semhas (Tersinkron Sempro)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                                <div class="modal-body row g-3">
+                                                    <div class="col-12">
+                                                        <label class="form-label small">Tanggal Ujian</label>
+                                                        <input type="date" name="tanggal_ujian" class="form-control" value="{{ $row->tanggal_ujian?->format('Y-m-d') }}" required>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Sesi (5 Sesi)</label>
+                                                        <select name="sesi_ujian" class="form-select" required>
+                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::SESSIONS as $sKey => $sInfo)
+                                                                <option value="{{ $sKey }}" @selected($row->sesi_ujian === $sKey)>{{ $sInfo['label'] }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Ruangan (3 Ruang)</label>
+                                                        <select name="ruangan_ujian" class="form-select" required>
+                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::ROOMS as $rm)
+                                                                <option value="{{ $rm }}" @selected($row->ruangan_ujian === $rm)>{{ $rm }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer"><button type="submit" class="btn btn-info text-white">Simpan Jadwal</button></div>
+                                            </form>
+                                        </div>
+                                    </div>
+
+                                    {{-- Modal Nilai & Pasca Ujian (Hanya P1 & P2) --}}
                                     <div class="modal fade" id="postExamModal{{ $row->id }}" tabindex="-1">
                                         <div class="modal-dialog">
                                             <form method="POST" action="{{ route('ta.semhas.post-exam.store', $row) }}" enctype="multipart/form-data" class="modal-content">
                                                 @csrf
-                                                <div class="modal-header"><h6 class="modal-title fw-bold">Penilaian, Daftar Hadir & Saran Semhas</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                                <div class="modal-header"><h6 class="modal-title fw-bold">Input Nilai Semhas (P1 & P2) — {{ $row->mahasiswa?->nama_mahasiswa }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                                                 <div class="modal-body row g-3">
                                                     @if(auth()->user()->hasRole('Super Admin'))
                                                         <div class="col-6">
-                                                            <label class="form-label small">Penilai</label>
-                                                            <select name="evaluator_role" class="form-select"><option value="P1">P1</option><option value="P2">P2</option></select>
+                                                            <label class="form-label small">Nilai Pembimbing 1 (P1)</label>
+                                                            <input type="number" step="0.01" min="0" max="100" name="nilai_p1" class="form-control" value="{{ $row->penilaians->firstWhere('evaluator_role', 'P1')?->nilai }}">
+                                                        </div>
+                                                        <div class="col-6">
+                                                            <label class="form-label small">Nilai Pembimbing 2 (P2)</label>
+                                                            <input type="number" step="0.01" min="0" max="100" name="nilai_p2" class="form-control" value="{{ $row->penilaians->firstWhere('evaluator_role', 'P2')?->nilai }}">
+                                                        </div>
+                                                        <div class="col-12 form-check ms-2">
+                                                            <input type="checkbox" class="form-check-input" name="set_selesai" value="1" id="semhasDone{{ $row->id }}" @checked($row->status === 'selesai')>
+                                                            <label class="form-check-label small fw-semibold" for="semhasDone{{ $row->id }}">Ubah status menjadi Selesai</label>
+                                                        </div>
+                                                    @else
+                                                        <div class="col-12">
+                                                            <label class="form-label small">Nilai Semhas</label>
+                                                            <input type="number" step="0.01" min="0" max="100" name="nilai" class="form-control">
                                                         </div>
                                                     @endif
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Nilai Semhas</label>
-                                                        <input type="number" step="0.01" min="0" max="100" name="nilai" class="form-control">
-                                                    </div>
                                                     <div class="col-12">
                                                         <label class="form-label small">Saran & Rekomendasi</label>
-                                                        <textarea name="saran_rekomendasi" class="form-control" rows="3">{{ $row->saran_rekomendasi }}</textarea>
-                                                    </div>
-                                                    <div class="col-12">
-                                                        <label class="form-label small">Upload Daftar Hadir (PDF/JPG/PNG)</label>
-                                                        <input type="file" name="daftar_hadir" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
+                                                        <textarea name="saran_rekomendasi" class="form-control" rows="2">{{ $row->saran_rekomendasi }}</textarea>
                                                     </div>
                                                 </div>
-                                                <div class="modal-footer"><button type="submit" class="btn btn-warning">Simpan Data Pasca-Ujian</button></div>
+                                                <div class="modal-footer"><button type="submit" class="btn btn-warning">Simpan Nilai & Status</button></div>
                                             </form>
                                         </div>
                                     </div>

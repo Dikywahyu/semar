@@ -133,25 +133,36 @@
                                 <div class="d-flex flex-wrap gap-2">
                                     @if($mySempro->p2_id && $mySempro->penguji_id)
                                         <a href="{{ route('ta.sempro.print', [$mySempro, 'sk']) }}" target="_blank" class="btn btn-sm btn-outline-primary">
-                                            <i class="ti ti-file-text me-1"></i> Cetak SK Sempro (PDF)
+                                            <i class="ti ti-file-text me-1"></i> SK Sempro
                                         </a>
                                     @endif
                                     @if($mySempro->undangan_terbit_at)
                                         <a href="{{ route('ta.sempro.print', [$mySempro, 'undangan']) }}" target="_blank" class="btn btn-sm btn-outline-info">
-                                            <i class="ti ti-mail me-1"></i> Undangan Sempro (PDF)
-                                        </a>
-                                    @endif
-                                    @if($mySempro->penilaiansPelaksanaan->isNotEmpty())
-                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'ba-sempro']) }}" target="_blank" class="btn btn-sm btn-outline-success">
-                                            <i class="ti ti-printer me-1"></i> BA Sempro
-                                        </a>
-                                    @endif
-                                    @if($mySempro->penilaiansKomprehensif->isNotEmpty())
-                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'ba-komprehensif']) }}" target="_blank" class="btn btn-sm btn-outline-dark">
-                                            <i class="ti ti-printer me-1"></i> BA Komprehensif
+                                            <i class="ti ti-mail me-1"></i> Undangan Sempro
                                         </a>
                                     @endif
                                 </div>
+                                <div class="mt-3 pt-2 border-top">
+                                    <div class="small fw-bold mb-2 text-secondary">Download Template Formulir (Biodata Terisi Otomatis):</div>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'penilaian-sempro']) }}" target="_blank" class="btn btn-sm btn-outline-dark">1. Penilaian Sempro</a>
+                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'ba-sempro']) }}" target="_blank" class="btn btn-sm btn-outline-dark">2. BA Sempro</a>
+                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'kesepakatan-sempro']) }}" target="_blank" class="btn btn-sm btn-outline-dark">3. Kesepakatan Bersama</a>
+                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'nilai-kompre']) }}" target="_blank" class="btn btn-sm btn-outline-dark">4. Nilai Kompre</a>
+                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'ba-komprehensif']) }}" target="_blank" class="btn btn-sm btn-outline-dark">5. BA Kompre</a>
+                                    </div>
+                                </div>
+                                @if($mySempro->status === 'selesai')
+                                    <div class="mt-3 p-3 rounded-3 bg-success-subtle border border-success-subtle">
+                                        <div class="fw-bold text-success small mb-1"><i class="ti ti-award me-1"></i> Nilai Resmi Sempro & Komprehensif</div>
+                                        <div class="small">
+                                            Rata-rata Sempro: <strong>{{ number_format((float)$mySempro->penilaiansPelaksanaan->avg('nilai'), 2) }}</strong>
+                                            ({{ \App\Services\TugasAkhir\TaScheduleService::convertScore((float)$mySempro->penilaiansPelaksanaan->avg('nilai'))['huruf'] }})
+                                            · Rata-rata Kompre: <strong>{{ number_format((float)$mySempro->penilaiansKomprehensif->avg('nilai'), 2) }}</strong>
+                                            ({{ \App\Services\TugasAkhir\TaScheduleService::convertScore((float)$mySempro->penilaiansKomprehensif->avg('nilai'))['huruf'] }})
+                                        </div>
+                                    </div>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -160,42 +171,78 @@
                     <div class="col-lg-7">
                         <div class="card border-0 shadow-sm rounded-4 mb-3">
                             <div class="card-body p-4">
-                                <h6 class="fw-bold mb-3"><i class="ti ti-upload me-1 text-primary"></i> Tahap 2 (Pra-Ujian): Kartu Konsultasi & Usulan Jadwal</h6>
+                                <h6 class="fw-bold mb-3"><i class="ti ti-upload me-1 text-primary"></i> Tahap 2 (Pra-Ujian): 6 Berkas Pendaftaran & Jadwal</h6>
                                 <form method="POST" action="{{ route('ta.sempro.consultation.upload', $mySempro) }}" enctype="multipart/form-data" class="row g-2 mb-3">
                                     @csrf
-                                    <div class="col-md-5">
+                                    <div class="col-md-7">
+                                        <label class="form-label small mb-1">Judul Proposal</label>
                                         <input type="text" name="judul" class="form-control form-control-sm" value="{{ old('judul', $mySempro->judul) }}" placeholder="Judul Proposal">
                                     </div>
                                     <div class="col-md-5">
-                                        <input type="file" name="kartu_konsultasi" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" required>
+                                        <label class="form-label small mb-1">Kelompok Bidang Keahlian (Kompre)</label>
+                                        <select name="bidang_keahlian_kompre" class="form-select form-select-sm">
+                                            <option value="">-- Pilih Bidang --</option>
+                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::KOMPRE_FIELDS as $fld)
+                                                <option value="{{ $fld }}" @selected($mySempro->bidang_keahlian_kompre === $fld)>{{ $fld }}</option>
+                                            @endforeach
+                                        </select>
                                     </div>
-                                    <div class="col-md-2">
-                                        <button type="submit" class="btn btn-sm btn-primary w-100">Upload</button>
-                                    </div>
-                                    <div class="col-12 small text-muted">
-                                        Kartu Konsultasi (Bab 1-3, PDF/JPG/PNG maks 5MB):
-                                        @if($mySempro->kartu_konsultasi_path)
-                                            <a href="{{ route('ta.file', ['path' => $mySempro->kartu_konsultasi_path]) }}" target="_blank">Lihat File</a>
-                                        @else
-                                            Belum diunggah
-                                        @endif
-                                        · ACC P1: {!! $mySempro->acc_konsultasi_p1 ? '<span class="text-success fw-bold">ACC</span>' : '<span class="text-warning">Menunggu</span>' !!}
-                                        · ACC P2: {!! $mySempro->acc_konsultasi_p2 ? '<span class="text-success fw-bold">ACC</span>' : '<span class="text-warning">Menunggu</span>' !!}
+                                    @php
+                                        $regDocs = [
+                                            'kartu_konsultasi' => ['Kartu Konsultasi', $mySempro->kartu_konsultasi_path, '.pdf,.jpg,.jpeg,.png'],
+                                            'transkrip' => ['Transkrip Akademik', $mySempro->transkrip_path, '.pdf,.jpg,.jpeg,.png'],
+                                            'draft_proposal' => ['Draft Proposal (PDF)', $mySempro->draft_proposal_path, '.pdf'],
+                                            'krs' => ['KRS', $mySempro->krs_path, '.pdf,.jpg,.jpeg,.png'],
+                                            'cek_plagiasi' => ['Cek Plagiasi', $mySempro->cek_plagiasi_path, '.pdf,.jpg,.jpeg,.png'],
+                                            'bukti_pembayaran' => ['Bukti Pembayaran', $mySempro->bukti_pembayaran_path, '.pdf,.jpg,.jpeg,.png'],
+                                        ];
+                                    @endphp
+                                    @foreach($regDocs as $field => [$label, $pathVal, $accept])
+                                        <div class="col-md-4">
+                                            <label class="form-label small mb-1">{{ $label }}</label>
+                                            <input type="file" name="{{ $field }}" class="form-control form-control-sm" accept="{{ $accept }}">
+                                            @if($pathVal)
+                                                <a class="small" href="{{ route('ta.file', ['path' => $pathVal]) }}" target="_blank">Lihat File</a>
+                                            @else
+                                                <span class="small text-muted">Belum ada</span>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                    <div class="col-12 mt-2 d-flex justify-content-between align-items-center">
+                                        <div class="small text-muted">
+                                            ACC P1: {!! $mySempro->acc_konsultasi_p1 ? '<span class="text-success fw-bold">ACC</span>' : '<span class="text-warning">Menunggu</span>' !!}
+                                            · ACC P2: {!! $mySempro->acc_konsultasi_p2 ? '<span class="text-success fw-bold">ACC</span>' : '<span class="text-warning">Menunggu</span>' !!}
+                                        </div>
+                                        <button type="submit" class="btn btn-sm btn-primary">Simpan Berkas Pendaftaran</button>
                                     </div>
                                 </form>
 
+                                <hr>
                                 <form method="POST" action="{{ route('ta.sempro.schedule.propose', $mySempro) }}" class="row g-2 align-items-end">
                                     @csrf
-                                    <div class="col-md-5">
-                                        <label class="form-label small mb-1">Usulan Tanggal Ujian (Koordinasi P1, P2, PU)</label>
-                                        <input type="date" name="tanggal_ujian_usulan" class="form-control form-control-sm" value="{{ $mySempro->tanggal_ujian_usulan?->format('Y-m-d') }}" required>
+                                    <div class="col-md-4">
+                                        <label class="form-label small mb-1">Tanggal Ujian</label>
+                                        <input type="date" name="tanggal_ujian" class="form-control form-control-sm" value="{{ $mySempro->tanggal_ujian?->format('Y-m-d') }}" required>
                                     </div>
                                     <div class="col-md-4">
-                                        <label class="form-label small mb-1">Usulan Jam</label>
-                                        <input type="time" name="waktu_ujian_usulan" class="form-control form-control-sm" value="{{ $mySempro->waktu_ujian_usulan ? substr($mySempro->waktu_ujian_usulan, 0, 5) : '' }}">
+                                        <label class="form-label small mb-1">Sesi (Per Jam)</label>
+                                        <select name="sesi_ujian" class="form-select form-select-sm" required>
+                                            <option value="">-- Pilih Sesi --</option>
+                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::SESSIONS as $sKey => $sInfo)
+                                                <option value="{{ $sKey }}" @selected($mySempro->sesi_ujian === $sKey)>{{ $sInfo['label'] }}</option>
+                                            @endforeach
+                                        </select>
                                     </div>
-                                    <div class="col-md-3">
-                                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Simpan Usulan Jadwal</button>
+                                    <div class="col-md-2">
+                                        <label class="form-label small mb-1">Ruangan</label>
+                                        <select name="ruangan_ujian" class="form-select form-select-sm" required>
+                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::ROOMS as $rm)
+                                                <option value="{{ $rm }}" @selected($mySempro->ruangan_ujian === $rm)>{{ $rm }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Pilih Jadwal</button>
                                     </div>
                                 </form>
                             </div>
@@ -203,38 +250,32 @@
 
                         <div class="card border-0 shadow-sm rounded-4">
                             <div class="card-body p-4">
-                                <h6 class="fw-bold mb-3"><i class="ti ti-files me-1 text-success"></i> Tahap 3 (Pasca-Ujian): Berkas Akhir Sempro</h6>
+                                <h6 class="fw-bold mb-3"><i class="ti ti-files me-1 text-success"></i> Tahap 3 (Pasca-Ujian): Upload 5 Berkas Pasca-Sempro</h6>
                                 <form method="POST" action="{{ route('ta.sempro.final.upload', $mySempro) }}" enctype="multipart/form-data" class="row g-2">
                                     @csrf
-                                    <div class="col-md-4">
-                                        <label class="form-label small mb-1">Kesepakatan Bersama</label>
-                                        <input type="file" name="kesepakatan_bersama" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
-                                        @if($mySempro->kesepakatan_bersama_path)
-                                            <a class="small" href="{{ route('ta.file', ['path' => $mySempro->kesepakatan_bersama_path]) }}" target="_blank">File terunggah</a>
-                                        @endif
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label small mb-1">Draft Final Sempro (PDF)</label>
-                                        <input type="file" name="draft_final" class="form-control form-control-sm" accept=".pdf">
-                                        @if($mySempro->draft_final_path)
-                                            <a class="small" href="{{ route('ta.file', ['path' => $mySempro->draft_final_path]) }}" target="_blank">File terunggah</a>
-                                        @endif
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label small mb-1">Kartu Puas Penyerahan</label>
-                                        <input type="file" name="kartu_puas" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
-                                        @if($mySempro->kartu_puas_path)
-                                            <a class="small" href="{{ route('ta.file', ['path' => $mySempro->kartu_puas_path]) }}" target="_blank">File terunggah</a>
-                                        @endif
-                                    </div>
+                                    @php
+                                        $postDocs = [
+                                            'penilaian_pelaksanaan' => ['1. Penilaian Pelaksanaan', $mySempro->penilaian_pelaksanaan_path],
+                                            'berita_acara_sempro' => ['2. Berita Acara Sempro', $mySempro->berita_acara_sempro_path],
+                                            'kesepakatan_bersama' => ['3. Kesepakatan Bersama', $mySempro->kesepakatan_bersama_path],
+                                            'nilai_kompre' => ['4. Nilai Komprehensif', $mySempro->nilai_kompre_path],
+                                            'berita_acara_kompre' => ['5. BA Komprehensif', $mySempro->berita_acara_kompre_path],
+                                        ];
+                                    @endphp
+                                    @foreach($postDocs as $field => [$label, $pathVal])
+                                        <div class="col-md-4">
+                                            <label class="form-label small mb-1">{{ $label }}</label>
+                                            <input type="file" name="{{ $field }}" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
+                                            @if($pathVal)
+                                                <a class="small" href="{{ route('ta.file', ['path' => $pathVal]) }}" target="_blank">File terunggah</a>
+                                            @endif
+                                        </div>
+                                    @endforeach
                                     <div class="col-12 mt-2 d-flex justify-content-between align-items-center">
                                         <div class="small">
-                                            ACC Akhir:
-                                            P1 {!! $mySempro->acc_akhir_p1 ? '<span class="badge bg-success">ACC</span>' : '<span class="badge bg-secondary">Belum</span>' !!}
-                                            P2 {!! $mySempro->acc_akhir_p2 ? '<span class="badge bg-success">ACC</span>' : '<span class="badge bg-secondary">Belum</span>' !!}
-                                            PU {!! $mySempro->acc_akhir_pu ? '<span class="badge bg-success">ACC</span>' : '<span class="badge bg-secondary">Belum</span>' !!}
+                                            Validasi Admin: {!! $mySempro->validasi_admin_selesai ? '<span class="badge bg-success">Selesai</span>' : '<span class="badge bg-secondary">Menunggu</span>' !!}
                                         </div>
-                                        <button type="submit" class="btn btn-sm btn-success">Upload Berkas Akhir</button>
+                                        <button type="submit" class="btn btn-sm btn-success">Upload Berkas Pasca-Sempro</button>
                                     </div>
                                 </form>
                             </div>
@@ -364,6 +405,12 @@
                                                         <button class="btn btn-sm btn-success">ACC Akhir</button>
                                                     </form>
                                                 @endif
+                                                @if(auth()->user()->hasAnyRole(['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi']))
+                                                    <form method="POST" action="{{ route('ta.sempro.admin.finish', $row) }}">
+                                                        @csrf
+                                                        <button class="btn btn-sm btn-dark">Validasi & Selesai</button>
+                                                    </form>
+                                                @endif
                                                 <a href="{{ route('ta.sempro.print', [$row, 'sk']) }}" target="_blank" class="btn btn-sm btn-light">SK</a>
                                                 @if($row->undangan_terbit_at)
                                                     <a href="{{ route('ta.sempro.print', [$row, 'undangan']) }}" target="_blank" class="btn btn-sm btn-light">Undangan</a>
@@ -414,17 +461,25 @@
                                                 @csrf
                                                 <div class="modal-header"><h6 class="modal-title fw-bold">Jadwal & Ruangan Sempro — {{ $row->mahasiswa?->nama_mahasiswa }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                                                 <div class="modal-body row g-3">
-                                                    <div class="col-6">
+                                                    <div class="col-12">
                                                         <label class="form-label small">Tanggal Ujian</label>
                                                         <input type="date" name="tanggal_ujian" class="form-control" value="{{ $row->tanggal_ujian?->format('Y-m-d') ?? $row->tanggal_ujian_usulan?->format('Y-m-d') }}" required>
                                                     </div>
                                                     <div class="col-6">
-                                                        <label class="form-label small">Waktu</label>
-                                                        <input type="time" name="waktu_ujian" class="form-control" value="{{ $row->waktu_ujian ? substr($row->waktu_ujian,0,5) : ($row->waktu_ujian_usulan ? substr($row->waktu_ujian_usulan,0,5) : '09:00') }}" required>
+                                                        <label class="form-label small">Sesi (Per Jam)</label>
+                                                        <select name="sesi_ujian" class="form-select" required>
+                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::SESSIONS as $sKey => $sInfo)
+                                                                <option value="{{ $sKey }}" @selected($row->sesi_ujian === $sKey)>{{ $sInfo['label'] }}</option>
+                                                            @endforeach
+                                                        </select>
                                                     </div>
-                                                    <div class="col-12">
+                                                    <div class="col-6">
                                                         <label class="form-label small">Ruangan Ujian</label>
-                                                        <input type="text" name="ruangan_ujian" class="form-control" value="{{ $row->ruangan_ujian }}" placeholder="Mis. Ruang Sidang 1" required>
+                                                        <select name="ruangan_ujian" class="form-select" required>
+                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::ROOMS as $rm)
+                                                                <option value="{{ $rm }}" @selected($row->ruangan_ujian === $rm)>{{ $rm }}</option>
+                                                            @endforeach
+                                                        </select>
                                                     </div>
                                                 </div>
                                                 <div class="modal-footer"><button type="submit" class="btn btn-info text-white">Simpan & Terbitkan Undangan</button></div>

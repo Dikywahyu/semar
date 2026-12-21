@@ -66,40 +66,47 @@
                 <div class="col-lg-6">
                     <div class="card border-0 shadow-sm rounded-4 h-100">
                         <div class="card-body p-4">
-                            <h5 class="fw-bold mb-3"><i class="ti ti-file-upload me-2 text-primary"></i>Tahap Awal: Persyaratan Sidang TA</h5>
-                            <form method="POST" action="{{ route('ta.sidang.initial.store') }}" enctype="multipart/form-data" class="row g-3">
+                            <h5 class="fw-bold mb-3"><i class="ti ti-file-upload me-2 text-primary"></i>Tahap 1: Berkas Pendaftaran Sidang Akhir</h5>
+                            <form method="POST" action="{{ route('ta.sidang.initial.store') }}" enctype="multipart/form-data" class="row g-2">
                                 @csrf
                                 <div class="col-12">
                                     <label class="form-label small fw-semibold">Judul Tugas Akhir / Skripsi</label>
-                                    <input type="text" name="judul" class="form-control" value="{{ old('judul', $mySidang?->judul) }}" required>
+                                    <input type="text" name="judul" class="form-control form-control-sm" value="{{ old('judul', $mySidang?->judul) }}" required>
                                 </div>
-                                <div class="col-md-4">
-                                    <label class="form-label small fw-semibold">SS Hasil Semhas</label>
-                                    <input type="file" name="ss_semhas" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" required>
-                                    @if($mySidang?->ss_semhas_path)<a class="small" href="{{ route('ta.file', ['path' => $mySidang->ss_semhas_path]) }}" target="_blank">Lihat File</a>@endif
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label small fw-semibold">Bukti Submit Artikel</label>
-                                    <input type="file" name="bukti_artikel" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" required>
-                                    @if($mySidang?->bukti_artikel_path)<a class="small" href="{{ route('ta.file', ['path' => $mySidang->bukti_artikel_path]) }}" target="_blank">Lihat File</a>@endif
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label small fw-semibold">Draft Tugas Akhir (PDF)</label>
-                                    <input type="file" name="draft_ta" class="form-control form-control-sm" accept=".pdf" required>
-                                    @if($mySidang?->draft_ta_path)<a class="small" href="{{ route('ta.file', ['path' => $mySidang->draft_ta_path]) }}" target="_blank">Lihat File</a>@endif
-                                </div>
-                                <div class="col-12">
-                                    <button type="submit" class="btn btn-primary btn-sm">Simpan Berkas Awal</button>
+                                @php
+                                    $sidangRegDocs = [
+                                        'bukti_pembayaran' => ['Bukti Pembayaran', $mySidang?->bukti_pembayaran_path, '.pdf,.jpg,.jpeg,.png'],
+                                        'ktp' => ['KTP', $mySidang?->ktp_path, '.pdf,.jpg,.jpeg,.png'],
+                                        'ijazah_legalisir' => ['Ijazah Legalisir', $mySidang?->ijazah_legalisir_path, '.pdf,.jpg,.jpeg,.png'],
+                                        'transkrip' => ['Transkrip', $mySidang?->transkrip_path, '.pdf,.jpg,.jpeg,.png'],
+                                        'krs' => ['KRS', $mySidang?->krs_path, '.pdf,.jpg,.jpeg,.png'],
+                                        'kartu_konsultasi' => ['Kartu Konsultasi', $mySidang?->kartu_konsultasi_path, '.pdf,.jpg,.jpeg,.png'],
+                                        'sertifikat_toefl' => ['Sertifikat TOEFL', $mySidang?->sertifikat_toefl_path, '.pdf,.jpg,.jpeg,.png'],
+                                        'sertifikat_komputer' => ['Sertifikat Kompetensi Komputer', $mySidang?->sertifikat_komputer_path, '.pdf,.jpg,.jpeg,.png'],
+                                        'draft_ta' => ['Draft Laporan TA (PDF)', $mySidang?->draft_ta_path, '.pdf'],
+                                        'bukti_artikel' => ['Bukti Submit Jurnal/Prosiding (Opsional)', $mySidang?->bukti_artikel_path, '.pdf,.jpg,.jpeg,.png'],
+                                        'ss_semhas' => ['SS Hasil Semhas (Opsional)', $mySidang?->ss_semhas_path, '.pdf,.jpg,.jpeg,.png'],
+                                    ];
+                                @endphp
+                                @foreach($sidangRegDocs as $field => [$label, $pathVal, $accept])
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold mb-1">{{ $label }}</label>
+                                        <input type="file" name="{{ $field }}" class="form-control form-control-sm" accept="{{ $accept }}">
+                                        @if($pathVal)<a class="small" href="{{ route('ta.file', ['path' => $pathVal]) }}" target="_blank">Lihat File</a>@else<span class="small text-muted">Belum ada</span>@endif
+                                    </div>
+                                @endforeach
+                                <div class="col-12 mt-2">
+                                    <button type="submit" class="btn btn-primary btn-sm">Simpan Berkas Pendaftaran</button>
                                 </div>
                             </form>
 
                             @if($mySidang)
                                 <hr>
                                 <div class="small">
-                                    <div><strong>Status:</strong> <span class="badge bg-primary">{{ strtoupper(str_replace('_', ' ', $mySidang->status)) }}</span></div>
-                                    <div class="mt-1"><strong>ACC Awal:</strong> P1 {{ $mySidang->acc_awal_p1 ? '✅' : '⏳' }} · P2 {{ $mySidang->acc_awal_p2 ? '✅' : '⏳' }} · Verifikasi Admin {{ $mySidang->verifikasi_admin ? '✅' : '⏳' }}</div>
+                                    <div><strong>Status:</strong> <span class="badge {{ $mySidang->status === 'lulus' ? 'bg-success' : 'bg-primary' }}">{{ strtoupper(str_replace('_', ' ', $mySidang->status)) }}</span></div>
+                                    <div class="mt-1"><strong>Verifikasi Admin:</strong> {{ $mySidang->verifikasi_admin ? '✅ Terverifikasi' : '⏳ Menunggu' }}</div>
                                     <div><strong>Panel:</strong> P1: {{ $mySidang->p1?->nama_dosen ?? '-' }} | P2: {{ $mySidang->p2?->nama_dosen ?? '-' }} | PU: {{ $mySidang->penguji?->nama_dosen ?? '-' }}</div>
-                                    <div><strong>Jadwal & Ruang:</strong> {{ $mySidang->tanggal_ujian?->format('d-m-Y') ?? '-' }} {{ $mySidang->ruangan_ujian ? '· ' . $mySidang->ruangan_ujian : '' }}</div>
+                                    <div><strong>Jadwal & Ruang:</strong> {{ $mySidang->tanggal_ujian?->format('d-m-Y') ?? '-' }} {{ $mySidang->sesi_ujian ? '· ' . (\App\Services\TugasAkhir\TaScheduleService::SESSIONS[$mySidang->sesi_ujian]['label'] ?? '') : '' }} {{ $mySidang->ruangan_ujian ? '· ' . $mySidang->ruangan_ujian : '' }}</div>
                                 </div>
                             @endif
                         </div>
@@ -111,44 +118,42 @@
                     @if($mySidang)
                         <div class="card border-0 shadow-sm rounded-4 mb-3">
                             <div class="card-body p-4">
-                                <h6 class="fw-bold mb-2"><i class="ti ti-template me-1 text-info"></i> Download Template Otomatis (Data Dinamis)</h6>
+                                <h6 class="fw-bold mb-2"><i class="ti ti-template me-1 text-info"></i> Download Template Otomatis (Biodata Terisi)</h6>
+                                <p class="small text-muted mb-2">Template resmi masih dalam proses finalisasi; tautan berikut sudah terisi otomatis nama mahasiswa, P1, P2, dan Penguji.</p>
                                 <div class="d-flex flex-wrap gap-2">
                                     <a href="{{ route('ta.sidang.template', [$mySidang, 'berita-acara']) }}" target="_blank" class="btn btn-sm btn-outline-primary">1. Berita Acara</a>
-                                    <a href="{{ route('ta.sidang.template', [$mySidang, 'nilai-sidang']) }}" target="_blank" class="btn btn-sm btn-outline-success">2. Nilai Sidang TA</a>
-                                    <a href="{{ route('ta.sidang.template', [$mySidang, 'permintaan-revisi']) }}" target="_blank" class="btn btn-sm btn-outline-warning">3. Permintaan Revisi</a>
-                                    <a href="{{ route('ta.sidang.template', [$mySidang, 'pernyataan-kesediaan']) }}" target="_blank" class="btn btn-sm btn-outline-dark">4. Pernyataan Kesediaan TA</a>
+                                    <a href="{{ route('ta.sidang.template', [$mySidang, 'nilai-sidang']) }}" target="_blank" class="btn btn-sm btn-outline-success">2. Nilai Sidang</a>
+                                    <a href="{{ route('ta.sidang.template', [$mySidang, 'nilai-luaran']) }}" target="_blank" class="btn btn-sm btn-outline-info">3. Nilai Luaran</a>
+                                    <a href="{{ route('ta.sidang.template', [$mySidang, 'permintaan-revisi']) }}" target="_blank" class="btn btn-sm btn-outline-warning">4. Permintaan Revisi</a>
+                                    <a href="{{ route('ta.sidang.template', [$mySidang, 'pernyataan-kesediaan-revisi']) }}" target="_blank" class="btn btn-sm btn-outline-dark">5. Pernyataan Kesediaan Revisi</a>
                                 </div>
                             </div>
                         </div>
 
                         <div class="card border-0 shadow-sm rounded-4">
                             <div class="card-body p-4">
-                                <h6 class="fw-bold mb-3"><i class="ti ti-certificate me-1 text-success"></i> Tahap 2: Upload Penyelesaian Sidang TA</h6>
+                                <h6 class="fw-bold mb-3"><i class="ti ti-certificate me-1 text-success"></i> Tahap 2: Upload Berkas Pasca-Sidang</h6>
                                 <form method="POST" action="{{ route('ta.sidang.final.upload', $mySidang) }}" enctype="multipart/form-data" class="row g-2">
                                     @csrf
-                                    <div class="col-md-4">
-                                        <label class="form-label small mb-1">Luaran Hasil TA</label>
-                                        <input type="file" name="luaran_ta" class="form-control form-control-sm" accept=".pdf,.zip,.jpg,.jpeg,.png">
-                                        @if($mySidang->luaran_ta_path)<a class="small" href="{{ route('ta.file', ['path' => $mySidang->luaran_ta_path]) }}" target="_blank">File terunggah</a>@endif
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label small mb-1">Final TA (PDF TTD Penguji)</label>
-                                        <input type="file" name="final_ta_pdf" class="form-control form-control-sm" accept=".pdf">
-                                        @if($mySidang->final_ta_pdf_path)<a class="small" href="{{ route('ta.file', ['path' => $mySidang->final_ta_pdf_path]) }}" target="_blank">File terunggah</a>@endif
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label small mb-1">Kartu Puas Penyerahan</label>
-                                        <input type="file" name="kartu_puas" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
-                                        @if($mySidang->kartu_puas_path)<a class="small" href="{{ route('ta.file', ['path' => $mySidang->kartu_puas_path]) }}" target="_blank">File terunggah</a>@endif
-                                    </div>
-                                    <div class="col-12 mt-2 d-flex justify-content-between align-items-center">
-                                        <div class="small">
-                                            ACC Akhir:
-                                            P1 {!! $mySidang->acc_akhir_p1 ? '<span class="badge bg-success">ACC</span>' : '<span class="badge bg-secondary">Belum</span>' !!}
-                                            P2 {!! $mySidang->acc_akhir_p2 ? '<span class="badge bg-success">ACC</span>' : '<span class="badge bg-secondary">Belum</span>' !!}
-                                            PU {!! $mySidang->acc_akhir_pu ? '<span class="badge bg-success">ACC</span>' : '<span class="badge bg-secondary">Belum</span>' !!}
+                                    @php
+                                        $sidangPostDocs = [
+                                            'berita_acara' => ['1. Berita Acara', $mySidang->berita_acara_path],
+                                            'nilai_sidang' => ['2. Nilai Sidang', $mySidang->nilai_sidang_path],
+                                            'nilai_luaran' => ['3. Nilai Luaran', $mySidang->nilai_luaran_path],
+                                            'permintaan_revisi' => ['4. Permintaan Revisi', $mySidang->permintaan_revisi_path],
+                                            'pernyataan_kesediaan_revisi' => ['5. Pernyataan Kesediaan Revisi', $mySidang->pernyataan_kesediaan_revisi_path],
+                                            'final_ta_pdf' => ['Final TA PDF (Opsional)', $mySidang->final_ta_pdf_path],
+                                        ];
+                                    @endphp
+                                    @foreach($sidangPostDocs as $field => [$label, $pathVal])
+                                        <div class="col-md-6">
+                                            <label class="form-label small mb-1">{{ $label }}</label>
+                                            <input type="file" name="{{ $field }}" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
+                                            @if($pathVal)<a class="small" href="{{ route('ta.file', ['path' => $pathVal]) }}" target="_blank">File terunggah</a>@endif
                                         </div>
-                                        <button type="submit" class="btn btn-sm btn-success">Upload Penyelesaian</button>
+                                    @endforeach
+                                    <div class="col-12 mt-2 d-flex justify-content-end">
+                                        <button type="submit" class="btn btn-sm btn-success">Upload Berkas Pasca-Sidang</button>
                                     </div>
                                 </form>
                             </div>
@@ -280,12 +285,20 @@
                                                         <input type="date" name="tanggal_ujian" class="form-control form-control-sm" value="{{ $row->tanggal_ujian?->format('Y-m-d') }}" required>
                                                     </div>
                                                     <div class="col-4">
-                                                        <label class="form-label small">Waktu</label>
-                                                        <input type="time" name="waktu_ujian" class="form-control form-control-sm" value="{{ $row->waktu_ujian ? substr($row->waktu_ujian,0,5) : '09:00' }}" required>
+                                                        <label class="form-label small">Sesi (5 Sesi)</label>
+                                                        <select name="sesi_ujian" class="form-select form-select-sm" required>
+                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::SESSIONS as $sKey => $sInfo)
+                                                                <option value="{{ $sKey }}" @selected($row->sesi_ujian === $sKey)>{{ $sInfo['label'] }}</option>
+                                                            @endforeach
+                                                        </select>
                                                     </div>
                                                     <div class="col-4">
                                                         <label class="form-label small">Ruangan</label>
-                                                        <input type="text" name="ruangan_ujian" class="form-control form-control-sm" value="{{ $row->ruangan_ujian }}" required>
+                                                        <select name="ruangan_ujian" class="form-select form-select-sm" required>
+                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::ROOMS as $rm)
+                                                                <option value="{{ $rm }}" @selected($row->ruangan_ujian === $rm)>{{ $rm }}</option>
+                                                            @endforeach
+                                                        </select>
                                                     </div>
                                                 </div>
                                                 <div class="modal-footer"><button type="submit" class="btn btn-primary">Verifikasi & Set Siap Ujian</button></div>
@@ -293,27 +306,38 @@
                                         </div>
                                     </div>
 
-                                    {{-- Modal Nilai Sidang TA --}}
+                                    {{-- Modal Nilai Sidang TA (Ujian & Luaran -> LULUS) --}}
                                     <div class="modal fade" id="scoreSidangModal{{ $row->id }}" tabindex="-1">
-                                        <div class="modal-dialog">
+                                        <div class="modal-dialog modal-lg">
                                             <form method="POST" action="{{ route('ta.sidang.scores.store', $row) }}" class="modal-content">
                                                 @csrf
-                                                <div class="modal-header"><h6 class="modal-title fw-bold">Input Nilai Sidang TA — {{ $row->mahasiswa?->nama_mahasiswa }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                                <div class="modal-header"><h6 class="modal-title fw-bold">Input Nilai Ujian & Luaran Sidang TA — {{ $row->mahasiswa?->nama_mahasiswa }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                                                 <div class="modal-body row g-3">
                                                     @if(auth()->user()->hasRole('Super Admin'))
+                                                        <div class="col-md-4"><label class="form-label small">Nilai Ujian P1</label><input type="number" step="0.01" min="0" max="100" name="ujian_p1" class="form-control form-control-sm"></div>
+                                                        <div class="col-md-4"><label class="form-label small">Nilai Ujian P2</label><input type="number" step="0.01" min="0" max="100" name="ujian_p2" class="form-control form-control-sm"></div>
+                                                        <div class="col-md-4"><label class="form-label small">Nilai Ujian PU</label><input type="number" step="0.01" min="0" max="100" name="ujian_pu" class="form-control form-control-sm"></div>
+                                                        <div class="col-md-4"><label class="form-label small">Nilai Luaran P1</label><input type="number" step="0.01" min="0" max="100" name="luaran_p1" class="form-control form-control-sm"></div>
+                                                        <div class="col-md-4"><label class="form-label small">Nilai Luaran P2</label><input type="number" step="0.01" min="0" max="100" name="luaran_p2" class="form-control form-control-sm"></div>
+                                                        <div class="col-md-4"><label class="form-label small">Nilai Luaran PU</label><input type="number" step="0.01" min="0" max="100" name="luaran_pu" class="form-control form-control-sm"></div>
+                                                        <div class="col-12 form-check ms-2">
+                                                            <input type="checkbox" class="form-check-input" name="set_lulus" value="1" id="taLulus{{ $row->id }}" @checked($row->status === 'lulus')>
+                                                            <label class="form-check-label small fw-bold text-success" for="taLulus{{ $row->id }}">Tetapkan Status Mahasiswa: LULUS</label>
+                                                        </div>
+                                                    @else
+                                                        <div class="col-6">
+                                                            <label class="form-label small">Nilai Ujian Sidang TA</label>
+                                                            <input type="number" step="0.01" min="0" max="100" name="nilai" class="form-control" required>
+                                                        </div>
+                                                        <div class="col-6">
+                                                            <label class="form-label small">Nilai Luaran</label>
+                                                            <input type="number" step="0.01" min="0" max="100" name="nilai_luaran" class="form-control">
+                                                        </div>
                                                         <div class="col-12">
-                                                            <label class="form-label small">Penilai</label>
-                                                            <select name="evaluator_role" class="form-select"><option value="P1">P1</option><option value="P2">P2</option><option value="PU">PU</option></select>
+                                                            <label class="form-label small">Catatan</label>
+                                                            <textarea name="catatan" class="form-control" rows="2"></textarea>
                                                         </div>
                                                     @endif
-                                                    <div class="col-12">
-                                                        <label class="form-label small">Nilai Sidang Tugas Akhir</label>
-                                                        <input type="number" step="0.01" min="0" max="100" name="nilai" class="form-control" required>
-                                                    </div>
-                                                    <div class="col-12">
-                                                        <label class="form-label small">Catatan</label>
-                                                        <textarea name="catatan" class="form-control" rows="2"></textarea>
-                                                    </div>
                                                 </div>
                                                 <div class="modal-footer"><button type="submit" class="btn btn-warning">Simpan Nilai</button></div>
                                             </form>

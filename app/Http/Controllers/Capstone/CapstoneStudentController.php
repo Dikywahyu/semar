@@ -335,7 +335,7 @@ class CapstoneStudentController extends Controller
 
         // Validasi format file_type dari dropdown yang ada di blade
         $request->validate([
-            'file_type' => 'required|in:consultation_card,draft_report,berita_acara,final_report,agreement,drawings,rab,structural_calculation',
+            'file_type' => 'required|in:consultation_card,draft_report,berita_acara,final_report,agreement,drawings,rab,structural_calculation,payment_proof',
             'document_file' => 'required|file|mimes:pdf,jpg,jpeg,png,dwg,dxf,xlsx,xls,csv,zip|max:20480',
         ]);
 
@@ -352,6 +352,7 @@ class CapstoneStudentController extends Controller
             'drawings'          => 'drawings_file',
             'rab'               => 'rab_file',
             'structural_calculation' => 'structural_calculation_file',
+            'payment_proof'     => 'payment_proof_file',
         ];
 
         $folderMap = [
@@ -363,6 +364,7 @@ class CapstoneStudentController extends Controller
             'drawings'          => 'capstone/drawings',
             'rab'               => 'capstone/rab',
             'structural_calculation' => 'capstone/structural-calculation',
+            'payment_proof'     => 'capstone/payment-proof',
         ];
 
         $column = $columnMap[$type];
@@ -473,6 +475,7 @@ class CapstoneStudentController extends Controller
             'drawings'          => 'drawings_file',
             'rab'               => 'rab_file',
             'structural_calculation' => 'structural_calculation_file',
+            'payment_proof'     => 'payment_proof_file',
         ];
 
         if (!array_key_exists($fileType, $columnMap)) {
