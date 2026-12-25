@@ -275,7 +275,7 @@
                 </div>
                 <div class="card-body px-4 pb-4">
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle ta-datatable">
+                        <table class="table table-hover align-middle ta-datatable w-100">
                             <thead>
                                 <tr>
                                     <th>Mahasiswa</th>
@@ -283,7 +283,7 @@
                                     <th>Panel (P1 / P2 / PU)</th>
                                     <th>Status & Jadwal</th>
                                     <th>Rata Nilai</th>
-                                    <th>Aksi</th>
+                                    <th class="text-end">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -300,196 +300,207 @@
                                             <div><strong>PU:</strong> {{ $row->penguji?->nama_dosen ?? '-' }}</div>
                                         </td>
                                         <td class="small">
-                                            <span class="badge {{ $row->status === 'selesai' ? 'bg-success' : 'bg-primary' }}">
+                                            <span class="badge {{ $row->status === 'selesai' || $row->status === 'lulus' ? 'bg-success' : 'bg-primary' }}">
                                                 {{ $row->status === 'selesai' ? 'SELESAI SIDANG/SKRIPSI' : strtoupper(str_replace('_', ' ', $row->status)) }}
                                             </span>
                                             <div class="text-muted mt-1">{{ $row->tanggal_ujian?->format('d-m-Y') ?? '-' }} {{ $row->ruangan_ujian ? '· '.$row->ruangan_ujian : '' }}</div>
                                         </td>
                                         <td class="fw-bold">{{ $row->penilaians->isNotEmpty() ? number_format((float)$row->penilaians->avg('nilai'), 2) : '-' }}</td>
-                                        <td>
-                                            <div class="d-flex flex-wrap gap-1">
-                                                @if($ctx['dosen'] && in_array($ctx['dosen']->id_dosen, [$row->p1_id, $row->p2_id], true) || auth()->user()->hasRole('Super Admin'))
-                                                    <form method="POST" action="{{ route('ta.sidang.initial.approve', $row) }}">
-                                                        @csrf
-                                                        <button class="btn btn-sm btn-outline-success">ACC Awal</button>
-                                                    </form>
-                                                @endif
-                                                @if(auth()->user()->hasAnyRole(['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi']))
-                                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#adminSidangModal{{ $row->id }}">Verifikasi & Jadwal</button>
-                                                @endif
-                                                @if($ctx['dosen'] && in_array($ctx['dosen']->id_dosen, [$row->p1_id, $row->p2_id, $row->penguji_id], true) || auth()->user()->hasRole('Super Admin'))
-                                                    <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#scoreSidangModal{{ $row->id }}">Nilai</button>
-                                                    <form method="POST" action="{{ route('ta.sidang.final.approve', $row) }}">
-                                                        @csrf
-                                                        <button class="btn btn-sm btn-success">ACC Akhir</button>
-                                                    </form>
-                                                @endif
-                                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#filesSidangModal{{ $row->id }}">
+                                        <td class="text-end">
+                                            <div class="btn-group btn-group-sm">
+                                                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#filesSidangModal{{ $row->id }}">
                                                     <i class="ti ti-folders me-1"></i>Berkas
                                                 </button>
-                                                @if(auth()->user()->hasRole('Super Admin'))
-                                                    <form method="POST" action="{{ route('ta.sidang.destroy', $row) }}" onsubmit="return confirm('Hapus ajuan Sidang TA {{ $row->mahasiswa?->nama_mahasiswa }}?')">
-                                                        @csrf @method('DELETE')
-                                                        <button class="btn btn-sm btn-outline-danger"><i class="ti ti-trash"></i></button>
-                                                    </form>
-                                                @endif
-                                                <div class="btn-group btn-group-sm">
-                                                    <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown">Cetak</button>
-                                                    <ul class="dropdown-menu">
-                                                        <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'sk']) }}" target="_blank">SK Sidang TA</a></li>
-                                                        <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'berita-acara']) }}" target="_blank">1. Berita Acara</a></li>
-                                                        <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'nilai-sidang']) }}" target="_blank">2. Nilai Sidang</a></li>
-                                                        <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'nilai-luaran']) }}" target="_blank">3. Nilai Luaran</a></li>
-                                                        <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'permintaan-revisi']) }}" target="_blank">4. Permintaan Revisi</a></li>
-                                                        <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'pernyataan-kesediaan-revisi']) }}" target="_blank">5. Pernyataan Kesediaan Revisi</a></li>
-                                                    </ul>
-                                                </div>
+                                                <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown">Kelola</button>
+                                                <ul class="dropdown-menu dropdown-menu-end">
+                                                    @if($ctx['dosen'] && in_array($ctx['dosen']->id_dosen, [$row->p1_id, $row->p2_id], true) || auth()->user()->hasRole('Super Admin'))
+                                                        <li>
+                                                            <form method="POST" action="{{ route('ta.sidang.initial.approve', $row) }}" class="ta-ajax-form">
+                                                                @csrf
+                                                                <button type="submit" class="dropdown-item"><i class="ti ti-check me-1 text-success"></i> ACC Awal</button>
+                                                            </form>
+                                                        </li>
+                                                    @endif
+                                                    @if(auth()->user()->hasAnyRole(['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi']))
+                                                        <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#adminSidangModal{{ $row->id }}"><i class="ti ti-calendar me-1 text-primary"></i> Verifikasi & Jadwal</button></li>
+                                                    @endif
+                                                    @if($ctx['dosen'] && in_array($ctx['dosen']->id_dosen, [$row->p1_id, $row->p2_id, $row->penguji_id], true) || auth()->user()->hasRole('Super Admin'))
+                                                        <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#scoreSidangModal{{ $row->id }}"><i class="ti ti-award me-1 text-warning"></i> Input Nilai</button></li>
+                                                        <li>
+                                                            <form method="POST" action="{{ route('ta.sidang.final.approve', $row) }}" class="ta-ajax-form">
+                                                                @csrf
+                                                                <button type="submit" class="dropdown-item"><i class="ti ti-circle-check me-1 text-success"></i> ACC Akhir</button>
+                                                            </form>
+                                                        </li>
+                                                    @endif
+                                                    @if(auth()->user()->hasRole('Super Admin'))
+                                                        <li><hr class="dropdown-divider"></li>
+                                                        <li>
+                                                            <form method="POST" action="{{ route('ta.sidang.destroy', $row) }}" class="ta-ajax-form" data-confirm="Hapus ajuan Sidang TA {{ $row->mahasiswa?->nama_mahasiswa }}?">
+                                                                @csrf @method('DELETE')
+                                                                <button type="submit" class="dropdown-item text-danger"><i class="ti ti-trash me-1"></i> Hapus Ajuan</button>
+                                                            </form>
+                                                        </li>
+                                                    @endif
+                                                </ul>
+                                                <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown">Cetak</button>
+                                                <ul class="dropdown-menu dropdown-menu-end">
+                                                    <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'sk']) }}" target="_blank">SK Sidang TA</a></li>
+                                                    <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'berita-acara']) }}" target="_blank">1. Berita Acara</a></li>
+                                                    <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'nilai-sidang']) }}" target="_blank">2. Nilai Sidang</a></li>
+                                                    <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'nilai-luaran']) }}" target="_blank">3. Nilai Luaran</a></li>
+                                                    <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'permintaan-revisi']) }}" target="_blank">4. Permintaan Revisi</a></li>
+                                                    <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'pernyataan-kesediaan-revisi']) }}" target="_blank">5. Pernyataan Kesediaan Revisi</a></li>
+                                                </ul>
                                             </div>
                                         </td>
                                     </tr>
-
-                                    {{-- Modal Semua Berkas Sidang TA --}}
-                                    <div class="modal fade" id="filesSidangModal{{ $row->id }}" tabindex="-1">
-                                        <div class="modal-dialog modal-lg">
-                                            <div class="modal-content">
-                                                <div class="modal-header">
-                                                    <h6 class="modal-title fw-bold">Seluruh Berkas Sidang TA — {{ $row->mahasiswa?->nama_mahasiswa }}</h6>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                                </div>
-                                                <div class="modal-body">
-                                                    <table class="table table-sm align-middle mb-0">
-                                                        <thead><tr><th>Berkas</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
-                                                        <tbody>
-                                                            @foreach([
-                                                                'Bukti Pembayaran' => $row->bukti_pembayaran_path,
-                                                                'KTP' => $row->ktp_path,
-                                                                'Ijazah Legalisir' => $row->ijazah_legalisir_path,
-                                                                'Transkrip' => $row->transkrip_path,
-                                                                'KRS' => $row->krs_path,
-                                                                'Kartu Konsultasi' => $row->kartu_konsultasi_path,
-                                                                'Sertifikat TOEFL' => $row->sertifikat_toefl_path,
-                                                                'Sertifikat Kompetensi Komputer' => $row->sertifikat_komputer_path,
-                                                                'Draft Laporan TA' => $row->draft_ta_path,
-                                                                'Bukti Submit Artikel (Opsional)' => $row->bukti_artikel_path,
-                                                                'SS Hasil Semhas (Opsional)' => $row->ss_semhas_path,
-                                                                'Pasca: Berita Acara' => $row->berita_acara_path,
-                                                                'Pasca: Nilai Sidang' => $row->nilai_sidang_path,
-                                                                'Pasca: Nilai Luaran' => $row->nilai_luaran_path,
-                                                                'Pasca: Permintaan Revisi' => $row->permintaan_revisi_path,
-                                                                'Pasca: Pernyataan Kesediaan Revisi' => $row->pernyataan_kesediaan_revisi_path,
-                                                                'Final TA PDF (Opsional)' => $row->final_ta_pdf_path,
-                                                            ] as $docLabel => $docPath)
-                                                                <tr>
-                                                                    <td class="small fw-semibold">{{ $docLabel }}</td>
-                                                                    <td><span class="badge {{ $docPath ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ $docPath ? 'Sudah Diunggah' : 'Belum Ada' }}</span></td>
-                                                                    <td class="text-end">
-                                                                        @if($docPath)<a href="{{ route('ta.file', ['path' => $docPath]) }}" target="_blank" class="btn btn-sm btn-info text-white py-0 px-2">Buka File</a>@else-@endif
-                                                                    </td>
-                                                                </tr>
-                                                            @endforeach
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {{-- Modal Admin Verifikasi & Jadwal (Update SK + Set Siap Ujian) --}}
-                                    <div class="modal fade" id="adminSidangModal{{ $row->id }}" tabindex="-1">
-                                        <div class="modal-dialog">
-                                            <form method="POST" action="{{ route('ta.sidang.admin.verify-schedule', $row) }}" class="modal-content">
-                                                @csrf
-                                                <div class="modal-header"><h6 class="modal-title fw-bold">Verifikasi SK & Jadwal Sidang TA</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                                                <div class="modal-body row g-3">
-                                                    <div class="col-12">
-                                                        <label class="form-label small">Judul (Final untuk SK)</label>
-                                                        <input type="text" name="judul" class="form-control" value="{{ $row->judul }}" required>
-                                                    </div>
-                                                    <div class="col-4">
-                                                        <label class="form-label small">P1</label>
-                                                        <select name="p1_id" class="form-select form-select-sm" required>
-                                                            @foreach($allLecturers as $d)<option value="{{ $d->id_dosen }}" @selected($row->p1_id === $d->id_dosen)>{{ $d->nama_dosen }}</option>@endforeach
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-4">
-                                                        <label class="form-label small">P2</label>
-                                                        <select name="p2_id" class="form-select form-select-sm" required>
-                                                            @foreach($allLecturers as $d)<option value="{{ $d->id_dosen }}" @selected($row->p2_id === $d->id_dosen)>{{ $d->nama_dosen }}</option>@endforeach
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-4">
-                                                        <label class="form-label small">Penguji</label>
-                                                        <select name="penguji_id" class="form-select form-select-sm" required>
-                                                            @foreach($allLecturers as $d)<option value="{{ $d->id_dosen }}" @selected($row->penguji_id === $d->id_dosen)>{{ $d->nama_dosen }}</option>@endforeach
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-4">
-                                                        <label class="form-label small">Tanggal</label>
-                                                        <input type="date" name="tanggal_ujian" class="form-control form-control-sm" value="{{ $row->tanggal_ujian?->format('Y-m-d') }}" required>
-                                                    </div>
-                                                    <div class="col-4">
-                                                        <label class="form-label small">Sesi</label>
-                                                        <select name="sesi_ujian" class="form-select form-select-sm" required>
-                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::activeSessions() as $sKey => $sInfo)
-                                                                <option value="{{ $sKey }}" @selected($row->sesi_ujian === $sKey)>{{ $sInfo['label'] }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-4">
-                                                        <label class="form-label small">Ruangan</label>
-                                                        <select name="ruangan_ujian" class="form-select form-select-sm" required>
-                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::activeRooms() as $rm)
-                                                                <option value="{{ $rm }}" @selected($row->ruangan_ujian === $rm)>{{ $rm }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                                <div class="modal-footer"><button type="submit" class="btn btn-primary">Verifikasi & Set Siap Ujian</button></div>
-                                            </form>
-                                        </div>
-                                    </div>
-
-                                    {{-- Modal Nilai Sidang TA (Ujian & Luaran -> LULUS) --}}
-                                    <div class="modal fade" id="scoreSidangModal{{ $row->id }}" tabindex="-1">
-                                        <div class="modal-dialog modal-lg">
-                                            <form method="POST" action="{{ route('ta.sidang.scores.store', $row) }}" class="modal-content">
-                                                @csrf
-                                                <div class="modal-header"><h6 class="modal-title fw-bold">Input Nilai Ujian & Luaran Sidang TA — {{ $row->mahasiswa?->nama_mahasiswa }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                                                <div class="modal-body row g-3">
-                                                    @if(auth()->user()->hasRole('Super Admin'))
-                                                        <div class="col-md-4"><label class="form-label small">Nilai Ujian P1</label><input type="number" step="0.01" min="0" max="100" name="ujian_p1" class="form-control form-control-sm"></div>
-                                                        <div class="col-md-4"><label class="form-label small">Nilai Ujian P2</label><input type="number" step="0.01" min="0" max="100" name="ujian_p2" class="form-control form-control-sm"></div>
-                                                        <div class="col-md-4"><label class="form-label small">Nilai Ujian PU</label><input type="number" step="0.01" min="0" max="100" name="ujian_pu" class="form-control form-control-sm"></div>
-                                                        <div class="col-md-4"><label class="form-label small">Nilai Luaran P1</label><input type="number" step="0.01" min="0" max="100" name="luaran_p1" class="form-control form-control-sm"></div>
-                                                        <div class="col-md-4"><label class="form-label small">Nilai Luaran P2</label><input type="number" step="0.01" min="0" max="100" name="luaran_p2" class="form-control form-control-sm"></div>
-                                                        <div class="col-md-4"><label class="form-label small">Nilai Luaran PU</label><input type="number" step="0.01" min="0" max="100" name="luaran_pu" class="form-control form-control-sm"></div>
-                                                        <div class="col-12 form-check ms-2">
-                                                            <input type="checkbox" class="form-check-input" name="set_lulus" value="1" id="taLulus{{ $row->id }}" @checked($row->status === 'lulus')>
-                                                            <label class="form-check-label small fw-bold text-success" for="taLulus{{ $row->id }}">Tetapkan Status Mahasiswa: LULUS</label>
-                                                        </div>
-                                                    @else
-                                                        <div class="col-6">
-                                                            <label class="form-label small">Nilai Ujian Sidang TA</label>
-                                                            <input type="number" step="0.01" min="0" max="100" name="nilai" class="form-control" required>
-                                                        </div>
-                                                        <div class="col-6">
-                                                            <label class="form-label small">Nilai Luaran</label>
-                                                            <input type="number" step="0.01" min="0" max="100" name="nilai_luaran" class="form-control">
-                                                        </div>
-                                                        <div class="col-12">
-                                                            <label class="form-label small">Catatan</label>
-                                                            <textarea name="catatan" class="form-control" rows="2"></textarea>
-                                                        </div>
-                                                    @endif
-                                                </div>
-                                                <div class="modal-footer"><button type="submit" class="btn btn-warning">Simpan Nilai</button></div>
-                                            </form>
-                                        </div>
-                                    </div>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
+
+                    {{-- MODALS RENDERED OUTSIDE TABLE --}}
+                    @foreach($applications as $row)
+                        {{-- Modal Semua Berkas Sidang TA --}}
+                        <div class="modal fade" id="filesSidangModal{{ $row->id }}" tabindex="-1">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h6 class="modal-title fw-bold">Seluruh Berkas Sidang TA — {{ $row->mahasiswa?->nama_mahasiswa }}</h6>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <table class="table table-sm align-middle mb-0">
+                                            <thead><tr><th>Berkas</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+                                            <tbody>
+                                                @foreach([
+                                                    'Bukti Pembayaran' => $row->bukti_pembayaran_path,
+                                                    'KTP' => $row->ktp_path,
+                                                    'Ijazah Legalisir' => $row->ijazah_legalisir_path,
+                                                    'Transkrip' => $row->transkrip_path,
+                                                    'KRS' => $row->krs_path,
+                                                    'Kartu Konsultasi' => $row->kartu_konsultasi_path,
+                                                    'Sertifikat TOEFL' => $row->sertifikat_toefl_path,
+                                                    'Sertifikat Kompetensi Komputer' => $row->sertifikat_komputer_path,
+                                                    'Draft Laporan TA' => $row->draft_ta_path,
+                                                    'Bukti Submit Artikel (Opsional)' => $row->bukti_artikel_path,
+                                                    'SS Hasil Semhas (Opsional)' => $row->ss_semhas_path,
+                                                    'Pasca: Berita Acara' => $row->berita_acara_path,
+                                                    'Pasca: Nilai Sidang' => $row->nilai_sidang_path,
+                                                    'Pasca: Nilai Luaran' => $row->nilai_luaran_path,
+                                                    'Pasca: Permintaan Revisi' => $row->permintaan_revisi_path,
+                                                    'Pasca: Pernyataan Kesediaan Revisi' => $row->pernyataan_kesediaan_revisi_path,
+                                                    'Final TA PDF (Opsional)' => $row->final_ta_pdf_path,
+                                                ] as $docLabel => $docPath)
+                                                    <tr>
+                                                        <td class="small fw-semibold">{{ $docLabel }}</td>
+                                                        <td><span class="badge {{ $docPath ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ $docPath ? 'Sudah Diunggah' : 'Belum Ada' }}</span></td>
+                                                        <td class="text-end">
+                                                            @if($docPath)<a href="{{ route('ta.file', ['path' => $docPath]) }}" target="_blank" class="btn btn-sm btn-info text-white py-0 px-2">Buka File</a>@else-@endif
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Modal Admin Verifikasi & Jadwal (Update SK + Set Siap Ujian) --}}
+                        <div class="modal fade" id="adminSidangModal{{ $row->id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <form method="POST" action="{{ route('ta.sidang.admin.verify-schedule', $row) }}" class="modal-content ta-ajax-form">
+                                    @csrf
+                                    <div class="modal-header"><h6 class="modal-title fw-bold">Verifikasi SK & Jadwal Sidang TA</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                    <div class="modal-body row g-3">
+                                        <div class="col-12">
+                                            <label class="form-label small">Judul (Final untuk SK)</label>
+                                            <input type="text" name="judul" class="form-control" value="{{ $row->judul }}" required>
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small">P1</label>
+                                            <select name="p1_id" class="form-select form-select-sm" required>
+                                                @foreach($allLecturers as $d)<option value="{{ $d->id_dosen }}" @selected($row->p1_id === $d->id_dosen)>{{ $d->nama_dosen }}</option>@endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small">P2</label>
+                                            <select name="p2_id" class="form-select form-select-sm" required>
+                                                @foreach($allLecturers as $d)<option value="{{ $d->id_dosen }}" @selected($row->p2_id === $d->id_dosen)>{{ $d->nama_dosen }}</option>@endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small">Penguji</label>
+                                            <select name="penguji_id" class="form-select form-select-sm" required>
+                                                @foreach($allLecturers as $d)<option value="{{ $d->id_dosen }}" @selected($row->penguji_id === $d->id_dosen)>{{ $d->nama_dosen }}</option>@endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small">Tanggal</label>
+                                            <input type="date" name="tanggal_ujian" class="form-control form-control-sm" value="{{ $row->tanggal_ujian?->format('Y-m-d') }}" required>
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small">Sesi</label>
+                                            <select name="sesi_ujian" class="form-select form-select-sm" required>
+                                                @foreach(\App\Services\TugasAkhir\TaScheduleService::activeSessions() as $sKey => $sInfo)
+                                                    <option value="{{ $sKey }}" @selected($row->sesi_ujian === $sKey)>{{ $sInfo['label'] }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small">Ruangan</label>
+                                            <select name="ruangan_ujian" class="form-select form-select-sm" required>
+                                                @foreach(\App\Services\TugasAkhir\TaScheduleService::activeRooms() as $rm)
+                                                    <option value="{{ $rm }}" @selected($row->ruangan_ujian === $rm)>{{ $rm }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer"><button type="submit" class="btn btn-primary">Verifikasi & Set Siap Ujian</button></div>
+                                </form>
+                            </div>
+                        </div>
+
+                        {{-- Modal Nilai Sidang TA (Ujian & Luaran -> LULUS) --}}
+                        <div class="modal fade" id="scoreSidangModal{{ $row->id }}" tabindex="-1">
+                            <div class="modal-dialog modal-lg">
+                                <form method="POST" action="{{ route('ta.sidang.scores.store', $row) }}" class="modal-content ta-ajax-form">
+                                    @csrf
+                                    <div class="modal-header"><h6 class="modal-title fw-bold">Input Nilai Ujian & Luaran Sidang TA — {{ $row->mahasiswa?->nama_mahasiswa }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                    <div class="modal-body row g-3">
+                                        @if(auth()->user()->hasRole('Super Admin'))
+                                            <div class="col-md-4"><label class="form-label small">Nilai Ujian P1</label><input type="number" step="0.01" min="0" max="100" name="ujian_p1" class="form-control form-control-sm"></div>
+                                            <div class="col-md-4"><label class="form-label small">Nilai Ujian P2</label><input type="number" step="0.01" min="0" max="100" name="ujian_p2" class="form-control form-control-sm"></div>
+                                            <div class="col-md-4"><label class="form-label small">Nilai Ujian PU</label><input type="number" step="0.01" min="0" max="100" name="ujian_pu" class="form-control form-control-sm"></div>
+                                            <div class="col-md-4"><label class="form-label small">Nilai Luaran P1</label><input type="number" step="0.01" min="0" max="100" name="luaran_p1" class="form-control form-control-sm"></div>
+                                            <div class="col-md-4"><label class="form-label small">Nilai Luaran P2</label><input type="number" step="0.01" min="0" max="100" name="luaran_p2" class="form-control form-control-sm"></div>
+                                            <div class="col-md-4"><label class="form-label small">Nilai Luaran PU</label><input type="number" step="0.01" min="0" max="100" name="luaran_pu" class="form-control form-control-sm"></div>
+                                            <div class="col-12 form-check ms-2">
+                                                <input type="checkbox" class="form-check-input" name="set_lulus" value="1" id="taLulus{{ $row->id }}" @checked($row->status === 'lulus')>
+                                                <label class="form-check-label small fw-bold text-success" for="taLulus{{ $row->id }}">Tetapkan Status Mahasiswa: LULUS</label>
+                                            </div>
+                                        @else
+                                            <div class="col-6">
+                                                <label class="form-label small">Nilai Ujian Sidang TA</label>
+                                                <input type="number" step="0.01" min="0" max="100" name="nilai" class="form-control" required>
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label small">Nilai Luaran</label>
+                                                <input type="number" step="0.01" min="0" max="100" name="nilai_luaran" class="form-control">
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="form-label small">Catatan</label>
+                                                <textarea name="catatan" class="form-control" rows="2"></textarea>
+                                            </div>
+                                        @endif
+                                    </div>
+                                    <div class="modal-footer"><button type="submit" class="btn btn-warning">Simpan Nilai</button></div>
+                                </form>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
             </div>
         @endif

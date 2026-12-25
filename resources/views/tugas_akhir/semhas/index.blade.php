@@ -296,7 +296,7 @@
                 </div>
                 <div class="card-body px-4 pb-4">
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle ta-datatable">
+                        <table class="table table-hover align-middle ta-datatable w-100">
                             <thead>
                                 <tr>
                                     <th>Mahasiswa</th>
@@ -304,7 +304,7 @@
                                     <th>P1 & P2 Semhas</th>
                                     <th>Verifikasi & ACC</th>
                                     <th>Rata Nilai</th>
-                                    <th>Aksi</th>
+                                    <th class="text-end">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -325,191 +325,204 @@
                                             <div>Draft P1: {{ $row->acc_draft_p1 ? '✅' : '⏳' }} · P2: {{ $row->acc_draft_p2 ? '✅' : '⏳' }}</div>
                                         </td>
                                         <td class="fw-bold">{{ $row->averageScore() ?? '-' }}</td>
-                                        <td>
-                                            <div class="d-flex flex-wrap gap-1">
-                                                @if(auth()->user()->hasAnyRole(['Super Admin', 'KPS', 'Kaprodi', 'Koordinator Skripsi', 'Koordinator TA', 'Koordinator Skripsi/TA']))
-                                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#verifyModal{{ $row->id }}">Verifikasi & P1/P2</button>
-                                                @endif
-                                                @if(auth()->user()->hasAnyRole(['Super Admin', 'Admin']))
-                                                    <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#scheduleSemhasModal{{ $row->id }}">Jadwal/Ruang</button>
-                                                @endif
-                                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#filesSemhasModal{{ $row->id }}">
+                                        <td class="text-end">
+                                            <div class="btn-group btn-group-sm">
+                                                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#filesSemhasModal{{ $row->id }}">
                                                     <i class="ti ti-folders me-1"></i>Berkas
                                                 </button>
-                                                <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#postExamModal{{ $row->id }}">Nilai P1/P2 & Selesai</button>
-                                                @if(auth()->user()->hasAnyRole(['Super Admin', 'KPS', 'Kaprodi']) || ($ctx['dosen'] && in_array($ctx['dosen']->id_dosen, [$row->p1_id, $row->p2_id], true)))
-                                                    <form method="POST" action="{{ route('ta.semhas.final.approve', $row) }}">
-                                                        @csrf
-                                                        <button class="btn btn-sm btn-success">ACC Akhir</button>
-                                                    </form>
-                                                @endif
-                                                @if(auth()->user()->hasRole('Super Admin'))
-                                                    <form method="POST" action="{{ route('ta.semhas.completion.issue', $row) }}">
-                                                        @csrf
-                                                        <button class="btn btn-sm btn-dark">Terbitkan Bukti Selesai</button>
-                                                    </form>
-                                                    @if($row->bukti_selesai_terbit_at)
-                                                        <a href="{{ route('ta.semhas.print', [$row, 'bukti-selesai']) }}" target="_blank" class="btn btn-sm btn-outline-dark">Cetak Bukti</a>
+                                                <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown">Kelola</button>
+                                                <ul class="dropdown-menu dropdown-menu-end">
+                                                    @if(auth()->user()->hasAnyRole(['Super Admin', 'KPS', 'Kaprodi', 'Koordinator Skripsi', 'Koordinator TA', 'Koordinator Skripsi/TA']))
+                                                        <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#verifyModal{{ $row->id }}"><i class="ti ti-users me-1 text-primary"></i> Verifikasi & P1/P2</button></li>
                                                     @endif
-                                                    <form method="POST" action="{{ route('ta.semhas.destroy', $row) }}" onsubmit="return confirm('Hapus ajuan Semhas {{ $row->mahasiswa?->nama_mahasiswa }}?')">
-                                                        @csrf @method('DELETE')
-                                                        <button class="btn btn-sm btn-outline-danger"><i class="ti ti-trash"></i></button>
-                                                    </form>
-                                                @endif
+                                                    @if(auth()->user()->hasAnyRole(['Super Admin', 'Admin']))
+                                                        <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#scheduleSemhasModal{{ $row->id }}"><i class="ti ti-calendar me-1 text-info"></i> Jadwal & Ruangan</button></li>
+                                                    @endif
+                                                    <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#postExamModal{{ $row->id }}"><i class="ti ti-award me-1 text-warning"></i> Nilai P1/P2 & Selesai</button></li>
+                                                    @if(auth()->user()->hasAnyRole(['Super Admin', 'KPS', 'Kaprodi']) || ($ctx['dosen'] && in_array($ctx['dosen']->id_dosen, [$row->p1_id, $row->p2_id], true)))
+                                                        <li>
+                                                            <form method="POST" action="{{ route('ta.semhas.final.approve', $row) }}" class="ta-ajax-form">
+                                                                @csrf
+                                                                <button type="submit" class="dropdown-item"><i class="ti ti-circle-check me-1 text-success"></i> ACC Akhir</button>
+                                                            </form>
+                                                        </li>
+                                                    @endif
+                                                    @if(auth()->user()->hasRole('Super Admin'))
+                                                        <li>
+                                                            <form method="POST" action="{{ route('ta.semhas.completion.issue', $row) }}" class="ta-ajax-form">
+                                                                @csrf
+                                                                <button type="submit" class="dropdown-item fw-semibold"><i class="ti ti-certificate me-1 text-dark"></i> Terbitkan Bukti Selesai</button>
+                                                            </form>
+                                                        </li>
+                                                        @if($row->bukti_selesai_terbit_at)
+                                                            <li><a class="dropdown-item" href="{{ route('ta.semhas.print', [$row, 'bukti-selesai']) }}" target="_blank"><i class="ti ti-printer me-1"></i> Cetak Bukti Selesai</a></li>
+                                                        @endif
+                                                        <li><hr class="dropdown-divider"></li>
+                                                        <li>
+                                                            <form method="POST" action="{{ route('ta.semhas.destroy', $row) }}" class="ta-ajax-form" data-confirm="Hapus ajuan Semhas {{ $row->mahasiswa?->nama_mahasiswa }}?">
+                                                                @csrf @method('DELETE')
+                                                                <button type="submit" class="dropdown-item text-danger"><i class="ti ti-trash me-1"></i> Hapus Ajuan</button>
+                                                            </form>
+                                                        </li>
+                                                    @endif
+                                                </ul>
                                             </div>
                                         </td>
                                     </tr>
-
-                                    {{-- Modal Semua Berkas Semhas --}}
-                                    <div class="modal fade" id="filesSemhasModal{{ $row->id }}" tabindex="-1">
-                                        <div class="modal-dialog modal-lg">
-                                            <div class="modal-content">
-                                                <div class="modal-header">
-                                                    <h6 class="modal-title fw-bold">Seluruh Berkas Semhas — {{ $row->mahasiswa?->nama_mahasiswa }}</h6>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                                </div>
-                                                <div class="modal-body">
-                                                    <table class="table table-sm align-middle mb-0">
-                                                        <thead><tr><th>Berkas</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
-                                                        <tbody>
-                                                            @foreach([
-                                                                'Kartu Konsultasi' => $row->kartu_konsultasi_path,
-                                                                'Transkrip Akademik' => $row->transkrip_path,
-                                                                'Draft Semhas' => $row->draft_semhas_path,
-                                                                'KRS' => $row->krs_path,
-                                                                'Bukti Pembayaran' => $row->bukti_pembayaran_path,
-                                                                'SS Status Capstone' => $row->ss_capstone_path,
-                                                                'SS Status Sempro' => $row->ss_sempro_path,
-                                                                'Pasca: Form Pendaftaran Semhas' => $row->form_pendaftaran_path,
-                                                                'Pasca: Berita Acara Semhas' => $row->berita_acara_path,
-                                                                'Pasca: Penilaian Semhas' => $row->penilaian_semhas_path,
-                                                                'Pasca: Saran & Rekomendasi' => $row->saran_rekomendasi_path,
-                                                                'Pasca: Daftar Hadir Semhas' => $row->daftar_hadir_path,
-                                                            ] as $docLabel => $docPath)
-                                                                <tr>
-                                                                    <td class="small fw-semibold">{{ $docLabel }}</td>
-                                                                    <td><span class="badge {{ $docPath ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ $docPath ? 'Sudah Diunggah' : 'Belum Ada' }}</span></td>
-                                                                    <td class="text-end">
-                                                                        @if($docPath)<a href="{{ route('ta.file', ['path' => $docPath]) }}" target="_blank" class="btn btn-sm btn-info text-white py-0 px-2">Buka File</a>@else-@endif
-                                                                    </td>
-                                                                </tr>
-                                                            @endforeach
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {{-- Modal Verifikasi & P1/P2 Editable --}}
-                                    <div class="modal fade" id="verifyModal{{ $row->id }}" tabindex="-1">
-                                        <div class="modal-dialog">
-                                            <form method="POST" action="{{ route('ta.semhas.verify', $row) }}" class="modal-content">
-                                                @csrf
-                                                <div class="modal-header"><h6 class="modal-title fw-bold">Verifikasi & Penetapan P1/P2 Semhas</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                                                <div class="modal-body row g-3">
-                                                    <div class="col-12">
-                                                        <label class="form-label small">Pembimbing 1 (Editable)</label>
-                                                        <select name="p1_id" class="form-select" required>
-                                                            @foreach($allLecturers as $d)
-                                                                <option value="{{ $d->id_dosen }}" @selected(($row->p1_id ?? $row->sempro?->p1_id) === $d->id_dosen)>{{ $d->nama_dosen }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-12">
-                                                        <label class="form-label small">Pembimbing 2 (Editable)</label>
-                                                        <select name="p2_id" class="form-select" required>
-                                                            @foreach($allLecturers as $d)
-                                                                <option value="{{ $d->id_dosen }}" @selected(($row->p2_id ?? $row->sempro?->p2_id) === $d->id_dosen)>{{ $d->nama_dosen }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-6 form-check ms-2">
-                                                        <input type="checkbox" class="form-check-input" name="verifikasi_koordinator" value="1" id="vk{{ $row->id }}" @checked($row->verifikasi_koordinator)>
-                                                        <label class="form-check-label small" for="vk{{ $row->id }}">Verifikasi Koordinator</label>
-                                                    </div>
-                                                    <div class="col-5 form-check">
-                                                        <input type="checkbox" class="form-check-input" name="verifikasi_kaprodi" value="1" id="vkap{{ $row->id }}" @checked($row->verifikasi_kaprodi)>
-                                                        <label class="form-check-label small" for="vkap{{ $row->id }}">Verifikasi Kaprodi</label>
-                                                    </div>
-                                                </div>
-                                                <div class="modal-footer"><button type="submit" class="btn btn-primary">Simpan Verifikasi</button></div>
-                                            </form>
-                                        </div>
-                                    </div>
-
-                                    {{-- Modal Jadwal Tersinkron Super Admin --}}
-                                    <div class="modal fade" id="scheduleSemhasModal{{ $row->id }}" tabindex="-1">
-                                        <div class="modal-dialog">
-                                            <form method="POST" action="{{ route('ta.semhas.schedule', $row) }}" class="modal-content">
-                                                @csrf
-                                                <div class="modal-header"><h6 class="modal-title fw-bold">Jadwal & Ruangan Semhas (Tersinkron Sempro)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                                                <div class="modal-body row g-3">
-                                                    <div class="col-12">
-                                                        <label class="form-label small">Tanggal Ujian</label>
-                                                        <input type="date" name="tanggal_ujian" class="form-control" value="{{ $row->tanggal_ujian?->format('Y-m-d') }}" required>
-                                                    </div>
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Sesi</label>
-                                                        <select name="sesi_ujian" class="form-select" required>
-                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::activeSessions() as $sKey => $sInfo)
-                                                                <option value="{{ $sKey }}" @selected($row->sesi_ujian === $sKey)>{{ $sInfo['label'] }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Ruangan</label>
-                                                        <select name="ruangan_ujian" class="form-select" required>
-                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::activeRooms() as $rm)
-                                                                <option value="{{ $rm }}" @selected($row->ruangan_ujian === $rm)>{{ $rm }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                                <div class="modal-footer"><button type="submit" class="btn btn-info text-white">Simpan Jadwal</button></div>
-                                            </form>
-                                        </div>
-                                    </div>
-
-                                    {{-- Modal Nilai & Pasca Ujian (Hanya P1 & P2) --}}
-                                    <div class="modal fade" id="postExamModal{{ $row->id }}" tabindex="-1">
-                                        <div class="modal-dialog">
-                                            <form method="POST" action="{{ route('ta.semhas.post-exam.store', $row) }}" enctype="multipart/form-data" class="modal-content">
-                                                @csrf
-                                                <div class="modal-header"><h6 class="modal-title fw-bold">Input Nilai Semhas (P1 & P2) — {{ $row->mahasiswa?->nama_mahasiswa }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                                                <div class="modal-body row g-3">
-                                                    @if(auth()->user()->hasRole('Super Admin'))
-                                                        <div class="col-6">
-                                                            <label class="form-label small">Nilai Pembimbing 1 (P1)</label>
-                                                            <input type="number" step="0.01" min="0" max="100" name="nilai_p1" class="form-control" value="{{ $row->penilaians->firstWhere('evaluator_role', 'P1')?->nilai }}">
-                                                        </div>
-                                                        <div class="col-6">
-                                                            <label class="form-label small">Nilai Pembimbing 2 (P2)</label>
-                                                            <input type="number" step="0.01" min="0" max="100" name="nilai_p2" class="form-control" value="{{ $row->penilaians->firstWhere('evaluator_role', 'P2')?->nilai }}">
-                                                        </div>
-                                                        <div class="col-12 form-check ms-2">
-                                                            <input type="checkbox" class="form-check-input" name="set_selesai" value="1" id="semhasDone{{ $row->id }}" @checked($row->status === 'selesai')>
-                                                            <label class="form-check-label small fw-semibold" for="semhasDone{{ $row->id }}">Ubah status menjadi Selesai</label>
-                                                        </div>
-                                                    @else
-                                                        <div class="col-12">
-                                                            <label class="form-label small">Nilai Semhas</label>
-                                                            <input type="number" step="0.01" min="0" max="100" name="nilai" class="form-control">
-                                                        </div>
-                                                    @endif
-                                                    <div class="col-12">
-                                                        <label class="form-label small">Saran & Rekomendasi</label>
-                                                        <textarea name="saran_rekomendasi" class="form-control" rows="2">{{ $row->saran_rekomendasi }}</textarea>
-                                                    </div>
-                                                </div>
-                                                <div class="modal-footer"><button type="submit" class="btn btn-warning">Simpan Nilai & Status</button></div>
-                                            </form>
-                                        </div>
-                                    </div>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
+
+                    {{-- MODALS RENDERED OUTSIDE TABLE --}}
+                    @foreach($applications as $row)
+                        {{-- Modal Semua Berkas Semhas --}}
+                        <div class="modal fade" id="filesSemhasModal{{ $row->id }}" tabindex="-1">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h6 class="modal-title fw-bold">Seluruh Berkas Semhas — {{ $row->mahasiswa?->nama_mahasiswa }}</h6>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <table class="table table-sm align-middle mb-0">
+                                            <thead><tr><th>Berkas</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+                                            <tbody>
+                                                @foreach([
+                                                    'Kartu Konsultasi' => $row->kartu_konsultasi_path,
+                                                    'Transkrip Akademik' => $row->transkrip_path,
+                                                    'Draft Semhas' => $row->draft_semhas_path,
+                                                    'KRS' => $row->krs_path,
+                                                    'Bukti Pembayaran' => $row->bukti_pembayaran_path,
+                                                    'SS Status Capstone' => $row->ss_capstone_path,
+                                                    'SS Status Sempro' => $row->ss_sempro_path,
+                                                    'Pasca: Form Pendaftaran Semhas' => $row->form_pendaftaran_path,
+                                                    'Pasca: Berita Acara Semhas' => $row->berita_acara_path,
+                                                    'Pasca: Penilaian Semhas' => $row->penilaian_semhas_path,
+                                                    'Pasca: Saran & Rekomendasi' => $row->saran_rekomendasi_path,
+                                                    'Pasca: Daftar Hadir Semhas' => $row->daftar_hadir_path,
+                                                ] as $docLabel => $docPath)
+                                                    <tr>
+                                                        <td class="small fw-semibold">{{ $docLabel }}</td>
+                                                        <td><span class="badge {{ $docPath ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ $docPath ? 'Sudah Diunggah' : 'Belum Ada' }}</span></td>
+                                                        <td class="text-end">
+                                                            @if($docPath)<a href="{{ route('ta.file', ['path' => $docPath]) }}" target="_blank" class="btn btn-sm btn-info text-white py-0 px-2">Buka File</a>@else-@endif
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Modal Verifikasi & P1/P2 Editable --}}
+                        <div class="modal fade" id="verifyModal{{ $row->id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <form method="POST" action="{{ route('ta.semhas.verify', $row) }}" class="modal-content ta-ajax-form">
+                                    @csrf
+                                    <div class="modal-header"><h6 class="modal-title fw-bold">Verifikasi & Penetapan P1/P2 Semhas</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                    <div class="modal-body row g-3">
+                                        <div class="col-12">
+                                            <label class="form-label small">Pembimbing 1 (Editable)</label>
+                                            <select name="p1_id" class="form-select" required>
+                                                @foreach($allLecturers as $d)
+                                                    <option value="{{ $d->id_dosen }}" @selected(($row->p1_id ?? $row->sempro?->p1_id) === $d->id_dosen)>{{ $d->nama_dosen }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label small">Pembimbing 2 (Editable)</label>
+                                            <select name="p2_id" class="form-select" required>
+                                                @foreach($allLecturers as $d)
+                                                    <option value="{{ $d->id_dosen }}" @selected(($row->p2_id ?? $row->sempro?->p2_id) === $d->id_dosen)>{{ $d->nama_dosen }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-6 form-check ms-2">
+                                            <input type="checkbox" class="form-check-input" name="verifikasi_koordinator" value="1" id="vk{{ $row->id }}" @checked($row->verifikasi_koordinator)>
+                                            <label class="form-check-label small" for="vk{{ $row->id }}">Verifikasi Koordinator</label>
+                                        </div>
+                                        <div class="col-5 form-check">
+                                            <input type="checkbox" class="form-check-input" name="verifikasi_kaprodi" value="1" id="vkap{{ $row->id }}" @checked($row->verifikasi_kaprodi)>
+                                            <label class="form-check-label small" for="vkap{{ $row->id }}">Verifikasi Kaprodi</label>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer"><button type="submit" class="btn btn-primary">Simpan Verifikasi</button></div>
+                                </form>
+                            </div>
+                        </div>
+
+                        {{-- Modal Jadwal Tersinkron Super Admin --}}
+                        <div class="modal fade" id="scheduleSemhasModal{{ $row->id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <form method="POST" action="{{ route('ta.semhas.schedule', $row) }}" class="modal-content ta-ajax-form">
+                                    @csrf
+                                    <div class="modal-header"><h6 class="modal-title fw-bold">Jadwal & Ruangan Semhas (Tersinkron Sempro)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                    <div class="modal-body row g-3">
+                                        <div class="col-12">
+                                            <label class="form-label small">Tanggal Ujian</label>
+                                            <input type="date" name="tanggal_ujian" class="form-control" value="{{ $row->tanggal_ujian?->format('Y-m-d') }}" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small">Sesi</label>
+                                            <select name="sesi_ujian" class="form-select" required>
+                                                @foreach(\App\Services\TugasAkhir\TaScheduleService::activeSessions() as $sKey => $sInfo)
+                                                    <option value="{{ $sKey }}" @selected($row->sesi_ujian === $sKey)>{{ $sInfo['label'] }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small">Ruangan</label>
+                                            <select name="ruangan_ujian" class="form-select" required>
+                                                @foreach(\App\Services\TugasAkhir\TaScheduleService::activeRooms() as $rm)
+                                                    <option value="{{ $rm }}" @selected($row->ruangan_ujian === $rm)>{{ $rm }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer"><button type="submit" class="btn btn-info text-white">Simpan Jadwal</button></div>
+                                </form>
+                            </div>
+                        </div>
+
+                        {{-- Modal Nilai & Pasca Ujian (Hanya P1 & P2) --}}
+                        <div class="modal fade" id="postExamModal{{ $row->id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <form method="POST" action="{{ route('ta.semhas.post-exam.store', $row) }}" enctype="multipart/form-data" class="modal-content ta-ajax-form">
+                                    @csrf
+                                    <div class="modal-header"><h6 class="modal-title fw-bold">Input Nilai Semhas (P1 & P2) — {{ $row->mahasiswa?->nama_mahasiswa }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                    <div class="modal-body row g-3">
+                                        @if(auth()->user()->hasRole('Super Admin'))
+                                            <div class="col-6">
+                                                <label class="form-label small">Nilai Pembimbing 1 (P1)</label>
+                                                <input type="number" step="0.01" min="0" max="100" name="nilai_p1" class="form-control" value="{{ $row->penilaians->firstWhere('evaluator_role', 'P1')?->nilai }}">
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label small">Nilai Pembimbing 2 (P2)</label>
+                                                <input type="number" step="0.01" min="0" max="100" name="nilai_p2" class="form-control" value="{{ $row->penilaians->firstWhere('evaluator_role', 'P2')?->nilai }}">
+                                            </div>
+                                            <div class="col-12 form-check ms-2">
+                                                <input type="checkbox" class="form-check-input" name="set_selesai" value="1" id="semhasDone{{ $row->id }}" @checked($row->status === 'selesai')>
+                                                <label class="form-check-label small fw-semibold" for="semhasDone{{ $row->id }}">Ubah status menjadi Selesai</label>
+                                            </div>
+                                        @else
+                                            <div class="col-12">
+                                                <label class="form-label small">Nilai Semhas</label>
+                                                <input type="number" step="0.01" min="0" max="100" name="nilai" class="form-control">
+                                            </div>
+                                        @endif
+                                        <div class="col-12">
+                                            <label class="form-label small">Saran & Rekomendasi</label>
+                                            <textarea name="saran_rekomendasi" class="form-control" rows="2">{{ $row->saran_rekomendasi }}</textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer"><button type="submit" class="btn btn-warning">Simpan Nilai & Status</button></div>
+                                </form>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
             </div>
         @endif

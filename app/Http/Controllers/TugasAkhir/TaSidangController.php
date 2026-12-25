@@ -4,6 +4,7 @@ namespace App\Http\Controllers\TugasAkhir;
 
 use App\Exports\TugasAkhir\TaSidangExport;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\TugasAkhir\Concerns\HasTaResponse;
 use App\Models\Dosen\Dosen;
 use App\Models\TugasAkhir\TaPenilaian;
 use App\Models\TugasAkhir\TaSemhas;
@@ -20,6 +21,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class TaSidangController extends Controller
 {
+    use HasTaResponse;
     public function __construct(
         private readonly TaContextService $context,
         private readonly TaScheduleService $schedule
@@ -203,7 +205,7 @@ class TaSidangController extends Controller
         return back()->with('success', 'Berkas pendaftaran Sidang Akhir berhasil disimpan.');
     }
 
-    public function approveInitial(Request $request, TaSidang $sidang): RedirectResponse
+    public function approveInitial(Request $request, TaSidang $sidang)
     {
         $role = $this->resolvePanelRole($request, $sidang, ['P1', 'P2']);
 
@@ -226,10 +228,10 @@ class TaSidangController extends Controller
             $sidang->update(['status' => 'menunggu_verifikasi_admin']);
         }
 
-        return back()->with('success', 'ACC Awal Sidang TA berhasil dicatat.');
+        return $this->taSuccess($request, 'ACC Awal Sidang TA berhasil dicatat.');
     }
 
-    public function adminVerifyAndSchedule(Request $request, TaSidang $sidang): RedirectResponse
+    public function adminVerifyAndSchedule(Request $request, TaSidang $sidang)
     {
         abort_unless($this->context->isAdmin($request->user()) || $this->context->isSuperAdmin($request->user()), 403);
 
@@ -245,13 +247,13 @@ class TaSidangController extends Controller
         ]);
 
         if ($validated['p1_id'] === $validated['p2_id'] || in_array($validated['penguji_id'], [$validated['p1_id'], $validated['p2_id']], true)) {
-            return back()->with('error', 'P1, P2, dan Penguji harus merupakan dosen yang berbeda.');
+            return $this->taError($request, 'P1, P2, dan Penguji harus merupakan dosen yang berbeda.');
         }
 
         $sesi = (int) $validated['sesi_ujian'];
         $conflict = $this->schedule->checkConflict($validated['tanggal_ujian'], $sesi, $validated['ruangan_ujian'], 'sidang', $sidang->id);
         if ($conflict['conflict']) {
-            return back()->with('error', "Jadwal bentrok! {$validated['ruangan_ujian']} pada tanggal {$validated['tanggal_ujian']} ({$this->schedule->sessionLabel($sesi)}) sudah terisi oleh {$conflict['stage']} — {$conflict['student']}.");
+            return $this->taError($request, "Jadwal bentrok! {$validated['ruangan_ujian']} pada tanggal {$validated['tanggal_ujian']} ({$this->schedule->sessionLabel($sesi)}) sudah terisi oleh {$conflict['stage']} — {$conflict['student']}.");
         }
 
         $sidang->update([
@@ -271,10 +273,10 @@ class TaSidangController extends Controller
             'updated_by' => $request->user()->id,
         ]);
 
-        return back()->with('success', 'Data SK diperbarui, jadwal & ruangan ditetapkan (tersinkron dengan Sempro & Semhas). Status: Siap Ujian.');
+        return $this->taSuccess($request, 'Data SK diperbarui, jadwal & ruangan ditetapkan (tersinkron dengan Sempro & Semhas). Status: Siap Ujian.');
     }
 
-    public function storeScore(Request $request, TaSidang $sidang): RedirectResponse
+    public function storeScore(Request $request, TaSidang $sidang)
     {
         $user = $request->user();
         $isSuperAdmin = $this->context->isSuperAdmin($user);
@@ -311,17 +313,17 @@ class TaSidangController extends Controller
 
             if ($request->boolean('set_lulus')) {
                 if ($sidang->penilaiansUjian()->count() < 3 || $sidang->penilaiansLuaran()->count() < 3) {
-                    return back()->with('error', 'Status LULUS memerlukan Nilai Ujian dan Nilai Luaran lengkap dari P1, P2, dan Penguji.');
+                    return $this->taError($request, 'Status LULUS memerlukan Nilai Ujian dan Nilai Luaran lengkap dari P1, P2, dan Penguji.');
                 }
                 $sidang->update(['status' => 'lulus', 'updated_by' => $user->id]);
-                return back()->with('success', 'Nilai Ujian & Luaran tersimpan. Status mahasiswa ditetapkan: LULUS.');
+                return $this->taSuccess($request, 'Nilai Ujian & Luaran tersimpan. Status mahasiswa ditetapkan: LULUS.');
             }
 
             if ($sidang->status === 'siap_ujian') {
                 $sidang->update(['status' => 'pasca_ujian', 'updated_by' => $user->id]);
             }
 
-            return back()->with('success', 'Nilai Ujian & Luaran Sidang TA berhasil disimpan.');
+            return $this->taSuccess($request, 'Nilai Ujian & Luaran Sidang TA berhasil disimpan.');
         }
 
         $validated = $request->validate([
@@ -353,7 +355,7 @@ class TaSidangController extends Controller
             $sidang->update(['status' => 'pasca_ujian', 'updated_by' => $user->id]);
         }
 
-        return back()->with('success', "Nilai Sidang TA ({$role}) berhasil disimpan.");
+        return $this->taSuccess($request, "Nilai Sidang TA ({$role}) berhasil disimpan.");
     }
 
     public function uploadFinalDocs(Request $request, TaSidang $sidang): RedirectResponse
@@ -400,7 +402,7 @@ class TaSidangController extends Controller
         return back()->with('success', 'Berkas pasca-sidang Tugas Akhir berhasil diunggah.');
     }
 
-    public function approveFinal(Request $request, TaSidang $sidang): RedirectResponse
+    public function approveFinal(Request $request, TaSidang $sidang)
     {
         $role = $this->resolvePanelRole($request, $sidang, ['P1', 'P2', 'PU']);
 
@@ -428,10 +430,10 @@ class TaSidangController extends Controller
             $sidang->update(['status' => 'selesai']);
         }
 
-        return back()->with('success', 'ACC Akhir Sidang TA berhasil disimpan.');
+        return $this->taSuccess($request, 'ACC Akhir Sidang TA berhasil disimpan.');
     }
 
-    public function destroy(Request $request, TaSidang $sidang): RedirectResponse
+    public function destroy(Request $request, TaSidang $sidang)
     {
         $isSuperAdmin = $this->context->isSuperAdmin($request->user());
         if (! $isSuperAdmin) {
@@ -459,7 +461,7 @@ class TaSidangController extends Controller
 
         $sidang->delete();
 
-        return back()->with('success', 'Ajuan Sidang Tugas Akhir berhasil dihapus.');
+        return $this->taSuccess($request, 'Ajuan Sidang Tugas Akhir berhasil dihapus.');
     }
 
     public function downloadTemplate(Request $request, TaSidang $sidang, string $type)

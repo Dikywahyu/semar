@@ -6,6 +6,7 @@ use App\Exports\TugasAkhir\TaDosenQuotaExport;
 use App\Exports\TugasAkhir\TaSemproExport;
 use App\Exports\TugasAkhir\TaSemproPlottingTemplateExport;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\TugasAkhir\Concerns\HasTaResponse;
 use App\Imports\TugasAkhir\TaSemproPlottingImport;
 use App\Models\Dosen\Dosen;
 use App\Models\Mahasiswa\MahasiswaRegistrasi;
@@ -23,6 +24,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class TaSemproController extends Controller
 {
+    use HasTaResponse;
     public function __construct(
         private readonly TaContextService $context,
         private readonly TaQuotaService $quota,
@@ -185,9 +187,9 @@ class TaSemproController extends Controller
         return back()->with('success', 'Pengajuan Sempro berhasil disimpan.');
     }
 
-    public function plotPanel(Request $request, TaSempro $sempro): RedirectResponse
+    public function plotPanel(Request $request, TaSempro $sempro)
     {
-        abort_unless($this->context->isKaprodi($request->user()) || $this->context->isSuperAdmin($request->user()), 403);
+        abort_unless($this->context->isAdmin($request->user()) || $this->context->isKaprodi($request->user()), 403);
 
         $validated = $request->validate([
             'p1_id' => ['nullable', 'string', Rule::exists('dosens', 'id_dosen')->where('aktif', true)],
@@ -196,9 +198,9 @@ class TaSemproController extends Controller
             'nomor_sk' => ['nullable', 'string', 'max:120'],
         ]);
 
-        $p1Id = $validated['p1_id'] ?? $sempro->p1_id;
+        $p1Id = $validated['p1_id'] ?: $sempro->p1_id;
         if ($validated['p2_id'] === $p1Id || in_array($validated['penguji_id'], [$p1Id, $validated['p2_id']], true)) {
-            return back()->with('error', 'P1, P2, dan Penguji harus merupakan dosen yang berbeda.');
+            return $this->taError($request, 'P1, P2, dan Penguji harus merupakan dosen yang berbeda.');
         }
 
         $sempro->update([
@@ -211,7 +213,7 @@ class TaSemproController extends Controller
             'updated_by' => $request->user()->id,
         ]);
 
-        return back()->with('success', 'Plotting P2, Penguji, dan SK Sempro berhasil disimpan.');
+        return $this->taSuccess($request, 'Plotting P1, P2, Penguji, dan SK Sempro berhasil disimpan.');
     }
 
     public function overrideQuota(Request $request): RedirectResponse
@@ -311,7 +313,7 @@ class TaSemproController extends Controller
         return back()->with('success', 'Berkas pendaftaran Sempro berhasil disimpan.');
     }
 
-    public function approveConsultation(Request $request, TaSempro $sempro): RedirectResponse
+    public function approveConsultation(Request $request, TaSempro $sempro)
     {
         $role = $this->resolvePanelRole($request, $sempro, ['P1', 'P2']);
 
@@ -334,7 +336,7 @@ class TaSemproController extends Controller
             $sempro->update(['status' => 'siap_jadwal']);
         }
 
-        return back()->with('success', 'ACC Pembimbing Sempro berhasil dicatat.');
+        return $this->taSuccess($request, 'ACC Pembimbing Sempro berhasil dicatat.');
     }
 
     public function proposeSchedule(Request $request, TaSempro $sempro): RedirectResponse
@@ -373,7 +375,7 @@ class TaSemproController extends Controller
         return back()->with('success', 'Jadwal & ruangan ujian Sempro berhasil dipilih dan dikunci.');
     }
 
-    public function setScheduleRoom(Request $request, TaSempro $sempro): RedirectResponse
+    public function setScheduleRoom(Request $request, TaSempro $sempro)
     {
         abort_unless($this->context->isAdmin($request->user()), 403);
 
@@ -386,7 +388,7 @@ class TaSemproController extends Controller
         $sesi = (int) $validated['sesi_ujian'];
         $conflict = $this->schedule->checkConflict($validated['tanggal_ujian'], $sesi, $validated['ruangan_ujian'], 'sempro', $sempro->id);
         if ($conflict['conflict']) {
-            return back()->with('error', "Jadwal sudah terisi! {$validated['ruangan_ujian']} pada tanggal {$validated['tanggal_ujian']} ({$this->schedule->sessionLabel($sesi)}) sudah digunakan oleh {$conflict['stage']} — {$conflict['student']}.");
+            return $this->taError($request, "Jadwal sudah terisi! {$validated['ruangan_ujian']} pada tanggal {$validated['tanggal_ujian']} ({$this->schedule->sessionLabel($sesi)}) sudah digunakan oleh {$conflict['stage']} — {$conflict['student']}.");
         }
 
         $sempro->update([
@@ -399,10 +401,10 @@ class TaSemproController extends Controller
             'updated_by' => $request->user()->id,
         ]);
 
-        return back()->with('success', 'Ruangan & jadwal ujian Sempro berhasil diperbarui oleh Admin.');
+        return $this->taSuccess($request, 'Ruangan & jadwal ujian Sempro berhasil diperbarui oleh Admin.');
     }
 
-    public function storeScore(Request $request, TaSempro $sempro): RedirectResponse
+    public function storeScore(Request $request, TaSempro $sempro)
     {
         $role = $this->resolvePanelRole($request, $sempro, ['P1', 'P2', 'PU']);
 
@@ -443,7 +445,7 @@ class TaSemproController extends Controller
             $sempro->update(['status' => 'pasca_ujian', 'updated_by' => $request->user()->id]);
         }
 
-        return back()->with('success', "Nilai Pelaksanaan Sempro & Komprehensif ({$role}) berhasil disimpan.");
+        return $this->taSuccess($request, "Nilai Pelaksanaan Sempro & Komprehensif ({$role}) berhasil disimpan.");
     }
 
     public function uploadFinalDocs(Request $request, TaSempro $sempro): RedirectResponse
@@ -488,7 +490,7 @@ class TaSemproController extends Controller
         return back()->with('success', 'Berkas pasca-Sempro berhasil diunggah.');
     }
 
-    public function approveFinal(Request $request, TaSempro $sempro): RedirectResponse
+    public function approveFinal(Request $request, TaSempro $sempro)
     {
         $role = $this->resolvePanelRole($request, $sempro, ['P1', 'P2', 'PU']);
 
@@ -511,16 +513,16 @@ class TaSemproController extends Controller
 
         $sempro->update($updates);
 
-        return back()->with('success', 'ACC Akhir Sempro berhasil disimpan.');
+        return $this->taSuccess($request, 'ACC Akhir Sempro berhasil disimpan.');
     }
 
-    public function adminFinish(Request $request, TaSempro $sempro): RedirectResponse
+    public function adminFinish(Request $request, TaSempro $sempro)
     {
         abort_unless($this->context->isAdmin($request->user()), 403);
 
         $missing = $sempro->missingScoreEvaluators();
         if (! empty($missing)) {
-            return back()->with('error', 'Status tidak dapat diubah menjadi Selesai! Nilai Sempro/Komprehensif belum diinput oleh: ' . implode(', ', $missing) . '.');
+            return $this->taError($request, 'Status tidak dapat diubah menjadi Selesai! Nilai Sempro/Komprehensif belum diinput oleh: ' . implode(', ', $missing) . '.');
         }
 
         $sempro->update([
@@ -531,10 +533,10 @@ class TaSemproController extends Controller
             'updated_by' => $request->user()->id,
         ]);
 
-        return back()->with('success', 'Berkas Sempro divalidasi dan status diubah menjadi Selesai. Nilai kini tampil di halaman mahasiswa.');
+        return $this->taSuccess($request, 'Berkas Sempro divalidasi dan status diubah menjadi Selesai. Nilai kini tampil di halaman mahasiswa.');
     }
 
-    public function destroy(Request $request, TaSempro $sempro): RedirectResponse
+    public function destroy(Request $request, TaSempro $sempro)
     {
         $isSuperAdmin = $this->context->isSuperAdmin($request->user());
         if (! $isSuperAdmin) {
@@ -560,7 +562,7 @@ class TaSemproController extends Controller
 
         $sempro->delete();
 
-        return back()->with('success', 'Ajuan Sempro berhasil dihapus.');
+        return $this->taSuccess($request, 'Ajuan Sempro berhasil dihapus.');
     }
 
     public function printDocument(Request $request, TaSempro $sempro, string $type)

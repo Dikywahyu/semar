@@ -1,24 +1,29 @@
 @if(session('success'))
-    <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
-        <i class="ti ti-circle-check me-1"></i> {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.Swal) {
+                Swal.fire({ icon: 'success', title: 'Berhasil!', text: @json(session('success')), timer: 2200, showConfirmButton: false });
+            }
+        });
+    </script>
 @endif
 
 @if(session('error'))
-    <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
-        <i class="ti ti-alert-circle me-1"></i> {{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.Swal) {
+                Swal.fire({ icon: 'error', title: 'Gagal', text: @json(session('error')) });
+            }
+        });
+    </script>
 @endif
 
 @if($errors->any())
-    <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
-        <ul class="mb-0 ps-3">
-            @foreach($errors->all() as $err)
-                <li>{{ $err }}</li>
-            @endforeach
-        </ul>
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.Swal) {
+                Swal.fire({ icon: 'error', title: 'Validasi Gagal', text: @json(implode("\n", $errors->all())) });
+            }
+        });
+    </script>
 @endif

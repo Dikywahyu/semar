@@ -4,6 +4,7 @@ namespace App\Http\Controllers\TugasAkhir;
 
 use App\Exports\TugasAkhir\TaSemhasExport;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\TugasAkhir\Concerns\HasTaResponse;
 use App\Models\Dosen\Dosen;
 use App\Models\TugasAkhir\TaPenilaian;
 use App\Models\TugasAkhir\TaSemhas;
@@ -19,6 +20,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class TaSemhasController extends Controller
 {
+    use HasTaResponse;
     public function __construct(
         private readonly TaContextService $context,
         private readonly TaScheduleService $schedule
@@ -197,7 +199,7 @@ class TaSemhasController extends Controller
         return back()->with('success', 'Berkas pendaftaran Semhas berhasil disimpan.');
     }
 
-    public function verifyAndAssignAdvisors(Request $request, TaSemhas $semhas): RedirectResponse
+    public function verifyAndAssignAdvisors(Request $request, TaSemhas $semhas)
     {
         abort_unless($this->context->isKoordinator($request->user()) || $this->context->isKaprodi($request->user()), 403);
 
@@ -210,7 +212,7 @@ class TaSemhasController extends Controller
         ]);
 
         if ($validated['p1_id'] === $validated['p2_id']) {
-            return back()->with('error', 'P1 dan P2 harus merupakan dosen yang berbeda.');
+            return $this->taError($request, 'P1 dan P2 harus merupakan dosen yang berbeda.');
         }
 
         $updates = [
@@ -239,7 +241,7 @@ class TaSemhasController extends Controller
             $semhas->update(['status' => 'terverifikasi']);
         }
 
-        return back()->with('success', 'Verifikasi Semhas & penetapan P1/P2 berhasil disimpan.');
+        return $this->taSuccess($request, 'Verifikasi Semhas & penetapan P1/P2 berhasil disimpan.');
     }
 
     public function uploadDraft(Request $request, TaSemhas $semhas): RedirectResponse
@@ -286,7 +288,7 @@ class TaSemhasController extends Controller
         return back()->with('success', 'ACC Draft Semhas berhasil dicatat.');
     }
 
-    public function setSchedule(Request $request, TaSemhas $semhas): RedirectResponse
+    public function setSchedule(Request $request, TaSemhas $semhas)
     {
         abort_unless($this->context->isSuperAdmin($request->user()) || $this->context->isAdmin($request->user()), 403);
 
@@ -299,7 +301,7 @@ class TaSemhasController extends Controller
         $sesi = (int) $validated['sesi_ujian'];
         $conflict = $this->schedule->checkConflict($validated['tanggal_ujian'], $sesi, $validated['ruangan_ujian'], 'semhas', $semhas->id);
         if ($conflict['conflict']) {
-            return back()->with('error', "Jadwal bentrok! {$validated['ruangan_ujian']} pada tanggal {$validated['tanggal_ujian']} ({$this->schedule->sessionLabel($sesi)}) sudah terisi oleh {$conflict['stage']} — {$conflict['student']}.");
+            return $this->taError($request, "Jadwal bentrok! {$validated['ruangan_ujian']} pada tanggal {$validated['tanggal_ujian']} ({$this->schedule->sessionLabel($sesi)}) sudah terisi oleh {$conflict['stage']} — {$conflict['student']}.");
         }
 
         $semhas->update([
@@ -315,7 +317,7 @@ class TaSemhasController extends Controller
             'updated_by' => $request->user()->id,
         ]);
 
-        return back()->with('success', 'Jadwal ujian Semhas ditetapkan dan tersinkronisasi.');
+        return $this->taSuccess($request, 'Jadwal ujian Semhas ditetapkan dan tersinkronisasi.');
     }
 
     public function uploadPostExamDocs(Request $request, TaSemhas $semhas): RedirectResponse
@@ -356,7 +358,7 @@ class TaSemhasController extends Controller
         return back()->with('success', 'Berkas pasca-Semhas berhasil diunggah.');
     }
 
-    public function storePostExam(Request $request, TaSemhas $semhas): RedirectResponse
+    public function storePostExam(Request $request, TaSemhas $semhas)
     {
         $user = $request->user();
         $isSuperAdmin = $this->context->isSuperAdmin($user);
@@ -417,7 +419,7 @@ class TaSemhasController extends Controller
         if ($isSuperAdmin && $request->boolean('set_selesai')) {
             $scoreCount = $semhas->penilaians()->whereIn('evaluator_role', ['P1', 'P2'])->count();
             if ($scoreCount < 2) {
-                return back()->with('error', 'Nilai P1 dan P2 wajib diisi sebelum status Semhas diubah menjadi Selesai.');
+                return $this->taError($request, 'Nilai P1 dan P2 wajib diisi sebelum status Semhas diubah menjadi Selesai.');
             }
             $updates['status'] = 'selesai';
             $updates['bukti_selesai_terbit_at'] = $semhas->bukti_selesai_terbit_at ?? now();
@@ -426,10 +428,10 @@ class TaSemhasController extends Controller
 
         $semhas->update($updates);
 
-        return back()->with('success', 'Data pasca-ujian Semhas (Nilai P1/P2 / Berkas / Status) berhasil disimpan.');
+        return $this->taSuccess($request, 'Data pasca-ujian Semhas (Nilai P1/P2 / Berkas / Status) berhasil disimpan.');
     }
 
-    public function approveFinal(Request $request, TaSemhas $semhas): RedirectResponse
+    public function approveFinal(Request $request, TaSemhas $semhas)
     {
         $user = $request->user();
         $dosen = $this->context->dosenForUser($user);
@@ -479,16 +481,16 @@ class TaSemhasController extends Controller
         abort_unless($authorized, 403);
         $semhas->update($updates);
 
-        return back()->with('success', 'ACC Akhir Semhas berhasil disimpan.');
+        return $this->taSuccess($request, 'ACC Akhir Semhas berhasil disimpan.');
     }
 
-    public function issueCompletion(Request $request, TaSemhas $semhas): RedirectResponse
+    public function issueCompletion(Request $request, TaSemhas $semhas)
     {
         // Hanya dapat diakses/diterbitkan oleh Super Admin
         abort_unless($this->context->isSuperAdmin($request->user()), 403, 'Hanya Super Admin yang berwenang menerbitkan Bukti Penyelesaian Semhas.');
 
         if (! $semhas->isFinalApproved()) {
-            return back()->with('error', 'Bukti Penyelesaian Semhas hanya dapat diterbitkan setelah ACC P1, P2, dan Kaprodi.');
+            return $this->taError($request, 'Bukti Penyelesaian Semhas hanya dapat diterbitkan setelah ACC P1, P2, dan Kaprodi.');
         }
 
         $semhas->update([
@@ -498,10 +500,10 @@ class TaSemhasController extends Controller
             'updated_by' => $request->user()->id,
         ]);
 
-        return back()->with('success', 'Bukti Penyelesaian Semhas berhasil diterbitkan.');
+        return $this->taSuccess($request, 'Bukti Penyelesaian Semhas berhasil diterbitkan.');
     }
 
-    public function destroy(Request $request, TaSemhas $semhas): RedirectResponse
+    public function destroy(Request $request, TaSemhas $semhas)
     {
         $isSuperAdmin = $this->context->isSuperAdmin($request->user());
         if (! $isSuperAdmin) {
@@ -526,7 +528,7 @@ class TaSemhasController extends Controller
 
         $semhas->delete();
 
-        return back()->with('success', 'Ajuan Semhas berhasil dihapus.');
+        return $this->taSuccess($request, 'Ajuan Semhas berhasil dihapus.');
     }
 
     public function printDocument(Request $request, TaSemhas $semhas, string $type)
