@@ -71,10 +71,14 @@ class TaSidangController extends Controller
                 ->first();
         }
 
-        $isManager = $this->context->isAdmin($user)
+        $isStaffAdmin = $this->context->isAdmin($user)
             || $this->context->isKaprodi($user)
-            || $this->context->isKoordinator($user)
-            || $this->context->isDosen($user);
+            || $this->context->isKoordinator($user);
+        $isManager = $isStaffAdmin || $this->context->isDosen($user);
+        $isDosenView = $viewMode === 'admin' && (
+            (! $isStaffAdmin && $this->context->isDosen($user))
+            || ($isStaffAdmin && $ctx['dosen'] && $request->query('panel') === 'dosen')
+        );
 
         $statusFilter = $request->query('status');
         $searchFilter = $request->query('search');
@@ -85,23 +89,81 @@ class TaSidangController extends Controller
             'siap_ujian' => 0,
             'selesai' => 0,
         ];
+        $dosenWidgets = [];
+        $dosenReminders = collect();
         $allLecturers = Dosen::query()->where('aktif', true)->orderBy('nama_dosen')->get();
 
         if ($viewMode === 'admin' && $isManager && $semester) {
             $baseQuery = TaSidang::query()->where('semester_id', $semester->id);
 
-            if (! $this->context->isAdmin($user) && ! $this->context->isKaprodi($user) && $ctx['dosen']) {
+            if ($isDosenView && $ctx['dosen']) {
+                $dosenId = $ctx['dosen']->id_dosen;
+                $baseQuery->where(fn ($q) => $q->where('p1_id', $dosenId)->orWhere('p2_id', $dosenId)->orWhere('penguji_id', $dosenId));
+            } elseif (! $isStaffAdmin && $ctx['dosen']) {
                 $dosenId = $ctx['dosen']->id_dosen;
                 $baseQuery->where(fn ($q) => $q->where('p1_id', $dosenId)->orWhere('p2_id', $dosenId)->orWhere('penguji_id', $dosenId));
             }
 
-            $allForStats = (clone $baseQuery)->get();
+            $allForStats = (clone $baseQuery)->with(['mahasiswa', 'penilaians'])->get();
             $stats = [
                 'total' => $allForStats->count(),
                 'menunggu_acc' => $allForStats->whereIn('status', ['pengajuan_awal', 'menunggu_acc_pembimbing', 'menunggu_verifikasi_admin'])->count(),
                 'siap_ujian' => $allForStats->whereIn('status', ['siap_ujian', 'pasca_ujian'])->count(),
                 'selesai' => $allForStats->where('status', 'selesai')->count(),
             ];
+
+            if ($isDosenView && $ctx['dosen']) {
+                $dosenId = $ctx['dosen']->id_dosen;
+                $needAcc = $allForStats->filter(function (TaSidang $item) use ($dosenId) {
+                    $needInitial = ($item->p1_id === $dosenId && ! $item->acc_awal_p1)
+                        || ($item->p2_id === $dosenId && ! $item->acc_awal_p2);
+                    $needFinal = in_array($item->status, ['siap_ujian', 'pasca_ujian'], true) && (
+                        ($item->p1_id === $dosenId && ! $item->acc_akhir_p1)
+                        || ($item->p2_id === $dosenId && ! $item->acc_akhir_p2)
+                        || ($item->penguji_id === $dosenId && ! $item->acc_akhir_penguji)
+                    );
+                    return $needInitial || $needFinal;
+                })->count();
+
+                $needScore = $allForStats->filter(function (TaSidang $item) use ($dosenId) {
+                    $role = $item->p1_id === $dosenId ? 'P1' : ($item->p2_id === $dosenId ? 'P2' : ($item->penguji_id === $dosenId ? 'PU' : null));
+                    return $role && $item->tanggal_ujian && ! $item->penilaians->contains('evaluator_role', $role);
+                })->count();
+
+                $upcoming = $allForStats->filter(fn (TaSidang $i) => $i->tanggal_ujian && ($i->tanggal_ujian->isToday() || $i->tanggal_ujian->isFuture()))->count();
+
+                $dosenWidgets = [
+                    ['label' => 'Mahasiswa Anda', 'value' => $allForStats->count(), 'sublabel' => 'Sebagai Pembimbing / Penguji', 'icon' => 'ti ti-school', 'gradient' => 'linear-gradient(135deg, #3730a3 0%, #4f46e5 100%)'],
+                    ['label' => 'Perlu ACC Anda', 'value' => $needAcc, 'sublabel' => 'Draft / Pasca-Sidang', 'icon' => 'ti ti-check', 'gradient' => 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)'],
+                    ['label' => 'Belum Dinilai', 'value' => $needScore, 'sublabel' => 'Nilai Sidang / Luaran', 'icon' => 'ti ti-clipboard-text', 'gradient' => 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)'],
+                    ['label' => 'Jadwal Sidang', 'value' => $upcoming, 'sublabel' => 'Hari Ini & Mendatang', 'icon' => 'ti ti-calendar-time', 'gradient' => 'linear-gradient(135deg, #047857 0%, #10b981 100%)'],
+                ];
+
+                $activeSessions = TaScheduleService::activeSessions();
+                $dosenReminders = $allForStats
+                    ->filter(fn (TaSidang $i) => (bool) $i->tanggal_ujian)
+                    ->sortBy(fn (TaSidang $i) => [$i->tanggal_ujian->format('Y-m-d'), (int) ($i->sesi_ujian ?? 99)])
+                    ->map(function (TaSidang $i) use ($dosenId, $activeSessions) {
+                        $roles = [];
+                        if ($i->p1_id === $dosenId) $roles[] = 'Pembimbing 1';
+                        if ($i->p2_id === $dosenId) $roles[] = 'Pembimbing 2';
+                        if ($i->penguji_id === $dosenId) $roles[] = 'Penguji';
+                        $sesi = $activeSessions[$i->sesi_ujian] ?? null;
+                        return [
+                            'id' => $i->id,
+                            'mahasiswa' => $i->mahasiswa?->nama_mahasiswa ?? '-',
+                            'nim' => $i->mahasiswa?->nim ?? '-',
+                            'tanggal' => $i->tanggal_ujian->format('d M Y'),
+                            'is_today' => $i->tanggal_ujian->isToday(),
+                            'is_past' => $i->tanggal_ujian->isPast() && ! $i->tanggal_ujian->isToday(),
+                            'days_diff' => now()->startOfDay()->diffInDays($i->tanggal_ujian->copy()->startOfDay(), false),
+                            'sesi' => $sesi ? $sesi['label'] : ($i->waktu_ujian ? substr((string) $i->waktu_ujian, 0, 5) : '-'),
+                            'ruangan' => $i->ruangan_ujian ?: 'Belum ditetapkan',
+                            'peran' => implode(', ', $roles),
+                            'status' => $i->status,
+                        ];
+                    })->values();
+            }
 
             $applications = (clone $baseQuery)
                 ->with(['mahasiswa', 'p1', 'p2', 'penguji', 'penilaians', 'actor'])
@@ -122,6 +184,11 @@ class TaSidangController extends Controller
             'ctx' => $ctx,
             'mySidang' => $mySidang,
             'isManager' => $isManager,
+            'isStaffAdmin' => $isStaffAdmin,
+            'isDosenView' => $isDosenView,
+            'dosenWidgets' => $dosenWidgets,
+            'dosenReminders' => $dosenReminders,
+            'activeSessions' => TaScheduleService::activeSessions(),
             'applications' => $applications,
             'stats' => $stats,
             'allLecturers' => $allLecturers,

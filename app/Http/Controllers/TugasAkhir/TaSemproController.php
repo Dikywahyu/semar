@@ -77,10 +77,14 @@ class TaSemproController extends Controller
 
         $availableP1 = $this->quota->getAvailableP1Lecturers($semester);
 
-        $isManager = $this->context->isAdmin($user)
+        $isStaffAdmin = $this->context->isAdmin($user)
             || $this->context->isKaprodi($user)
-            || $this->context->isKoordinator($user)
-            || $this->context->isDosen($user);
+            || $this->context->isKoordinator($user);
+        $isManager = $isStaffAdmin || $this->context->isDosen($user);
+        $isDosenView = $viewMode === 'admin' && (
+            (! $isStaffAdmin && $this->context->isDosen($user))
+            || ($isStaffAdmin && $ctx['dosen'] && $request->query('panel') === 'dosen')
+        );
 
         $statusFilter = $request->query('status');
         $searchFilter = $request->query('search');
@@ -92,6 +96,8 @@ class TaSemproController extends Controller
             'siap_terjadwal' => 0,
             'selesai' => 0,
         ];
+        $dosenWidgets = [];
+        $dosenReminders = collect();
         $lecturerLoads = collect();
         $allLecturers = Dosen::query()->where('aktif', true)->orderBy('nama_dosen')->get();
         $allStudents = collect();
@@ -99,19 +105,78 @@ class TaSemproController extends Controller
         if ($viewMode === 'admin' && $isManager && $semester) {
             $baseQuery = TaSempro::query()->where('semester_id', $semester->id);
 
-            // Dosen biasa (bukan Admin/Kaprodi) hanya melihat mahasiswa bimbingan/ujiannya
-            if (! $this->context->isAdmin($user) && ! $this->context->isKaprodi($user) && $ctx['dosen']) {
+            // Dosen (atau preview mode dosen) hanya melihat mahasiswa bimbingan/ujiannya
+            if ($isDosenView && $ctx['dosen']) {
+                $dosenId = $ctx['dosen']->id_dosen;
+                $baseQuery->where(fn ($q) => $q->where('p1_id', $dosenId)->orWhere('p2_id', $dosenId)->orWhere('penguji_id', $dosenId));
+            } elseif (! $isStaffAdmin && $ctx['dosen']) {
                 $dosenId = $ctx['dosen']->id_dosen;
                 $baseQuery->where(fn ($q) => $q->where('p1_id', $dosenId)->orWhere('p2_id', $dosenId)->orWhere('penguji_id', $dosenId));
             }
 
-            $allForStats = (clone $baseQuery)->get();
+            $allForStats = (clone $baseQuery)->with(['mahasiswa', 'penilaiansPelaksanaan', 'penilaiansKomprehensif'])->get();
             $stats = [
                 'total' => $allForStats->count(),
                 'menunggu_plotting' => $allForStats->whereIn('status', ['pengajuan_awal', 'menunggu_plotting'])->count(),
                 'siap_terjadwal' => $allForStats->whereIn('status', ['sk_terbit', 'menunggu_acc_konsultasi', 'siap_jadwal', 'terjadwal', 'pasca_ujian'])->count(),
                 'selesai' => $allForStats->where('status', 'selesai')->count(),
             ];
+
+            if ($isDosenView && $ctx['dosen']) {
+                $dosenId = $ctx['dosen']->id_dosen;
+                $needAcc = $allForStats->filter(function (TaSempro $item) use ($dosenId) {
+                    $needKonsul = ($item->p1_id === $dosenId && ! $item->acc_konsultasi_p1)
+                        || ($item->p2_id === $dosenId && ! $item->acc_konsultasi_p2);
+                    $needFinal = in_array($item->status, ['terjadwal', 'pasca_ujian'], true) && (
+                        ($item->p1_id === $dosenId && ! $item->acc_akhir_p1)
+                        || ($item->p2_id === $dosenId && ! $item->acc_akhir_p2)
+                        || ($item->penguji_id === $dosenId && ! $item->acc_akhir_penguji)
+                    );
+                    return $needKonsul || $needFinal;
+                })->count();
+
+                $needScore = $allForStats->filter(function (TaSempro $item) use ($dosenId) {
+                    $role = $item->p1_id === $dosenId ? 'P1' : ($item->p2_id === $dosenId ? 'P2' : ($item->penguji_id === $dosenId ? 'PU' : null));
+                    if (! $role || ! $item->tanggal_ujian) return false;
+                    $hasSempro = $item->penilaiansPelaksanaan->contains('evaluator_role', $role);
+                    $hasKompre = $item->penilaiansKomprehensif->contains('evaluator_role', $role);
+                    return ! $hasSempro || ! $hasKompre;
+                })->count();
+
+                $upcoming = $allForStats->filter(fn (TaSempro $i) => $i->tanggal_ujian && $i->tanggal_ujian->isToday() || ($i->tanggal_ujian && $i->tanggal_ujian->isFuture()))->count();
+
+                $dosenWidgets = [
+                    ['label' => 'Mahasiswa Anda', 'value' => $allForStats->count(), 'sublabel' => 'Sebagai Pembimbing / Penguji', 'icon' => 'ti ti-users', 'gradient' => 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)'],
+                    ['label' => 'Perlu ACC Anda', 'value' => $needAcc, 'sublabel' => 'Konsultasi / Pasca-Sempro', 'icon' => 'ti ti-check', 'gradient' => 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)'],
+                    ['label' => 'Belum Dinilai', 'value' => $needScore, 'sublabel' => 'Nilai Sempro / Kompre', 'icon' => 'ti ti-clipboard-text', 'gradient' => 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)'],
+                    ['label' => 'Jadwal Ujian', 'value' => $upcoming, 'sublabel' => 'Hari Ini & Mendatang', 'icon' => 'ti ti-calendar-time', 'gradient' => 'linear-gradient(135deg, #059669 0%, #10b981 100%)'],
+                ];
+
+                $activeSessions = TaScheduleService::activeSessions();
+                $dosenReminders = $allForStats
+                    ->filter(fn (TaSempro $i) => (bool) $i->tanggal_ujian)
+                    ->sortBy(fn (TaSempro $i) => [$i->tanggal_ujian->format('Y-m-d'), (int) ($i->sesi_ujian ?? 99)])
+                    ->map(function (TaSempro $i) use ($dosenId, $activeSessions) {
+                        $roles = [];
+                        if ($i->p1_id === $dosenId) $roles[] = 'Pembimbing 1';
+                        if ($i->p2_id === $dosenId) $roles[] = 'Pembimbing 2';
+                        if ($i->penguji_id === $dosenId) $roles[] = 'Penguji';
+                        $sesi = $activeSessions[$i->sesi_ujian] ?? null;
+                        return [
+                            'id' => $i->id,
+                            'mahasiswa' => $i->mahasiswa?->nama_mahasiswa ?? '-',
+                            'nim' => $i->mahasiswa?->nim ?? '-',
+                            'tanggal' => $i->tanggal_ujian->format('d M Y'),
+                            'is_today' => $i->tanggal_ujian->isToday(),
+                            'is_past' => $i->tanggal_ujian->isPast() && ! $i->tanggal_ujian->isToday(),
+                            'days_diff' => now()->startOfDay()->diffInDays($i->tanggal_ujian->copy()->startOfDay(), false),
+                            'sesi' => $sesi ? $sesi['label'] : ($i->waktu_ujian ? substr((string) $i->waktu_ujian, 0, 5) : '-'),
+                            'ruangan' => $i->ruangan_ujian ?: 'Belum ditetapkan',
+                            'peran' => implode(', ', $roles),
+                            'status' => $i->status,
+                        ];
+                    })->values();
+            }
 
             $applications = (clone $baseQuery)
                 ->with(['mahasiswa', 'p1', 'p2', 'penguji', 'penilaiansPelaksanaan', 'penilaiansKomprehensif', 'actor'])
@@ -140,6 +205,11 @@ class TaSemproController extends Controller
             'mySempro' => $mySempro,
             'availableP1' => $availableP1,
             'isManager' => $isManager,
+            'isStaffAdmin' => $isStaffAdmin,
+            'isDosenView' => $isDosenView,
+            'dosenWidgets' => $dosenWidgets,
+            'dosenReminders' => $dosenReminders,
+            'activeSessions' => TaScheduleService::activeSessions(),
             'applications' => $applications,
             'stats' => $stats,
             'lecturerLoads' => $lecturerLoads,

@@ -11,8 +11,8 @@
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">
                 <h3 class="fw-bold mb-0">Seminar Hasil (Semhas)</h3>
-                <span class="badge {{ $viewMode === 'student' ? 'bg-info text-white' : 'bg-dark text-white' }} rounded-pill" style="color: #ffffff !important;">
-                    {{ $viewMode === 'student' ? 'Tampilan Mahasiswa' : 'Panel Dosen & Admin' }}
+                <span class="badge {{ $viewMode === 'student' ? 'bg-info text-white' : ($isDosenView ? 'bg-primary text-white' : 'bg-dark text-white') }} rounded-pill" style="color: #ffffff !important;">
+                    {{ $viewMode === 'student' ? 'Tampilan Mahasiswa' : ($isDosenView ? 'Panel Dosen (Bimbingan)' : 'Panel Admin & Kaprodi') }}
                 </span>
             </div>
             <div class="text-muted">Semester Aktif: <strong>{{ $ctx['semester']?->nama ?? 'Belum ditetapkan' }}</strong> · <span class="small">P1 & P2 dapat berbeda dari SK Sempro</span></div>
@@ -21,9 +21,20 @@
             @if($isManager)
                 @if($viewMode === 'student')
                     <a href="{{ route('ta.semhas.admin') }}" class="btn btn-sm btn-outline-dark">
-                        <i class="ti ti-layout-dashboard me-1"></i> Buka Panel Dosen & Admin
+                        <i class="ti ti-layout-dashboard me-1"></i> Buka Panel {{ $isStaffAdmin ? 'Admin & Kaprodi' : 'Dosen' }}
                     </a>
                 @else
+                    @if($isStaffAdmin && $ctx['dosen'])
+                        @if($isDosenView)
+                            <a href="{{ route('ta.semhas.admin') }}" class="btn btn-sm btn-outline-dark">
+                                <i class="ti ti-table me-1"></i> Mode Admin &amp; Kaprodi
+                            </a>
+                        @else
+                            <a href="{{ route('ta.semhas.admin', ['panel' => 'dosen']) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="ti ti-cards me-1"></i> Mode Kartu Dosen
+                            </a>
+                        @endif
+                    @endif
                     <a href="{{ route('ta.semhas.student') }}" class="btn btn-sm btn-outline-info">
                         <i class="ti ti-user me-1"></i> Tampilan Mahasiswa (Act As)
                     </a>
@@ -265,12 +276,16 @@
 
         {{-- ================= DASHBOARD ADMIN / KOORDINATOR / KAPRODI / DOSEN ================= --}}
         @if($viewMode === 'admin' && $isManager)
-            @include('tugas_akhir.partials.stat_widgets', ['widgets' => [
-                ['label' => 'Total Pengajuan', 'value' => $stats['total'], 'sublabel' => 'Semhas Semester Aktif', 'icon' => 'ti ti-presentation', 'gradient' => 'linear-gradient(135deg, #4338ca 0%, #6366f1 100%)'],
-                ['label' => 'Menunggu Verifikasi', 'value' => $stats['menunggu_verifikasi'], 'sublabel' => 'Koordinator & Kaprodi', 'icon' => 'ti ti-checklist', 'gradient' => 'linear-gradient(135deg, #ea580c 0%, #f59e0b 100%)'],
-                ['label' => 'Draft & Ujian', 'value' => $stats['proses_draft_ujian'], 'sublabel' => 'ACC Draft / Pasca-Ujian', 'icon' => 'ti ti-file-analytics', 'gradient' => 'linear-gradient(135deg, #0891b2 0%, #06b6d4 100%)'],
-                ['label' => 'Selesai Semhas', 'value' => $stats['selesai'], 'sublabel' => 'Bukti Terbit Super Admin', 'icon' => 'ti ti-certificate', 'gradient' => 'linear-gradient(135deg, #059669 0%, #10b981 100%)'],
-            ]])
+            @if($isDosenView)
+                @include('tugas_akhir.partials.stat_widgets', ['widgets' => $dosenWidgets])
+                @include('tugas_akhir.semhas.dosen_cards')
+            @else
+                @include('tugas_akhir.partials.stat_widgets', ['widgets' => [
+                    ['label' => 'Total Pengajuan', 'value' => $stats['total'], 'sublabel' => 'Semhas Semester Aktif', 'icon' => 'ti ti-presentation', 'gradient' => 'linear-gradient(135deg, #4338ca 0%, #6366f1 100%)'],
+                    ['label' => 'Menunggu Verifikasi', 'value' => $stats['menunggu_verifikasi'], 'sublabel' => 'Koordinator & Kaprodi', 'icon' => 'ti ti-checklist', 'gradient' => 'linear-gradient(135deg, #ea580c 0%, #f59e0b 100%)'],
+                    ['label' => 'Draft & Ujian', 'value' => $stats['proses_draft_ujian'], 'sublabel' => 'ACC Draft / Pasca-Ujian', 'icon' => 'ti ti-file-analytics', 'gradient' => 'linear-gradient(135deg, #0891b2 0%, #06b6d4 100%)'],
+                    ['label' => 'Selesai Semhas', 'value' => $stats['selesai'], 'sublabel' => 'Bukti Terbit Super Admin', 'icon' => 'ti ti-certificate', 'gradient' => 'linear-gradient(135deg, #059669 0%, #10b981 100%)'],
+                ]])
 
             <div class="card border-0 shadow-sm rounded-4">
                 <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -373,9 +388,12 @@
                             </tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+            @endif
 
-                    {{-- MODALS RENDERED OUTSIDE TABLE --}}
-                    @foreach($applications as $row)
+            {{-- MODALS RENDERED OUTSIDE TABLE (SHARED ADMIN & DOSEN) --}}
+            @foreach($applications as $row)
                         {{-- Modal Semua Berkas Semhas --}}
                         <div class="modal fade" id="filesSemhasModal{{ $row->id }}" tabindex="-1">
                             <div class="modal-dialog modal-lg">
@@ -523,8 +541,6 @@
                             </div>
                         </div>
                     @endforeach
-                </div>
-            </div>
         @endif
     @endif
 </div>

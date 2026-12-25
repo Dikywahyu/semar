@@ -11,8 +11,8 @@
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">
                 <h3 class="fw-bold mb-0">Sidang Tugas Akhir / Skripsi</h3>
-                <span class="badge {{ $viewMode === 'student' ? 'bg-info text-white' : 'bg-dark text-white' }} rounded-pill" style="color: #ffffff !important;">
-                    {{ $viewMode === 'student' ? 'Tampilan Mahasiswa' : 'Panel Dosen & Admin' }}
+                <span class="badge {{ $viewMode === 'student' ? 'bg-info text-white' : ($isDosenView ? 'bg-primary text-white' : 'bg-dark text-white') }} rounded-pill" style="color: #ffffff !important;">
+                    {{ $viewMode === 'student' ? 'Tampilan Mahasiswa' : ($isDosenView ? 'Panel Dosen (Bimbingan & Ujian)' : 'Panel Admin & Kaprodi') }}
                 </span>
             </div>
             <div class="text-muted">Semester Aktif: <strong>{{ $ctx['semester']?->nama ?? 'Belum ditetapkan' }}</strong></div>
@@ -21,9 +21,20 @@
             @if($isManager)
                 @if($viewMode === 'student')
                     <a href="{{ route('ta.sidang.admin') }}" class="btn btn-sm btn-outline-dark">
-                        <i class="ti ti-layout-dashboard me-1"></i> Buka Panel Dosen & Admin
+                        <i class="ti ti-layout-dashboard me-1"></i> Buka Panel {{ $isStaffAdmin ? 'Admin & Kaprodi' : 'Dosen' }}
                     </a>
                 @else
+                    @if($isStaffAdmin && $ctx['dosen'])
+                        @if($isDosenView)
+                            <a href="{{ route('ta.sidang.admin') }}" class="btn btn-sm btn-outline-dark">
+                                <i class="ti ti-table me-1"></i> Mode Admin &amp; Kaprodi
+                            </a>
+                        @else
+                            <a href="{{ route('ta.sidang.admin', ['panel' => 'dosen']) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="ti ti-cards me-1"></i> Mode Kartu Dosen
+                            </a>
+                        @endif
+                    @endif
                     <a href="{{ route('ta.sidang.student') }}" class="btn btn-sm btn-outline-info">
                         <i class="ti ti-user me-1"></i> Tampilan Mahasiswa (Act As)
                     </a>
@@ -244,12 +255,16 @@
 
         {{-- ================= DASHBOARD ADMIN / KAPRODI / DOSEN ================= --}}
         @if($viewMode === 'admin' && $isManager)
-            @include('tugas_akhir.partials.stat_widgets', ['widgets' => [
-                ['label' => 'Total Pengajuan TA', 'value' => $stats['total'], 'sublabel' => 'Sidang TA Semester Aktif', 'icon' => 'ti ti-school', 'gradient' => 'linear-gradient(135deg, #3730a3 0%, #4f46e5 100%)'],
-                ['label' => 'Menunggu ACC / Verifikasi', 'value' => $stats['menunggu_acc'], 'sublabel' => 'Pembimbing & Admin', 'icon' => 'ti ti-hourglass-high', 'gradient' => 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)'],
-                ['label' => 'Siap Ujian / Sidang', 'value' => $stats['siap_ujian'], 'sublabel' => 'Terjadwal & Pelaksanaan', 'icon' => 'ti ti-calendar-check', 'gradient' => 'linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)'],
-                ['label' => 'Selesai Sidang/Skripsi', 'value' => $stats['selesai'], 'sublabel' => 'ACC Lengkap P1, P2, PU', 'icon' => 'ti ti-trophy', 'gradient' => 'linear-gradient(135deg, #047857 0%, #10b981 100%)'],
-            ]])
+            @if($isDosenView)
+                @include('tugas_akhir.partials.stat_widgets', ['widgets' => $dosenWidgets])
+                @include('tugas_akhir.sidang.dosen_cards')
+            @else
+                @include('tugas_akhir.partials.stat_widgets', ['widgets' => [
+                    ['label' => 'Total Pengajuan TA', 'value' => $stats['total'], 'sublabel' => 'Sidang TA Semester Aktif', 'icon' => 'ti ti-school', 'gradient' => 'linear-gradient(135deg, #3730a3 0%, #4f46e5 100%)'],
+                    ['label' => 'Menunggu ACC / Verifikasi', 'value' => $stats['menunggu_acc'], 'sublabel' => 'Pembimbing & Admin', 'icon' => 'ti ti-hourglass-high', 'gradient' => 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)'],
+                    ['label' => 'Siap Ujian / Sidang', 'value' => $stats['siap_ujian'], 'sublabel' => 'Terjadwal & Pelaksanaan', 'icon' => 'ti ti-calendar-check', 'gradient' => 'linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)'],
+                    ['label' => 'Selesai Sidang/Skripsi', 'value' => $stats['selesai'], 'sublabel' => 'ACC Lengkap P1, P2, PU', 'icon' => 'ti ti-trophy', 'gradient' => 'linear-gradient(135deg, #047857 0%, #10b981 100%)'],
+                ]])
 
             <div class="card border-0 shadow-sm rounded-4">
                 <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -359,9 +374,12 @@
                             </tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+            @endif
 
-                    {{-- MODALS RENDERED OUTSIDE TABLE --}}
-                    @foreach($applications as $row)
+            {{-- MODALS RENDERED OUTSIDE TABLE (SHARED ADMIN & DOSEN) --}}
+            @foreach($applications as $row)
                         {{-- Modal Semua Berkas Sidang TA --}}
                         <div class="modal fade" id="filesSidangModal{{ $row->id }}" tabindex="-1">
                             <div class="modal-dialog modal-lg">
@@ -501,8 +519,6 @@
                             </div>
                         </div>
                     @endforeach
-                </div>
-            </div>
         @endif
     @endif
 </div>
