@@ -70,54 +70,50 @@
             ])
 
             @if($mySidang)
-                {{-- WIDGET INFORMASI RINGKAS --}}
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-primary">
-                            <div class="card-body p-3">
-                                <div class="d-flex justify-content-between align-items-start mb-1">
-                                    <span class="small text-muted fw-semibold text-uppercase">Status & Judul</span>
-                                    <form method="POST" action="{{ route('ta.sidang.destroy', $mySidang) }}" onsubmit="return confirm('Hapus ajuan Sidang TA ini beserta seluruh berkasnya?')">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2" title="Hapus Ajuan"><i class="ti ti-trash"></i></button>
-                                    </form>
-                                </div>
-                                <span class="badge {{ $mySidang->status === 'lulus' ? 'bg-success' : 'bg-primary-subtle text-primary' }} mb-1">{{ strtoupper(str_replace('_', ' ', $mySidang->status)) }}</span>
-                                <div class="text-muted small text-truncate" title="{{ $mySidang->judul }}">{{ $mySidang->judul ?? '-' }}</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-info">
-                            <div class="card-body p-3">
-                                <div class="small text-muted fw-semibold text-uppercase mb-1">Panel Sidang TA</div>
-                                <div class="small"><strong>P1:</strong> {{ $mySidang->p1?->nama_dosen ?? '-' }}</div>
-                                <div class="small"><strong>P2:</strong> {{ $mySidang->p2?->nama_dosen ?? '-' }}</div>
-                                <div class="small"><strong>PU:</strong> {{ $mySidang->penguji?->nama_dosen ?? '-' }}</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-warning">
-                            <div class="card-body p-3">
-                                <div class="small text-muted fw-semibold text-uppercase mb-1">Jadwal & Ruangan</div>
-                                <div class="fw-bold small text-dark">{{ $mySidang->tanggal_ujian?->format('d-m-Y') ?? 'Belum dijadwalkan' }}</div>
-                                <div class="small text-muted">{{ $mySidang->sesi_ujian ? (\App\Services\TugasAkhir\TaScheduleService::activeSessions()[$mySidang->sesi_ujian]['label'] ?? '') : '-' }}</div>
-                                <div class="small text-primary fw-semibold">{{ $mySidang->ruangan_ujian ?? '-' }}</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-success">
-                            <div class="card-body p-3">
-                                <div class="small text-muted fw-semibold text-uppercase mb-1">Nilai Ujian & Luaran</div>
-                                <div class="small">Ujian: <strong>{{ $mySidang->penilaiansUjian->isNotEmpty() ? number_format((float)$mySidang->penilaiansUjian->avg('nilai'), 2) : '-' }}</strong></div>
-                                <div class="small">Luaran: <strong>{{ $mySidang->penilaiansLuaran->isNotEmpty() ? number_format((float)$mySidang->penilaiansLuaran->avg('nilai'), 2) : '-' }}</strong></div>
-                                <div class="small text-muted mt-1">Verifikasi Admin: {{ $mySidang->verifikasi_admin ? 'Sudah' : 'Menunggu' }}</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                {{-- WIDGET INFORMASI RINGKAS (BERWARNA, BERORNAMEN & ANIMASI) --}}
+                @include('tugas_akhir.partials.student_info_widgets', ['cards' => [
+                    [
+                        'title' => 'Status & Judul',
+                        'gradient' => 'linear-gradient(135deg, #3730a3 0%, #4f46e5 100%)',
+                        'icon' => 'ti ti-school',
+                        'badge' => strtoupper(str_replace('_', ' ', $mySidang->status)),
+                        'delete_route' => route('ta.sidang.destroy', $mySidang),
+                        'delete_confirm' => 'Hapus ajuan Sidang TA ini beserta seluruh berkasnya?',
+                        'lines' => [
+                            ['text' => $mySidang->judul ?? '-', 'bold' => true, 'truncate' => true, 'title' => $mySidang->judul],
+                        ],
+                    ],
+                    [
+                        'title' => 'Panel Sidang TA',
+                        'gradient' => 'linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)',
+                        'icon' => 'ti ti-users',
+                        'lines' => [
+                            ['text' => 'P1: ' . ($mySidang->p1?->nama_dosen ?? '-')],
+                            ['text' => 'P2: ' . ($mySidang->p2?->nama_dosen ?? '-')],
+                            ['text' => 'PU: ' . ($mySidang->penguji?->nama_dosen ?? '-')],
+                        ],
+                    ],
+                    [
+                        'title' => 'Jadwal & Ruangan',
+                        'gradient' => 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)',
+                        'icon' => 'ti ti-calendar-check',
+                        'lines' => [
+                            ['text' => $mySidang->tanggal_ujian?->format('d-m-Y') ?? 'Belum dijadwalkan', 'bold' => true],
+                            ['text' => $mySidang->sesi_ujian ? (\App\Services\TugasAkhir\TaScheduleService::activeSessions()[$mySidang->sesi_ujian]['label'] ?? '') : '-'],
+                            ['text' => 'Ruang: ' . ($mySidang->ruangan_ujian ?? '-'), 'bold' => true],
+                        ],
+                    ],
+                    [
+                        'title' => 'Nilai Ujian & Luaran',
+                        'gradient' => 'linear-gradient(135deg, #047857 0%, #10b981 100%)',
+                        'icon' => 'ti ti-trophy',
+                        'lines' => [
+                            ['text' => 'Ujian: ' . ($mySidang->penilaiansUjian->isNotEmpty() ? number_format((float)$mySidang->penilaiansUjian->avg('nilai'), 2) : '-'), 'bold' => true],
+                            ['text' => 'Luaran: ' . ($mySidang->penilaiansLuaran->isNotEmpty() ? number_format((float)$mySidang->penilaiansLuaran->avg('nilai'), 2) : '-'), 'bold' => true],
+                            ['text' => 'Verifikasi Admin: ' . ($mySidang->verifikasi_admin ? 'Sudah' : 'Menunggu')],
+                        ],
+                    ],
+                ]])
             @endif
 
             <div data-wizard-id="sidangWizard" data-default-step="{{ $mySidang ? $defaultStep : 0 }}">

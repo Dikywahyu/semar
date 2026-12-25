@@ -71,53 +71,49 @@
             ])
 
             @if($mySemhas)
-                {{-- WIDGET INFORMASI RINGKAS --}}
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-primary">
-                            <div class="card-body p-3">
-                                <div class="d-flex justify-content-between align-items-start mb-1">
-                                    <span class="small text-muted fw-semibold text-uppercase">Status & Judul</span>
-                                    <form method="POST" action="{{ route('ta.semhas.destroy', $mySemhas) }}" onsubmit="return confirm('Hapus ajuan Semhas ini beserta seluruh berkasnya?')">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2" title="Hapus Ajuan"><i class="ti ti-trash"></i></button>
-                                    </form>
-                                </div>
-                                <span class="badge {{ $mySemhas->status === 'selesai' ? 'bg-success' : 'bg-primary-subtle text-primary' }} mb-1">{{ strtoupper(str_replace('_', ' ', $mySemhas->status)) }}</span>
-                                <div class="text-muted small text-truncate" title="{{ $mySemhas->judul }}">{{ $mySemhas->judul ?? '-' }}</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-info">
-                            <div class="card-body p-3">
-                                <div class="small text-muted fw-semibold text-uppercase mb-1">Pembimbing Semhas</div>
-                                <div class="small"><strong>P1:</strong> {{ $mySemhas->p1?->nama_dosen ?? '-' }}</div>
-                                <div class="small"><strong>P2:</strong> {{ $mySemhas->p2?->nama_dosen ?? '-' }}</div>
-                                <div class="small text-muted mt-1">Verifikasi: {{ $mySemhas->isVerified() ? 'Sudah' : 'Menunggu' }}</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-warning">
-                            <div class="card-body p-3">
-                                <div class="small text-muted fw-semibold text-uppercase mb-1">Jadwal & Ruangan</div>
-                                <div class="fw-bold small text-dark">{{ $mySemhas->tanggal_ujian?->format('d-m-Y') ?? 'Belum dijadwalkan' }}</div>
-                                <div class="small text-muted">{{ $mySemhas->sesi_ujian ? (\App\Services\TugasAkhir\TaScheduleService::activeSessions()[$mySemhas->sesi_ujian]['label'] ?? '') : '-' }}</div>
-                                <div class="small text-primary fw-semibold">{{ $mySemhas->ruangan_ujian ?? '-' }}</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-success">
-                            <div class="card-body p-3">
-                                <div class="small text-muted fw-semibold text-uppercase mb-1">Nilai P1 & P2</div>
-                                <div class="small">P1: <strong>{{ $mySemhas->penilaians->firstWhere('evaluator_role', 'P1')?->nilai ?? '-' }}</strong> · P2: <strong>{{ $mySemhas->penilaians->firstWhere('evaluator_role', 'P2')?->nilai ?? '-' }}</strong></div>
-                                <div class="fw-bold text-success mt-1">Rata-rata: {{ $mySemhas->averageScore() ?? '-' }}</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                {{-- WIDGET INFORMASI RINGKAS (BERWARNA, BERORNAMEN & ANIMASI) --}}
+                @include('tugas_akhir.partials.student_info_widgets', ['cards' => [
+                    [
+                        'title' => 'Status & Judul',
+                        'gradient' => 'linear-gradient(135deg, #4338ca 0%, #6366f1 100%)',
+                        'icon' => 'ti ti-presentation',
+                        'badge' => strtoupper(str_replace('_', ' ', $mySemhas->status)),
+                        'delete_route' => route('ta.semhas.destroy', $mySemhas),
+                        'delete_confirm' => 'Hapus ajuan Semhas ini beserta seluruh berkasnya?',
+                        'lines' => [
+                            ['text' => $mySemhas->judul ?? '-', 'bold' => true, 'truncate' => true, 'title' => $mySemhas->judul],
+                        ],
+                    ],
+                    [
+                        'title' => 'Pembimbing Semhas',
+                        'gradient' => 'linear-gradient(135deg, #0891b2 0%, #06b6d4 100%)',
+                        'icon' => 'ti ti-users',
+                        'lines' => [
+                            ['text' => 'P1: ' . ($mySemhas->p1?->nama_dosen ?? '-')],
+                            ['text' => 'P2: ' . ($mySemhas->p2?->nama_dosen ?? '-')],
+                            ['text' => 'Verifikasi: ' . ($mySemhas->isVerified() ? 'Sudah' : 'Menunggu')],
+                        ],
+                    ],
+                    [
+                        'title' => 'Jadwal & Ruangan',
+                        'gradient' => 'linear-gradient(135deg, #ea580c 0%, #f59e0b 100%)',
+                        'icon' => 'ti ti-calendar-event',
+                        'lines' => [
+                            ['text' => $mySemhas->tanggal_ujian?->format('d-m-Y') ?? 'Belum dijadwalkan', 'bold' => true],
+                            ['text' => $mySemhas->sesi_ujian ? (\App\Services\TugasAkhir\TaScheduleService::activeSessions()[$mySemhas->sesi_ujian]['label'] ?? '') : '-'],
+                            ['text' => 'Ruang: ' . ($mySemhas->ruangan_ujian ?? '-'), 'bold' => true],
+                        ],
+                    ],
+                    [
+                        'title' => 'Nilai P1 & P2',
+                        'gradient' => 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                        'icon' => 'ti ti-award',
+                        'lines' => [
+                            ['text' => 'P1: ' . ($mySemhas->penilaians->firstWhere('evaluator_role', 'P1')?->nilai ?? '-') . ' · P2: ' . ($mySemhas->penilaians->firstWhere('evaluator_role', 'P2')?->nilai ?? '-')],
+                            ['text' => 'Rata-rata: ' . ($mySemhas->averageScore() ?? '-'), 'bold' => true],
+                        ],
+                    ],
+                ]])
             @endif
 
             <div data-wizard-id="semhasWizard" data-default-step="{{ $mySemhas ? $defaultStep : 0 }}">

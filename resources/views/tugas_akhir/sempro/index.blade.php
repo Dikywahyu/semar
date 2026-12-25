@@ -111,68 +111,65 @@
                     </div>
                 </div>
             @else
-                {{-- WIDGET INFORMASI RINGKAS (HANYA INFORMASI) --}}
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-primary">
-                            <div class="card-body p-3">
-                                <div class="d-flex justify-content-between align-items-start mb-1">
-                                    <span class="small text-muted fw-semibold text-uppercase">Status & Judul</span>
-                                    <form method="POST" action="{{ route('ta.sempro.destroy', $mySempro) }}" onsubmit="return confirm('Yakin ingin menghapus ajuan Sempro ini? Semua berkas terunggah akan ikut terhapus.')">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2" title="Hapus Ajuan"><i class="ti ti-trash"></i></button>
-                                    </form>
-                                </div>
-                                <span class="badge bg-primary-subtle text-primary mb-1">{{ strtoupper(str_replace('_', ' ', $mySempro->status)) }}</span>
-                                <div class="fw-bold text-dark small">{{ $mySempro->tema_keahlian }}</div>
-                                <div class="text-muted small text-truncate" title="{{ $mySempro->judul }}">{{ $mySempro->judul ?? 'Judul belum diisi' }}</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-info">
-                            <div class="card-body p-3">
-                                <div class="small text-muted fw-semibold text-uppercase mb-1">Pembimbing & Penguji</div>
-                                <div class="small"><strong>P1:</strong> {{ $mySempro->p1?->nama_dosen ?? '-' }}</div>
-                                <div class="small"><strong>P2:</strong> {{ $mySempro->p2?->nama_dosen ?? 'Menunggu Kaprodi' }}</div>
-                                <div class="small"><strong>PU:</strong> {{ $mySempro->penguji?->nama_dosen ?? 'Menunggu Kaprodi' }}</div>
-                                <div class="small text-muted mt-1">SK: {{ $mySempro->nomor_sk ?? '-' }}</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-warning">
-                            <div class="card-body p-3">
-                                <div class="small text-muted fw-semibold text-uppercase mb-1">Jadwal & Ruangan</div>
-                                <div class="fw-bold small text-dark">{{ $mySempro->tanggal_ujian?->format('d-m-Y') ?? 'Belum dijadwalkan' }}</div>
-                                <div class="small text-muted">{{ $mySempro->sesi_ujian ? (\App\Services\TugasAkhir\TaScheduleService::activeSessions()[$mySempro->sesi_ujian]['label'] ?? '') : '-' }}</div>
-                                <div class="small text-primary fw-semibold">{{ $mySempro->ruangan_ujian ?? '-' }}</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6 col-xl-3">
-                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-success">
-                            <div class="card-body p-3">
-                                <div class="small text-muted fw-semibold text-uppercase mb-1">Cetak & Nilai Resmi</div>
-                                <div class="d-flex flex-wrap gap-1 mb-2">
-                                    @if($mySempro->p2_id && $mySempro->penguji_id)
-                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'sk']) }}" target="_blank" class="btn btn-xs btn-outline-primary py-0 px-2">SK</a>
-                                    @endif
-                                    @if($mySempro->undangan_terbit_at)
-                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'undangan']) }}" target="_blank" class="btn btn-xs btn-outline-info py-0 px-2">Undangan</a>
-                                    @endif
-                                </div>
-                                @if($mySempro->status === 'selesai')
-                                    <div class="small fw-bold text-success">
-                                        Sempro: {{ number_format((float)$mySempro->penilaiansPelaksanaan->avg('nilai'), 2) }} · Kompre: {{ number_format((float)$mySempro->penilaiansKomprehensif->avg('nilai'), 2) }}
-                                    </div>
-                                @else
-                                    <div class="small text-muted">Nilai tampil setelah validasi Admin</div>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                {{-- WIDGET INFORMASI RINGKAS (BERWARNA, BERORNAMEN & ANIMASI) --}}
+                @php
+                    $semproActions = [];
+                    if ($mySempro->p2_id && $mySempro->penguji_id) {
+                        $semproActions[] = ['label' => 'Cetak SK', 'url' => route('ta.sempro.print', [$mySempro, 'sk'])];
+                    }
+                    if ($mySempro->undangan_terbit_at) {
+                        $semproActions[] = ['label' => 'Undangan', 'url' => route('ta.sempro.print', [$mySempro, 'undangan'])];
+                    }
+                @endphp
+                @include('tugas_akhir.partials.student_info_widgets', ['cards' => [
+                    [
+                        'title' => 'Status & Judul',
+                        'gradient' => 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+                        'icon' => 'ti ti-file-description',
+                        'badge' => strtoupper(str_replace('_', ' ', $mySempro->status)),
+                        'delete_route' => route('ta.sempro.destroy', $mySempro),
+                        'delete_confirm' => 'Yakin ingin menghapus ajuan Sempro ini? Semua berkas terunggah akan ikut terhapus.',
+                        'lines' => [
+                            ['text' => $mySempro->tema_keahlian, 'bold' => true],
+                            ['text' => $mySempro->judul ?? 'Judul belum diisi', 'truncate' => true, 'title' => $mySempro->judul],
+                        ],
+                    ],
+                    [
+                        'title' => 'Pembimbing & Penguji',
+                        'gradient' => 'linear-gradient(135deg, #0284c7 0%, #06b6d4 100%)',
+                        'icon' => 'ti ti-users',
+                        'lines' => [
+                            ['text' => 'P1: ' . ($mySempro->p1?->nama_dosen ?? '-')],
+                            ['text' => 'P2: ' . ($mySempro->p2?->nama_dosen ?? 'Menunggu Kaprodi')],
+                            ['text' => 'PU: ' . ($mySempro->penguji?->nama_dosen ?? 'Menunggu Kaprodi')],
+                            ['text' => 'SK: ' . ($mySempro->nomor_sk ?? '-')],
+                        ],
+                    ],
+                    [
+                        'title' => 'Jadwal & Ruangan',
+                        'gradient' => 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)',
+                        'icon' => 'ti ti-calendar-event',
+                        'lines' => [
+                            ['text' => $mySempro->tanggal_ujian?->format('d-m-Y') ?? 'Belum dijadwalkan', 'bold' => true],
+                            ['text' => $mySempro->sesi_ujian ? (\App\Services\TugasAkhir\TaScheduleService::activeSessions()[$mySempro->sesi_ujian]['label'] ?? '') : '-'],
+                            ['text' => 'Ruang: ' . ($mySempro->ruangan_ujian ?? '-'), 'bold' => true],
+                        ],
+                    ],
+                    [
+                        'title' => 'Cetak & Nilai Resmi',
+                        'gradient' => 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                        'icon' => 'ti ti-award',
+                        'lines' => $mySempro->status === 'selesai'
+                            ? [
+                                ['text' => 'Sempro: ' . number_format((float)$mySempro->penilaiansPelaksanaan->avg('nilai'), 2), 'bold' => true],
+                                ['text' => 'Kompre: ' . number_format((float)$mySempro->penilaiansKomprehensif->avg('nilai'), 2), 'bold' => true],
+                            ]
+                            : [
+                                ['text' => 'Nilai tampil setelah validasi Admin'],
+                            ],
+                        'actions' => $semproActions,
+                    ],
+                ]])
 
                 {{-- AREA FORM FOKUS PER TAHAP --}}
                 <div data-wizard-id="semproWizard" data-default-step="{{ $defaultStep }}">
