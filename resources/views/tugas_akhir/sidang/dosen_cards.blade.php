@@ -103,6 +103,19 @@
                             </div>
 
                             <div class="mt-auto pt-2 border-top d-flex flex-wrap gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2 btn-dosen-detail"
+                                        data-nama="{{ $row->mahasiswa?->nama_mahasiswa }}"
+                                        data-nim="{{ $row->mahasiswa?->nim }}"
+                                        data-status="{{ strtoupper(str_replace('_', ' ', $row->status)) }}"
+                                        data-judul="{{ $row->judul ?: 'Judul belum diisi' }}"
+                                        data-jadwal="{{ $row->tanggal_ujian ? $row->tanggal_ujian->format('d M Y') . ' • ' . ($sesiInfo['label'] ?? ($row->waktu_ujian ? substr($row->waktu_ujian, 0, 5) : '-')) : 'Belum dijadwalkan' }}"
+                                        data-ruangan="{{ $row->ruangan_ujian ?: 'Belum ditetapkan' }}"
+                                        data-p1="{{ $row->p1?->nama_dosen ?? '-' }}"
+                                        data-p2="{{ $row->p2?->nama_dosen ?? '-' }}"
+                                        data-pu="{{ $row->penguji?->nama_dosen ?? '-' }}"
+                                        data-sk="{{ $row->nomor_sk ?: '-' }}">
+                                    <i class="ti ti-eye me-1"></i>Detail
+                                </button>
                                 <button type="button" class="btn btn-sm btn-outline-info py-1 px-2" data-bs-toggle="modal" data-bs-target="#filesSidangModal{{ $row->id }}">
                                     <i class="ti ti-folder me-1"></i>Berkas
                                 </button>

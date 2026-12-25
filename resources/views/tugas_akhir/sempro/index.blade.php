@@ -421,7 +421,6 @@
                         </div>
                     </div>
                 @endif
-                @include('tugas_akhir.partials.stat_widgets', ['widgets' => $dosenWidgets])
                 @include('tugas_akhir.partials.roadmap_summary', [
                     'steps' => $roadmapSummary,
                     'title' => 'Roadmap Seminar Proposal — Mahasiswa Anda',
