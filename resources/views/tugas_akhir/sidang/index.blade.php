@@ -280,6 +280,7 @@
                     'steps' => $roadmapSummary,
                     'title' => 'Roadmap Sidang Tugas Akhir — Mahasiswa Anda',
                     'totalStudents' => $stats['total'],
+                    'statusFilter' => $statusFilter,
                 ])
                 @include('tugas_akhir.sidang.dosen_cards')
             @else
@@ -287,6 +288,7 @@
                     'steps' => $roadmapSummary,
                     'title' => 'Roadmap Sidang Tugas Akhir — Seluruh Mahasiswa',
                     'totalStudents' => $stats['total'],
+                    'statusFilter' => $statusFilter,
                 ])
 
             <div class="card border-0 shadow-sm rounded-4">
@@ -295,9 +297,11 @@
                     <div class="d-flex flex-wrap gap-2">
                         <form method="GET" action="{{ route('ta.sidang.admin') }}" class="d-flex gap-2">
                             <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
-                                <option value="">Semua Status</option>
-                                @foreach(['pengajuan_awal','menunggu_acc_pembimbing','menunggu_verifikasi_admin','siap_ujian','pasca_ujian','selesai'] as $st)
-                                    <option value="{{ $st }}" @selected($statusFilter === $st)>{{ strtoupper(str_replace('_', ' ', $st)) }}</option>
+                                <option value="">Semua Tahap Roadmap</option>
+                                @foreach($roadmapSummary as $stepIdx => $step)
+                                    <option value="step:{{ $stepIdx }}" @selected($statusFilter === 'step:' . $stepIdx)>
+                                        {{ $stepIdx + 1 }}. {{ $step['title'] }} ({{ $step['count'] }})
+                                    </option>
                                 @endforeach
                             </select>
                             <input type="text" name="search" class="form-control form-control-sm" value="{{ $searchFilter }}" placeholder="Cari NIM / Nama / Judul...">
@@ -338,8 +342,22 @@
                                             <div><strong>PU:</strong> {{ $row->penguji?->nama_dosen ?? '-' }}</div>
                                         </td>
                                         <td class="small">
-                                            <span class="badge {{ $row->status === 'selesai' || $row->status === 'lulus' ? 'bg-success' : 'bg-primary' }}">
+                                            @php
+                                                $nextModalId = match ($row->status) {
+                                                    'pengajuan_awal', 'menunggu_acc_pembimbing', 'menunggu_verifikasi_admin' => '#adminSidangModal' . $row->id,
+                                                    'siap_ujian', 'pasca_ujian' => '#scoreSidangModal' . $row->id,
+                                                    default => '#filesSidangModal' . $row->id,
+                                                };
+                                            @endphp
+                                            <span role="button"
+                                                  tabindex="0"
+                                                  data-bs-toggle="modal"
+                                                  data-bs-target="{{ $nextModalId }}"
+                                                  title="Klik untuk lanjut ke proses berikutnya"
+                                                  class="badge {{ $row->status === 'selesai' || $row->status === 'lulus' ? 'bg-success' : 'bg-primary' }}"
+                                                  style="cursor: pointer;">
                                                 {{ $row->status === 'selesai' ? 'SELESAI SIDANG/SKRIPSI' : strtoupper(str_replace('_', ' ', $row->status)) }}
+                                                <i class="ti ti-arrow-right ms-1"></i>
                                             </span>
                                             <div class="text-muted mt-1">{{ $row->tanggal_ujian?->format('d-m-Y') ?? '-' }} {{ $row->ruangan_ujian ? '· '.$row->ruangan_ujian : '' }}</div>
                                         </td>

@@ -178,7 +178,7 @@ class TaSidangController extends Controller
 
             $applications = (clone $baseQuery)
                 ->with(['mahasiswa', 'p1', 'p2', 'penguji', 'penilaians', 'actor'])
-                ->when($statusFilter, fn ($q) => $q->where('status', $statusFilter))
+                ->when($statusFilter && ! str_starts_with($statusFilter, 'step:'), fn ($q) => $q->where('status', $statusFilter))
                 ->when($searchFilter, function ($q) use ($searchFilter) {
                     $term = '%' . $searchFilter . '%';
                     $q->where(function ($sub) use ($term) {
@@ -188,6 +188,11 @@ class TaSidangController extends Controller
                 })
                 ->latest()
                 ->get();
+
+            if ($statusFilter && str_starts_with($statusFilter, 'step:')) {
+                $targetStep = (int) substr($statusFilter, 5);
+                $applications = $applications->filter(fn (TaSidang $row) => \App\Models\TugasAkhir\TaSempro::activeRoadmapStepIndex($row) === $targetStep)->values();
+            }
         }
 
         return view('tugas_akhir.sidang.index', [

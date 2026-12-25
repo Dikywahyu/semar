@@ -3,6 +3,7 @@
     'title' => 'Roadmap & Distribusi Mahasiswa',
     'subtitle' => 'Jumlah mahasiswa yang sedang berada pada masing-masing tahapan proses',
     'totalStudents' => 0,
+    'statusFilter' => null,
 ])
 
 @php
@@ -109,8 +110,16 @@
                         $lineStyle = $hasStudents
                             ? "background: linear-gradient(90deg, {$palette['text']}, {$nextPalette['text']}, {$palette['text']});"
                             : 'background: #e2e8f0;';
+                        $stepVal = 'step:' . $idx;
+                        $isFiltered = ($statusFilter ?? '') === $stepVal;
+                        $stepUrl = $isFiltered
+                            ? request()->fullUrlWithQuery(['status' => null])
+                            : request()->fullUrlWithQuery(['status' => $stepVal]);
                     @endphp
-                    <div class="flex-fill text-center position-relative px-2 ta-roadmap-step">
+                    <a href="{{ $stepUrl }}"
+                       title="{{ $isFiltered ? 'Klik untuk tampilkan semua tahap' : 'Filter mahasiswa di tahap ' . $step['title'] }}"
+                       class="flex-fill text-center position-relative px-2 ta-roadmap-step text-decoration-none {{ $isFiltered ? 'rounded-3 py-1' : '' }}"
+                       style="{{ $isFiltered ? 'background: ' . $palette['bg'] . '; outline: 2px solid ' . $palette['text'] . ';' : '' }}">
                         @if(!$loop->last)
                             <div class="position-absolute top-0 start-50 w-100 {{ $hasStudents ? 'ta-roadmap-line-active' : '' }}"
                                  style="height: 4px; margin-top: 22px; z-index: 0; border-radius: 4px; {{ $lineStyle }}"></div>
@@ -142,7 +151,7 @@
                                 </span>
                             @endif
                         </div>
-                    </div>
+                    </a>
                 @endforeach
             </div>
         </div>

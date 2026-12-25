@@ -181,6 +181,20 @@ class TaSempro extends Model
         return $result;
     }
 
+    public static function activeRoadmapStepIndex(object $record): int
+    {
+        $steps = $record->roadmapSteps();
+        $lastIdx = max(0, count($steps) - 1);
+
+        foreach ($steps as $idx => $step) {
+            if (($step['status'] ?? '') === 'active') {
+                return $idx;
+            }
+        }
+
+        return $lastIdx;
+    }
+
     /**
      * Aggregate student counts per roadmap step across a collection of TA records.
      *
@@ -196,20 +210,12 @@ class TaSempro extends Model
             'count' => 0,
         ], $defaultSteps);
 
-        $lastIdx = count($summary) - 1;
-        if ($lastIdx < 0) {
+        if (empty($summary)) {
             return [];
         }
 
         foreach ($records as $record) {
-            $steps = $record->roadmapSteps();
-            $matchedIdx = $lastIdx;
-            foreach ($steps as $idx => $step) {
-                if (($step['status'] ?? '') === 'active') {
-                    $matchedIdx = $idx;
-                    break;
-                }
-            }
+            $matchedIdx = self::activeRoadmapStepIndex($record);
             if (isset($summary[$matchedIdx])) {
                 $summary[$matchedIdx]['count']++;
             }

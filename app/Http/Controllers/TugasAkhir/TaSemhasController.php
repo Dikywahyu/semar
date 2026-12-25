@@ -181,7 +181,7 @@ class TaSemhasController extends Controller
 
             $applications = (clone $baseQuery)
                 ->with(['mahasiswa', 'p1', 'p2', 'sempro.p1', 'sempro.p2', 'penilaians', 'actor'])
-                ->when($statusFilter, fn ($q) => $q->where('status', $statusFilter))
+                ->when($statusFilter && ! str_starts_with($statusFilter, 'step:'), fn ($q) => $q->where('status', $statusFilter))
                 ->when($searchFilter, function ($q) use ($searchFilter) {
                     $term = '%' . $searchFilter . '%';
                     $q->where(function ($sub) use ($term) {
@@ -191,6 +191,11 @@ class TaSemhasController extends Controller
                 })
                 ->latest()
                 ->get();
+
+            if ($statusFilter && str_starts_with($statusFilter, 'step:')) {
+                $targetStep = (int) substr($statusFilter, 5);
+                $applications = $applications->filter(fn (TaSemhas $row) => TaSempro::activeRoadmapStepIndex($row) === $targetStep)->values();
+            }
         }
 
         return view('tugas_akhir.semhas.index', [
