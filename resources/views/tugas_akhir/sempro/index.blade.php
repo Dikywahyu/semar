@@ -3,6 +3,7 @@
 @section('title', 'Seminar Proposal (Sempro)')
 
 @include('tugas_akhir.partials.select2_datatable_scripts')
+@include('tugas_akhir.partials.wizard_scripts')
 
 @section('content')
 <div class="container-fluid py-4">
@@ -53,25 +54,28 @@
                 $steps = $mySempro ? $mySempro->roadmapSteps() : \App\Models\TugasAkhir\TaSempro::resolveStepStates([
                     ['title' => 'Pengajuan & P1', 'subtitle' => 'Tema & Dospem 1', 'done' => false],
                     ['title' => 'Plotting & SK', 'subtitle' => 'P2, Penguji & SK', 'done' => false],
-                    ['title' => 'Kartu Konsultasi', 'subtitle' => 'Upload & ACC P1/P2', 'done' => false],
-                    ['title' => 'Jadwal & Undangan', 'subtitle' => 'Tanggal & Ruangan', 'done' => false],
+                    ['title' => 'Berkas & ACC', 'subtitle' => '6 Berkas & ACC P1/P2', 'done' => false],
+                    ['title' => 'Jadwal & Ruangan', 'subtitle' => '5 Sesi & 3 Ruang', 'done' => false],
                     ['title' => 'Penilaian Ujian', 'subtitle' => 'Sempro & Kompre', 'done' => false],
-                    ['title' => 'Berkas Akhir', 'subtitle' => 'Kesepakatan, Draft, Kartu Puas', 'done' => false],
-                    ['title' => 'Selesai Sempro', 'subtitle' => 'ACC P1, P2, PU', 'done' => false],
+                    ['title' => 'Berkas Pasca-Sempro', 'subtitle' => '5 Berkas Hasil', 'done' => false],
+                    ['title' => 'Selesai Sempro', 'subtitle' => 'Validasi Admin & Nilai', 'done' => false],
                 ]);
+                $defaultStep = collect($steps)->search(fn ($s) => $s['status'] === 'active');
+                if ($defaultStep === false) { $defaultStep = count($steps) - 1; }
             @endphp
 
             @include('tugas_akhir.partials.roadmap', [
                 'steps' => $steps,
-                'title' => 'Form Wizard Progres Sempro',
-                'subtitle' => 'Tahapan Seminar Proposal dari pengajuan judul hingga selesai',
+                'title' => 'Progres Seminar Proposal (Sempro)',
+                'subtitle' => 'Klik langkah pada alur untuk fokus mengisi tahap tersebut; ringkasan informasi tampil pada widget di bawah',
+                'wizardId' => 'semproWizard',
             ])
 
             @if(!$mySempro)
                 @include('tugas_akhir.partials.step_header', ['number' => 1, 'step' => $steps[0]])
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
                     <div class="card-header bg-transparent border-0 pt-4 px-4">
-                        <h5 class="fw-bold mb-0"><i class="ti ti-file-plus me-2 text-primary"></i>Tahap Awal: Pengajuan Judul, Tema & Dospem 1</h5>
+                        <h5 class="fw-bold mb-0"><i class="ti ti-file-plus me-2 text-primary"></i>Pengajuan Judul, Tema & Dospem 1</h5>
                     </div>
                     <div class="card-body px-4 pb-4">
                         <form method="POST" action="{{ route('ta.sempro.proposal.store') }}" class="row g-3">
@@ -107,90 +111,118 @@
                     </div>
                 </div>
             @else
-                <div class="row g-4 mb-4">
-                    {{-- Info Panel & SK --}}
-                    <div class="col-lg-5">
-                        @include('tugas_akhir.partials.step_header', ['number' => 2, 'step' => $steps[1]])
-                        <div class="card border-0 shadow-sm rounded-4 mb-3">
-                            <div class="card-body p-4">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
-                                    <div>
-                                        <span class="badge bg-primary-subtle text-primary mb-2">{{ strtoupper(str_replace('_', ' ', $mySempro->status)) }}</span>
-                                        <h5 class="fw-bold mb-1">{{ $mySempro->tema_keahlian }}</h5>
-                                        <div class="text-muted small">{{ $mySempro->judul ?? 'Judul belum diisi' }}</div>
-                                    </div>
+                {{-- WIDGET INFORMASI RINGKAS (HANYA INFORMASI) --}}
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-primary">
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <span class="small text-muted fw-semibold text-uppercase">Status & Judul</span>
                                     <form method="POST" action="{{ route('ta.sempro.destroy', $mySempro) }}" onsubmit="return confirm('Yakin ingin menghapus ajuan Sempro ini? Semua berkas terunggah akan ikut terhapus.')">
                                         @csrf @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="ti ti-trash me-1"></i> Hapus Ajuan</button>
+                                        <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2" title="Hapus Ajuan"><i class="ti ti-trash"></i></button>
                                     </form>
                                 </div>
-                                <hr>
-                                <ul class="list-unstyled small mb-3">
-                                    <li class="mb-2"><strong>Pembimbing 1 (P1):</strong> {{ $mySempro->p1?->nama_dosen ?? '-' }}</li>
-                                    <li class="mb-2"><strong>Pembimbing 2 (P2):</strong> {{ $mySempro->p2?->nama_dosen ?? 'Menunggu plotting Kaprodi' }}</li>
-                                    <li class="mb-2"><strong>Penguji (PU):</strong> {{ $mySempro->penguji?->nama_dosen ?? 'Menunggu plotting Kaprodi' }}</li>
-                                    <li class="mb-2"><strong>Nomor SK:</strong> {{ $mySempro->nomor_sk ?? '-' }}</li>
-                                    <li class="mb-2"><strong>Jadwal Ujian:</strong> {{ $mySempro->tanggal_ujian?->format('d-m-Y') ?? ($mySempro->tanggal_ujian_usulan?->format('d-m-Y') . ' (Usulan)') }} {{ $mySempro->waktu_ujian ? substr($mySempro->waktu_ujian, 0, 5) : '' }}</li>
-                                    <li><strong>Ruangan:</strong> {{ $mySempro->ruangan_ujian ?? 'Belum ditetapkan Admin' }}</li>
-                                </ul>
-
-                                @if($mySempro->acted_by)
-                                    <div class="alert alert-light border small py-2 mb-3">
-                                        <i class="ti ti-history me-1"></i> Terakhir dikelola atas nama mahasiswa oleh <strong>{{ $mySempro->actor?->name }}</strong> ({{ $mySempro->acted_as_role }})
-                                    </div>
-                                @endif
-
-                                <div class="d-flex flex-wrap gap-2">
+                                <span class="badge bg-primary-subtle text-primary mb-1">{{ strtoupper(str_replace('_', ' ', $mySempro->status)) }}</span>
+                                <div class="fw-bold text-dark small">{{ $mySempro->tema_keahlian }}</div>
+                                <div class="text-muted small text-truncate" title="{{ $mySempro->judul }}">{{ $mySempro->judul ?? 'Judul belum diisi' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-info">
+                            <div class="card-body p-3">
+                                <div class="small text-muted fw-semibold text-uppercase mb-1">Pembimbing & Penguji</div>
+                                <div class="small"><strong>P1:</strong> {{ $mySempro->p1?->nama_dosen ?? '-' }}</div>
+                                <div class="small"><strong>P2:</strong> {{ $mySempro->p2?->nama_dosen ?? 'Menunggu Kaprodi' }}</div>
+                                <div class="small"><strong>PU:</strong> {{ $mySempro->penguji?->nama_dosen ?? 'Menunggu Kaprodi' }}</div>
+                                <div class="small text-muted mt-1">SK: {{ $mySempro->nomor_sk ?? '-' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-warning">
+                            <div class="card-body p-3">
+                                <div class="small text-muted fw-semibold text-uppercase mb-1">Jadwal & Ruangan</div>
+                                <div class="fw-bold small text-dark">{{ $mySempro->tanggal_ujian?->format('d-m-Y') ?? 'Belum dijadwalkan' }}</div>
+                                <div class="small text-muted">{{ $mySempro->sesi_ujian ? (\App\Services\TugasAkhir\TaScheduleService::activeSessions()[$mySempro->sesi_ujian]['label'] ?? '') : '-' }}</div>
+                                <div class="small text-primary fw-semibold">{{ $mySempro->ruangan_ujian ?? '-' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-success">
+                            <div class="card-body p-3">
+                                <div class="small text-muted fw-semibold text-uppercase mb-1">Cetak & Nilai Resmi</div>
+                                <div class="d-flex flex-wrap gap-1 mb-2">
                                     @if($mySempro->p2_id && $mySempro->penguji_id)
-                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'sk']) }}" target="_blank" class="btn btn-sm btn-outline-primary">
-                                            <i class="ti ti-file-text me-1"></i> SK Sempro
-                                        </a>
+                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'sk']) }}" target="_blank" class="btn btn-xs btn-outline-primary py-0 px-2">SK</a>
                                     @endif
                                     @if($mySempro->undangan_terbit_at)
-                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'undangan']) }}" target="_blank" class="btn btn-sm btn-outline-info">
-                                            <i class="ti ti-mail me-1"></i> Undangan Sempro
-                                        </a>
+                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'undangan']) }}" target="_blank" class="btn btn-xs btn-outline-info py-0 px-2">Undangan</a>
                                     @endif
                                 </div>
-                                <div class="mt-3 pt-2 border-top">
-                                    <div class="small fw-bold mb-2 text-secondary">Download Template Formulir (Biodata Terisi Otomatis):</div>
-                                    <div class="d-flex flex-wrap gap-1">
-                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'penilaian-sempro']) }}" target="_blank" class="btn btn-sm btn-outline-dark">1. Penilaian Sempro</a>
-                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'ba-sempro']) }}" target="_blank" class="btn btn-sm btn-outline-dark">2. BA Sempro</a>
-                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'kesepakatan-sempro']) }}" target="_blank" class="btn btn-sm btn-outline-dark">3. Kesepakatan Bersama</a>
-                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'nilai-kompre']) }}" target="_blank" class="btn btn-sm btn-outline-dark">4. Nilai Kompre</a>
-                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'ba-komprehensif']) }}" target="_blank" class="btn btn-sm btn-outline-dark">5. BA Kompre</a>
-                                    </div>
-                                </div>
                                 @if($mySempro->status === 'selesai')
-                                    <div class="mt-3 p-3 rounded-3 bg-success-subtle border border-success-subtle">
-                                        <div class="fw-bold text-success small mb-1"><i class="ti ti-award me-1"></i> Nilai Resmi Sempro & Komprehensif</div>
-                                        <div class="small">
-                                            Rata-rata Sempro: <strong>{{ number_format((float)$mySempro->penilaiansPelaksanaan->avg('nilai'), 2) }}</strong>
-                                            ({{ \App\Services\TugasAkhir\TaScheduleService::convertScore((float)$mySempro->penilaiansPelaksanaan->avg('nilai'))['huruf'] }})
-                                            · Rata-rata Kompre: <strong>{{ number_format((float)$mySempro->penilaiansKomprehensif->avg('nilai'), 2) }}</strong>
-                                            ({{ \App\Services\TugasAkhir\TaScheduleService::convertScore((float)$mySempro->penilaiansKomprehensif->avg('nilai'))['huruf'] }})
-                                        </div>
+                                    <div class="small fw-bold text-success">
+                                        Sempro: {{ number_format((float)$mySempro->penilaiansPelaksanaan->avg('nilai'), 2) }} · Kompre: {{ number_format((float)$mySempro->penilaiansKomprehensif->avg('nilai'), 2) }}
                                     </div>
+                                @else
+                                    <div class="small text-muted">Nilai tampil setelah validasi Admin</div>
                                 @endif
                             </div>
                         </div>
                     </div>
+                </div>
 
-                    {{-- Pra-Ujian & Pasca-Ujian Uploads --}}
-                    <div class="col-lg-7">
-                        @include('tugas_akhir.partials.step_header', ['number' => 3, 'step' => $steps[2]])
-                        <div class="card border-0 shadow-sm rounded-4 mb-3">
+                {{-- AREA FORM FOKUS PER TAHAP --}}
+                <div data-wizard-id="semproWizard" data-default-step="{{ $defaultStep }}">
+                    {{-- Step 1: Pengajuan & P1 --}}
+                    <div class="wizard-step-pane d-none" data-wizard-id="semproWizard" data-step-index="0">
+                        @include('tugas_akhir.partials.step_header', ['number' => 1, 'step' => $steps[0]])
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
                             <div class="card-body p-4">
-                                <h6 class="fw-bold mb-3"><i class="ti ti-upload me-1 text-primary"></i> Tahap 2 (Pra-Ujian): 6 Berkas Pendaftaran & Jadwal</h6>
-                                <form method="POST" action="{{ route('ta.sempro.consultation.upload', $mySempro) }}" enctype="multipart/form-data" class="row g-2 mb-3">
+                                <h6 class="fw-bold mb-2 text-success"><i class="ti ti-circle-check me-1"></i> Pengajuan Judul & P1 Sudah Tersimpan</h6>
+                                <p class="small text-muted mb-3">Tema: <strong>{{ $mySempro->tema_keahlian }}</strong> · Pembimbing 1: <strong>{{ $mySempro->p1?->nama_dosen ?? '-' }}</strong></p>
+                                <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="1">Lanjut ke Langkah 2 →</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Step 2: Plotting & SK --}}
+                    <div class="wizard-step-pane d-none" data-wizard-id="semproWizard" data-step-index="1">
+                        @include('tugas_akhir.partials.step_header', ['number' => 2, 'step' => $steps[1]])
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                            <div class="card-body p-4">
+                                <h6 class="fw-bold mb-2"><i class="ti ti-users me-1 text-primary"></i> Plotting Pembimbing 2, Penguji & SK (Oleh Kaprodi)</h6>
+                                <p class="small text-muted mb-3">
+                                    P2: <strong>{{ $mySempro->p2?->nama_dosen ?? 'Menunggu Kaprodi' }}</strong> ·
+                                    Penguji: <strong>{{ $mySempro->penguji?->nama_dosen ?? 'Menunggu Kaprodi' }}</strong> ·
+                                    Nomor SK: <strong>{{ $mySempro->nomor_sk ?? '-' }}</strong>
+                                </p>
+                                <div class="d-flex gap-2">
+                                    @if($mySempro->p2_id && $mySempro->penguji_id)
+                                        <a href="{{ route('ta.sempro.print', [$mySempro, 'sk']) }}" target="_blank" class="btn btn-sm btn-outline-primary">Cetak SK Sempro</a>
+                                    @endif
+                                    <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="2">Lanjut ke Langkah 3 →</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Step 3: 6 Berkas Pendaftaran & ACC P1/P2 --}}
+                    <div class="wizard-step-pane d-none" data-wizard-id="semproWizard" data-step-index="2">
+                        @include('tugas_akhir.partials.step_header', ['number' => 3, 'step' => $steps[2]])
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                            <div class="card-body p-4">
+                                <h6 class="fw-bold mb-3"><i class="ti ti-upload me-1 text-primary"></i> Form Upload 6 Berkas Pendaftaran Sempro</h6>
+                                <form method="POST" action="{{ route('ta.sempro.consultation.upload', $mySempro) }}" enctype="multipart/form-data" class="row g-3">
                                     @csrf
                                     <div class="col-md-7">
-                                        <label class="form-label small mb-1">Judul Proposal</label>
+                                        <label class="form-label small fw-semibold mb-1">Judul Proposal</label>
                                         <input type="text" name="judul" class="form-control form-control-sm" value="{{ old('judul', $mySempro->judul) }}" placeholder="Judul Proposal">
                                     </div>
                                     <div class="col-md-5">
-                                        <label class="form-label small mb-1">Kelompok Bidang Keahlian (Kompre)</label>
+                                        <label class="form-label small fw-semibold mb-1">Kelompok Bidang Keahlian (Kompre)</label>
                                         <select name="bidang_keahlian_kompre" class="form-select form-select-sm">
                                             <option value="">-- Pilih Bidang --</option>
                                             @foreach(\App\Services\TugasAkhir\TaScheduleService::KOMPRE_FIELDS as $fld)
@@ -219,18 +251,28 @@
                                             @endif
                                         </div>
                                     @endforeach
-                                    <div class="col-12 mt-2 d-flex justify-content-between align-items-center">
+                                    <div class="col-12 d-flex justify-content-between align-items-center pt-2 border-top">
                                         <div class="small text-muted">
                                             ACC P1: {!! $mySempro->acc_konsultasi_p1 ? '<span class="text-success fw-bold">ACC</span>' : '<span class="text-warning">Menunggu</span>' !!}
                                             · ACC P2: {!! $mySempro->acc_konsultasi_p2 ? '<span class="text-success fw-bold">ACC</span>' : '<span class="text-warning">Menunggu</span>' !!}
                                         </div>
-                                        <button type="submit" class="btn btn-sm btn-primary">Simpan Berkas Pendaftaran</button>
+                                        <div class="d-flex gap-2">
+                                            <button type="submit" class="btn btn-sm btn-primary">Simpan Berkas Pendaftaran</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="3">Langkah 4 →</button>
+                                        </div>
                                     </div>
                                 </form>
+                            </div>
+                        </div>
+                    </div>
 
-                                <hr>
-                                @include('tugas_akhir.partials.step_header', ['number' => 4, 'step' => $steps[3]])
-                                <form method="POST" action="{{ route('ta.sempro.schedule.propose', $mySempro) }}" class="row g-2 align-items-end">
+                    {{-- Step 4: Jadwal & Ruangan --}}
+                    <div class="wizard-step-pane d-none" data-wizard-id="semproWizard" data-step-index="3">
+                        @include('tugas_akhir.partials.step_header', ['number' => 4, 'step' => $steps[3]])
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                            <div class="card-body p-4">
+                                <h6 class="fw-bold mb-3"><i class="ti ti-calendar-event me-1 text-primary"></i> Form Pilih Jadwal & Ruangan Sempro</h6>
+                                <form method="POST" action="{{ route('ta.sempro.schedule.propose', $mySempro) }}" class="row g-3 align-items-end">
                                     @csrf
                                     <div class="col-md-4">
                                         <label class="form-label small mb-1">Tanggal Ujian</label>
@@ -245,7 +287,7 @@
                                             @endforeach
                                         </select>
                                     </div>
-                                    <div class="col-md-2">
+                                    <div class="col-md-4">
                                         <label class="form-label small mb-1">Ruangan</label>
                                         <select name="ruangan_ujian" class="form-select form-select-sm" required>
                                             @foreach(\App\Services\TugasAkhir\TaScheduleService::activeRooms() as $rm)
@@ -253,18 +295,48 @@
                                             @endforeach
                                         </select>
                                     </div>
-                                    <div class="col-md-2">
-                                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Pilih Jadwal</button>
+                                    <div class="col-12 d-flex justify-content-between align-items-center pt-2 border-top">
+                                        @if($mySempro->undangan_terbit_at)
+                                            <a href="{{ route('ta.sempro.print', [$mySempro, 'undangan']) }}" target="_blank" class="btn btn-sm btn-outline-info">Cetak Undangan Ujian</a>
+                                        @else
+                                            <span class="small text-muted">Pilih jadwal setelah ACC P1 & P2</span>
+                                        @endif
+                                        <div class="d-flex gap-2">
+                                            <button type="submit" class="btn btn-sm btn-primary">Pilih Jadwal & Ruangan</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="4">Langkah 5 →</button>
+                                        </div>
                                     </div>
                                 </form>
                             </div>
                         </div>
+                    </div>
 
-                        @include('tugas_akhir.partials.step_header', ['number' => 6, 'step' => $steps[5]])
-                        <div class="card border-0 shadow-sm rounded-4">
+                    {{-- Step 5: Penilaian Ujian & Download 5 Template --}}
+                    <div class="wizard-step-pane d-none" data-wizard-id="semproWizard" data-step-index="4">
+                        @include('tugas_akhir.partials.step_header', ['number' => 5, 'step' => $steps[4]])
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
                             <div class="card-body p-4">
-                                <h6 class="fw-bold mb-3"><i class="ti ti-files me-1 text-success"></i> Tahap 3 (Pasca-Ujian): Upload 5 Berkas Pasca-Sempro</h6>
-                                <form method="POST" action="{{ route('ta.sempro.final.upload', $mySempro) }}" enctype="multipart/form-data" class="row g-2">
+                                <h6 class="fw-bold mb-2"><i class="ti ti-printer me-1 text-info"></i> Download 5 Template Formulir (Biodata Terisi Otomatis)</h6>
+                                <p class="small text-muted mb-3">Gunakan formulir di bawah saat pelaksanaan ujian Sempro & Komprehensif. Dosen P1, P2, dan Penguji menginput nilai melalui panel dosen.</p>
+                                <div class="d-flex flex-wrap gap-2 mb-3">
+                                    <a href="{{ route('ta.sempro.print', [$mySempro, 'penilaian-sempro']) }}" target="_blank" class="btn btn-sm btn-outline-dark">1. Penilaian Sempro</a>
+                                    <a href="{{ route('ta.sempro.print', [$mySempro, 'ba-sempro']) }}" target="_blank" class="btn btn-sm btn-outline-dark">2. BA Sempro</a>
+                                    <a href="{{ route('ta.sempro.print', [$mySempro, 'kesepakatan-sempro']) }}" target="_blank" class="btn btn-sm btn-outline-dark">3. Kesepakatan Bersama</a>
+                                    <a href="{{ route('ta.sempro.print', [$mySempro, 'nilai-kompre']) }}" target="_blank" class="btn btn-sm btn-outline-dark">4. Nilai Kompre</a>
+                                    <a href="{{ route('ta.sempro.print', [$mySempro, 'ba-komprehensif']) }}" target="_blank" class="btn btn-sm btn-outline-dark">5. BA Kompre</a>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="5">Lanjut ke Langkah 6 →</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Step 6: Upload 5 Berkas Pasca-Sempro --}}
+                    <div class="wizard-step-pane d-none" data-wizard-id="semproWizard" data-step-index="5">
+                        @include('tugas_akhir.partials.step_header', ['number' => 6, 'step' => $steps[5]])
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                            <div class="card-body p-4">
+                                <h6 class="fw-bold mb-3"><i class="ti ti-files me-1 text-success"></i> Form Upload 5 Berkas Pasca-Sempro</h6>
+                                <form method="POST" action="{{ route('ta.sempro.final.upload', $mySempro) }}" enctype="multipart/form-data" class="row g-3">
                                     @csrf
                                     @php
                                         $postDocs = [
@@ -284,13 +356,32 @@
                                             @endif
                                         </div>
                                     @endforeach
-                                    <div class="col-12 mt-2 d-flex justify-content-between align-items-center">
-                                        <div class="small">
-                                            Validasi Admin: {!! $mySempro->validasi_admin_selesai ? '<span class="badge bg-success">Selesai</span>' : '<span class="badge bg-secondary">Menunggu</span>' !!}
-                                        </div>
+                                    <div class="col-12 d-flex justify-content-end gap-2 pt-2 border-top">
                                         <button type="submit" class="btn btn-sm btn-success">Upload Berkas Pasca-Sempro</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="6">Langkah 7 →</button>
                                     </div>
                                 </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Step 7: Selesai & Nilai Resmi --}}
+                    <div class="wizard-step-pane d-none" data-wizard-id="semproWizard" data-step-index="6">
+                        @include('tugas_akhir.partials.step_header', ['number' => 7, 'step' => $steps[6]])
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                            <div class="card-body p-4">
+                                <h6 class="fw-bold mb-2"><i class="ti ti-award me-1 text-success"></i> Status Validasi Admin & Nilai Resmi</h6>
+                                @if($mySempro->status === 'selesai')
+                                    <div class="alert alert-success mb-0">
+                                        <strong>Sempro Selesai!</strong>
+                                        Rata-rata Sempro: <strong>{{ number_format((float)$mySempro->penilaiansPelaksanaan->avg('nilai'), 2) }}</strong>
+                                        ({{ \App\Services\TugasAkhir\TaScheduleService::convertScore((float)$mySempro->penilaiansPelaksanaan->avg('nilai'))['huruf'] }}) ·
+                                        Rata-rata Kompre: <strong>{{ number_format((float)$mySempro->penilaiansKomprehensif->avg('nilai'), 2) }}</strong>
+                                        ({{ \App\Services\TugasAkhir\TaScheduleService::convertScore((float)$mySempro->penilaiansKomprehensif->avg('nilai'))['huruf'] }})
+                                    </div>
+                                @else
+                                    <div class="alert alert-secondary mb-0">Menunggu validasi Admin dan kelengkapan nilai dari P1, P2, dan Penguji.</div>
+                                @endif
                             </div>
                         </div>
                     </div>

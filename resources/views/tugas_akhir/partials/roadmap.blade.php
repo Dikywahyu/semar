@@ -1,4 +1,4 @@
-@props(['steps' => [], 'title' => 'Roadmap Progres Tugas Akhir', 'subtitle' => 'Ikuti tahapan secara berurutan hingga selesai'])
+@props(['steps' => [], 'title' => 'Progres Tugas Akhir', 'subtitle' => 'Klik langkah pada alur di bawah untuk fokus pada tahap yang sedang dikerjakan', 'wizardId' => 'taWizard'])
 
 @php
     $totalSteps = count($steps);
@@ -47,7 +47,11 @@
                                 : 'background: #f1f5f9; color: #64748b; border: 2px solid #cbd5e1;');
                         $lineColor = $isDone ? 'linear-gradient(90deg, #10b981, #3b82f6)' : '#e2e8f0';
                     @endphp
-                    <div class="flex-fill text-center position-relative px-2">
+                    <div class="flex-fill text-center position-relative px-2 wizard-step-trigger"
+                         data-wizard-id="{{ $wizardId }}"
+                         data-step-index="{{ $idx }}"
+                         role="button"
+                         style="cursor: pointer;">
                         @if(!$loop->last)
                             <div class="position-absolute top-0 start-50 w-100"
                                  style="height: 4px; margin-top: 20px; z-index: 0; background: {{ $lineColor }}; border-radius: 4px;"></div>

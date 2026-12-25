@@ -3,6 +3,7 @@
 @section('title', 'Seminar Hasil (Semhas)')
 
 @include('tugas_akhir.partials.select2_datatable_scripts')
+@include('tugas_akhir.partials.wizard_scripts')
 
 @section('content')
 <div class="container-fluid py-4">
@@ -51,37 +52,82 @@
             @else
             @php
                 $steps = $mySemhas ? $mySemhas->roadmapSteps() : \App\Models\TugasAkhir\TaSempro::resolveStepStates([
-                    ['title' => 'Upload Syarat', 'subtitle' => 'SS Capstone & Sempro', 'done' => false],
-                    ['title' => 'Verifikasi & P1/P2', 'subtitle' => 'Koordinator & Kaprodi', 'done' => false],
-                    ['title' => 'Draft Semhas', 'subtitle' => 'Bab 1-5 & ACC P1/P2', 'done' => false],
-                    ['title' => 'Pelaksanaan & Nilai', 'subtitle' => 'Nilai, Hadir, Saran', 'done' => false],
-                    ['title' => 'ACC Akhir', 'subtitle' => 'P1, P2 & Kaprodi', 'done' => false],
-                    ['title' => 'Bukti Selesai', 'subtitle' => 'Terbit oleh Super Admin', 'done' => false],
+                    ['title' => 'Berkas Pendaftaran', 'subtitle' => '7 Berkas Semhas', 'done' => false],
+                    ['title' => 'Validasi Super Admin', 'subtitle' => 'Verifikasi & P1/P2', 'done' => false],
+                    ['title' => 'Jadwal Tersinkron', 'subtitle' => '5 Sesi & 3 Ruang', 'done' => false],
+                    ['title' => 'Berkas Pasca-Semhas', 'subtitle' => '5 Berkas Hasil', 'done' => false],
+                    ['title' => 'Nilai P1 & P2', 'subtitle' => 'Input Super Admin', 'done' => false],
+                    ['title' => 'Selesai Semhas', 'subtitle' => 'Status & Rekap Nilai', 'done' => false],
                 ]);
+                $defaultStep = collect($steps)->search(fn ($s) => $s['status'] === 'active');
+                if ($defaultStep === false) { $defaultStep = count($steps) - 1; }
             @endphp
 
             @include('tugas_akhir.partials.roadmap', [
                 'steps' => $steps,
-                'title' => 'Form Wizard Progres Semhas',
-                'subtitle' => 'Tahapan Seminar Hasil dari berkas pendaftaran hingga nilai keluar',
+                'title' => 'Progres Seminar Hasil (Semhas)',
+                'subtitle' => 'Klik langkah pada alur untuk fokus mengisi tahap tersebut; ringkasan informasi tampil pada widget di bawah',
+                'wizardId' => 'semhasWizard',
             ])
 
-            <div class="row g-4 mb-4">
-                {{-- Tahap Awal: Upload Syarat --}}
-                <div class="col-lg-6">
-                    @include('tugas_akhir.partials.step_header', ['number' => 1, 'step' => $steps[0]])
-                    <div class="card border-0 shadow-sm rounded-4 mb-3">
-                        <div class="card-body p-4">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h5 class="fw-bold mb-0"><i class="ti ti-upload me-2 text-primary"></i>Tahap 1: 7 Berkas Pendaftaran Semhas</h5>
-                                @if($mySemhas)
+            @if($mySemhas)
+                {{-- WIDGET INFORMASI RINGKAS --}}
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-primary">
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <span class="small text-muted fw-semibold text-uppercase">Status & Judul</span>
                                     <form method="POST" action="{{ route('ta.semhas.destroy', $mySemhas) }}" onsubmit="return confirm('Hapus ajuan Semhas ini beserta seluruh berkasnya?')">
                                         @csrf @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="ti ti-trash me-1"></i> Hapus Ajuan</button>
+                                        <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2" title="Hapus Ajuan"><i class="ti ti-trash"></i></button>
                                     </form>
-                                @endif
+                                </div>
+                                <span class="badge {{ $mySemhas->status === 'selesai' ? 'bg-success' : 'bg-primary-subtle text-primary' }} mb-1">{{ strtoupper(str_replace('_', ' ', $mySemhas->status)) }}</span>
+                                <div class="text-muted small text-truncate" title="{{ $mySemhas->judul }}">{{ $mySemhas->judul ?? '-' }}</div>
                             </div>
-                            <form method="POST" action="{{ route('ta.semhas.requirements.store') }}" enctype="multipart/form-data" class="row g-2">
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-info">
+                            <div class="card-body p-3">
+                                <div class="small text-muted fw-semibold text-uppercase mb-1">Pembimbing Semhas</div>
+                                <div class="small"><strong>P1:</strong> {{ $mySemhas->p1?->nama_dosen ?? '-' }}</div>
+                                <div class="small"><strong>P2:</strong> {{ $mySemhas->p2?->nama_dosen ?? '-' }}</div>
+                                <div class="small text-muted mt-1">Verifikasi: {{ $mySemhas->isVerified() ? 'Sudah' : 'Menunggu' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-warning">
+                            <div class="card-body p-3">
+                                <div class="small text-muted fw-semibold text-uppercase mb-1">Jadwal & Ruangan</div>
+                                <div class="fw-bold small text-dark">{{ $mySemhas->tanggal_ujian?->format('d-m-Y') ?? 'Belum dijadwalkan' }}</div>
+                                <div class="small text-muted">{{ $mySemhas->sesi_ujian ? (\App\Services\TugasAkhir\TaScheduleService::activeSessions()[$mySemhas->sesi_ujian]['label'] ?? '') : '-' }}</div>
+                                <div class="small text-primary fw-semibold">{{ $mySemhas->ruangan_ujian ?? '-' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-success">
+                            <div class="card-body p-3">
+                                <div class="small text-muted fw-semibold text-uppercase mb-1">Nilai P1 & P2</div>
+                                <div class="small">P1: <strong>{{ $mySemhas->penilaians->firstWhere('evaluator_role', 'P1')?->nilai ?? '-' }}</strong> · P2: <strong>{{ $mySemhas->penilaians->firstWhere('evaluator_role', 'P2')?->nilai ?? '-' }}</strong></div>
+                                <div class="fw-bold text-success mt-1">Rata-rata: {{ $mySemhas->averageScore() ?? '-' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            <div data-wizard-id="semhasWizard" data-default-step="{{ $mySemhas ? $defaultStep : 0 }}">
+                {{-- Step 1: 7 Berkas Pendaftaran --}}
+                <div class="wizard-step-pane d-none" data-wizard-id="semhasWizard" data-step-index="0">
+                    @include('tugas_akhir.partials.step_header', ['number' => 1, 'step' => $steps[0]])
+                    <div class="card border-0 shadow-sm rounded-4 mb-4">
+                        <div class="card-body p-4">
+                            <h6 class="fw-bold mb-3"><i class="ti ti-upload me-2 text-primary"></i>Form Upload 7 Berkas Pendaftaran Semhas</h6>
+                            <form method="POST" action="{{ route('ta.semhas.requirements.store') }}" enctype="multipart/form-data" class="row g-3">
                                 @csrf
                                 <div class="col-12">
                                     <label class="form-label small fw-semibold">Judul Tugas Akhir / Semhas</label>
@@ -99,7 +145,7 @@
                                     ];
                                 @endphp
                                 @foreach($semhasRegDocs as $field => [$label, $pathVal, $accept])
-                                    <div class="col-md-6">
+                                    <div class="col-md-4">
                                         <label class="form-label small fw-semibold mb-1">{{ $label }}</label>
                                         <input type="file" name="{{ $field }}" class="form-control form-control-sm" accept="{{ $accept }}">
                                         @if($pathVal)
@@ -109,30 +155,64 @@
                                         @endif
                                     </div>
                                 @endforeach
-                                <div class="col-12 mt-2">
+                                <div class="col-12 d-flex justify-content-end gap-2 pt-2 border-top">
                                     <button type="submit" class="btn btn-primary btn-sm">Simpan Berkas Pendaftaran</button>
+                                    @if($mySemhas)
+                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="1">Langkah 2 →</button>
+                                    @endif
                                 </div>
                             </form>
-
-                            @if($mySemhas)
-                                <hr>
-                                <div class="small">
-                                    <div><strong>Validasi & Jadwal:</strong> {{ $mySemhas->tanggal_ujian?->format('d-m-Y') ?? 'Belum dijadwalkan' }} {{ $mySemhas->sesi_ujian ? '· ' . (\App\Services\TugasAkhir\TaScheduleService::activeSessions()[$mySemhas->sesi_ujian]['label'] ?? '') : '' }} {{ $mySemhas->ruangan_ujian ? '· ' . $mySemhas->ruangan_ujian : '' }}</div>
-                                    <div><strong>P1 Semhas:</strong> {{ $mySemhas->p1?->nama_dosen ?? '-' }} · <strong>P2 Semhas:</strong> {{ $mySemhas->p2?->nama_dosen ?? '-' }}</div>
-                                </div>
-                            @endif
                         </div>
                     </div>
                 </div>
 
-                {{-- Pasca-Semhas Upload & Nilai --}}
-                <div class="col-lg-6">
-                    @if($mySemhas)
-                        @include('tugas_akhir.partials.step_header', ['number' => 4, 'step' => $steps[3]])
-                        <div class="card border-0 shadow-sm rounded-4 mb-3">
+                @if($mySemhas)
+                    {{-- Step 2: Validasi Super Admin --}}
+                    <div class="wizard-step-pane d-none" data-wizard-id="semhasWizard" data-step-index="1">
+                        @include('tugas_akhir.partials.step_header', ['number' => 2, 'step' => $steps[1]])
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
                             <div class="card-body p-4">
-                                <h6 class="fw-bold mb-3"><i class="ti ti-files me-1 text-primary"></i> Tahap 2: Upload 5 Berkas Pasca-Semhas</h6>
-                                <form method="POST" action="{{ route('ta.semhas.post-exam.upload', $mySemhas) }}" enctype="multipart/form-data" class="row g-2">
+                                <h6 class="fw-bold mb-2"><i class="ti ti-shield-check me-1 text-primary"></i> Status Validasi & Penetapan P1/P2</h6>
+                                <p class="small text-muted mb-3">
+                                    Verifikasi Koordinator: <strong>{{ $mySemhas->verifikasi_koordinator ? 'Sudah' : 'Menunggu' }}</strong> ·
+                                    Verifikasi Kaprodi: <strong>{{ $mySemhas->verifikasi_kaprodi ? 'Sudah' : 'Menunggu' }}</strong> ·
+                                    P1: <strong>{{ $mySemhas->p1?->nama_dosen ?? '-' }}</strong> ·
+                                    P2: <strong>{{ $mySemhas->p2?->nama_dosen ?? '-' }}</strong>
+                                </p>
+                                <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="2">Lanjut ke Langkah 3 →</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Step 3: Jadwal Tersinkron --}}
+                    <div class="wizard-step-pane d-none" data-wizard-id="semhasWizard" data-step-index="2">
+                        @include('tugas_akhir.partials.step_header', ['number' => 3, 'step' => $steps[2]])
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                            <div class="card-body p-4">
+                                <h6 class="fw-bold mb-2"><i class="ti ti-calendar me-1 text-info"></i> Jadwal Ujian Semhas (Ditetapkan Super Admin)</h6>
+                                <p class="small text-muted mb-3">
+                                    Tanggal: <strong>{{ $mySemhas->tanggal_ujian?->format('d-m-Y') ?? 'Belum dijadwalkan' }}</strong> ·
+                                    Sesi: <strong>{{ $mySemhas->sesi_ujian ? (\App\Services\TugasAkhir\TaScheduleService::activeSessions()[$mySemhas->sesi_ujian]['label'] ?? '') : '-' }}</strong> ·
+                                    Ruangan: <strong>{{ $mySemhas->ruangan_ujian ?? '-' }}</strong>
+                                </p>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <a href="{{ route('ta.semhas.print', [$mySemhas, 'penilaian']) }}" target="_blank" class="btn btn-sm btn-outline-primary">Cetak Penilaian</a>
+                                    <a href="{{ route('ta.semhas.print', [$mySemhas, 'daftar-hadir']) }}" target="_blank" class="btn btn-sm btn-outline-secondary">Cetak Daftar Hadir</a>
+                                    <a href="{{ route('ta.semhas.print', [$mySemhas, 'saran-rekomendasi']) }}" target="_blank" class="btn btn-sm btn-outline-info">Cetak Saran & Rekomendasi</a>
+                                    <a href="{{ route('ta.semhas.print', [$mySemhas, 'berita-acara']) }}" target="_blank" class="btn btn-sm btn-outline-dark">Cetak Berita Acara</a>
+                                    <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="3">Lanjut ke Langkah 4 →</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Step 4: Upload 5 Berkas Pasca-Semhas --}}
+                    <div class="wizard-step-pane d-none" data-wizard-id="semhasWizard" data-step-index="3">
+                        @include('tugas_akhir.partials.step_header', ['number' => 4, 'step' => $steps[3]])
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                            <div class="card-body p-4">
+                                <h6 class="fw-bold mb-3"><i class="ti ti-files me-1 text-primary"></i> Form Upload 5 Berkas Pasca-Semhas</h6>
+                                <form method="POST" action="{{ route('ta.semhas.post-exam.upload', $mySemhas) }}" enctype="multipart/form-data" class="row g-3">
                                     @csrf
                                     @php
                                         $semhasPostDocs = [
@@ -144,7 +224,7 @@
                                         ];
                                     @endphp
                                     @foreach($semhasPostDocs as $field => [$label, $pathVal])
-                                        <div class="col-md-6">
+                                        <div class="col-md-4">
                                             <label class="form-label small mb-1">{{ $label }}</label>
                                             <input type="file" name="{{ $field }}" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
                                             @if($pathVal)
@@ -152,58 +232,37 @@
                                             @endif
                                         </div>
                                     @endforeach
-                                    <div class="col-12 mt-2">
+                                    <div class="col-12 d-flex justify-content-end gap-2 pt-2 border-top">
                                         <button type="submit" class="btn btn-sm btn-primary">Upload Berkas Pasca-Semhas</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="4">Langkah 5 →</button>
                                     </div>
                                 </form>
                             </div>
                         </div>
+                    </div>
 
-                        @include('tugas_akhir.partials.step_header', ['number' => 5, 'step' => $steps[4]])
-                        <div class="card border-0 shadow-sm rounded-4">
-                            <div class="card-body p-4">
-                                <h6 class="fw-bold mb-2"><i class="ti ti-award me-1 text-success"></i> Nilai Seminar Hasil & Dokumen</h6>
-                                <div class="row g-2 mb-3">
-                                    <div class="col-4">
-                                        <div class="p-2 rounded-3 bg-light text-center">
-                                            <div class="small text-muted">Nilai P1</div>
-                                            <div class="fw-bold fs-5">{{ $mySemhas->penilaians->firstWhere('evaluator_role', 'P1')?->nilai ?? '-' }}</div>
-                                        </div>
+                    {{-- Step 5 & 6: Nilai & Selesai --}}
+                    @foreach([4 => 'Nilai P1 & P2 (Input Super Admin)', 5 => 'Status Selesai & Bukti Penyelesaian'] as $sIdx => $sTitle)
+                        <div class="wizard-step-pane d-none" data-wizard-id="semhasWizard" data-step-index="{{ $sIdx }}">
+                            @include('tugas_akhir.partials.step_header', ['number' => $sIdx + 1, 'step' => $steps[$sIdx]])
+                            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                                <div class="card-body p-4">
+                                    <h6 class="fw-bold mb-3"><i class="ti ti-award me-1 text-success"></i> {{ $sTitle }}</h6>
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-4"><div class="p-2 rounded-3 bg-light text-center"><div class="small text-muted">Nilai P1</div><div class="fw-bold fs-5">{{ $mySemhas->penilaians->firstWhere('evaluator_role', 'P1')?->nilai ?? '-' }}</div></div></div>
+                                        <div class="col-4"><div class="p-2 rounded-3 bg-light text-center"><div class="small text-muted">Nilai P2</div><div class="fw-bold fs-5">{{ $mySemhas->penilaians->firstWhere('evaluator_role', 'P2')?->nilai ?? '-' }}</div></div></div>
+                                        <div class="col-4"><div class="p-2 rounded-3 bg-primary-subtle text-center"><div class="small text-primary">Rata-rata</div><div class="fw-bold fs-5 text-primary">{{ $mySemhas->averageScore() ?? '-' }}</div></div></div>
                                     </div>
-                                    <div class="col-4">
-                                        <div class="p-2 rounded-3 bg-light text-center">
-                                            <div class="small text-muted">Nilai P2</div>
-                                            <div class="fw-bold fs-5">{{ $mySemhas->penilaians->firstWhere('evaluator_role', 'P2')?->nilai ?? '-' }}</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-4">
-                                        <div class="p-2 rounded-3 bg-primary-subtle text-center">
-                                            <div class="small text-primary">Rata-rata</div>
-                                            <div class="fw-bold fs-5 text-primary">{{ $mySemhas->averageScore() ?? '-' }}</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="small mb-3">
-                                    ACC Akhir:
-                                    P1 {!! $mySemhas->acc_akhir_p1 ? '<span class="badge bg-success">ACC</span>' : '<span class="badge bg-secondary">Belum</span>' !!}
-                                    P2 {!! $mySemhas->acc_akhir_p2 ? '<span class="badge bg-success">ACC</span>' : '<span class="badge bg-secondary">Belum</span>' !!}
-                                    Kaprodi {!! $mySemhas->acc_akhir_kaprodi ? '<span class="badge bg-success">ACC</span>' : '<span class="badge bg-secondary">Belum</span>' !!}
-                                </div>
-                                <div class="d-flex flex-wrap gap-2">
-                                    <a href="{{ route('ta.semhas.print', [$mySemhas, 'penilaian']) }}" target="_blank" class="btn btn-sm btn-outline-primary">Penilaian</a>
-                                    <a href="{{ route('ta.semhas.print', [$mySemhas, 'daftar-hadir']) }}" target="_blank" class="btn btn-sm btn-outline-secondary">Daftar Hadir</a>
-                                    <a href="{{ route('ta.semhas.print', [$mySemhas, 'saran-rekomendasi']) }}" target="_blank" class="btn btn-sm btn-outline-info">Saran & Rekomendasi</a>
-                                    <a href="{{ route('ta.semhas.print', [$mySemhas, 'berita-acara']) }}" target="_blank" class="btn btn-sm btn-outline-dark">Berita Acara</a>
                                     @if($mySemhas->bukti_selesai_terbit_at)
                                         <a href="{{ route('ta.semhas.print', [$mySemhas, 'bukti-selesai']) }}" target="_blank" class="btn btn-sm btn-success">
-                                            <i class="ti ti-certificate me-1"></i> Bukti Penyelesaian Semhas
+                                            <i class="ti ti-certificate me-1"></i> Cetak Bukti Penyelesaian Semhas
                                         </a>
                                     @endif
                                 </div>
                             </div>
                         </div>
-                    @endif
-                </div>
+                    @endforeach
+                @endif
             </div>
             @endif
         @endif

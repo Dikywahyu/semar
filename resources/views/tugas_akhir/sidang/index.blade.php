@@ -3,6 +3,7 @@
 @section('title', 'Sidang Tugas Akhir / Skripsi')
 
 @include('tugas_akhir.partials.select2_datatable_scripts')
+@include('tugas_akhir.partials.wizard_scripts')
 
 @section('content')
 <div class="container-fluid py-4">
@@ -51,36 +52,82 @@
             @else
             @php
                 $steps = $mySidang ? $mySidang->roadmapSteps() : \App\Models\TugasAkhir\TaSempro::resolveStepStates([
-                    ['title' => 'Syarat & Draft TA', 'subtitle' => 'SS Semhas, Artikel, Draft', 'done' => false],
-                    ['title' => 'ACC Pembimbing', 'subtitle' => 'Persetujuan P1 & P2', 'done' => false],
-                    ['title' => 'Verifikasi & Jadwal', 'subtitle' => 'Admin & Siap Ujian', 'done' => false],
-                    ['title' => 'Pelaksanaan & Berkas', 'subtitle' => 'Luaran, Final PDF, Kartu Puas', 'done' => false],
-                    ['title' => 'Selesai Sidang TA', 'subtitle' => 'ACC P1, P2 & Penguji', 'done' => false],
+                    ['title' => 'Berkas Pendaftaran', 'subtitle' => '9 Wajib + Artikel Opsional', 'done' => false],
+                    ['title' => 'Verifikasi & Jadwal', 'subtitle' => 'Super Admin (Tersinkron)', 'done' => false],
+                    ['title' => 'Berkas Pasca-Sidang', 'subtitle' => '5 Berkas Hasil Sidang', 'done' => false],
+                    ['title' => 'Nilai Ujian & Luaran', 'subtitle' => 'P1, P2 & Penguji', 'done' => false],
+                    ['title' => 'Status LULUS', 'subtitle' => 'Penetapan Super Admin', 'done' => false],
                 ]);
+                $defaultStep = collect($steps)->search(fn ($s) => $s['status'] === 'active');
+                if ($defaultStep === false) { $defaultStep = count($steps) - 1; }
             @endphp
 
             @include('tugas_akhir.partials.roadmap', [
                 'steps' => $steps,
-                'title' => 'Form Wizard Progres Sidang Akhir',
-                'subtitle' => 'Tahapan Sidang Tugas Akhir dari berkas pendaftaran hingga status LULUS',
+                'title' => 'Progres Sidang Tugas Akhir',
+                'subtitle' => 'Klik langkah pada alur untuk fokus mengisi tahap tersebut; ringkasan informasi tampil pada widget di bawah',
+                'wizardId' => 'sidangWizard',
             ])
 
-            <div class="row g-4 mb-4">
-                {{-- Tahap Awal --}}
-                <div class="col-lg-6">
-                    @include('tugas_akhir.partials.step_header', ['number' => 1, 'step' => $steps[0]])
-                    <div class="card border-0 shadow-sm rounded-4 mb-3">
-                        <div class="card-body p-4">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h5 class="fw-bold mb-0"><i class="ti ti-file-upload me-2 text-primary"></i>Tahap 1: Berkas Pendaftaran Sidang Akhir</h5>
-                                @if($mySidang)
+            @if($mySidang)
+                {{-- WIDGET INFORMASI RINGKAS --}}
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-primary">
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <span class="small text-muted fw-semibold text-uppercase">Status & Judul</span>
                                     <form method="POST" action="{{ route('ta.sidang.destroy', $mySidang) }}" onsubmit="return confirm('Hapus ajuan Sidang TA ini beserta seluruh berkasnya?')">
                                         @csrf @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="ti ti-trash me-1"></i> Hapus Ajuan</button>
+                                        <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2" title="Hapus Ajuan"><i class="ti ti-trash"></i></button>
                                     </form>
-                                @endif
+                                </div>
+                                <span class="badge {{ $mySidang->status === 'lulus' ? 'bg-success' : 'bg-primary-subtle text-primary' }} mb-1">{{ strtoupper(str_replace('_', ' ', $mySidang->status)) }}</span>
+                                <div class="text-muted small text-truncate" title="{{ $mySidang->judul }}">{{ $mySidang->judul ?? '-' }}</div>
                             </div>
-                            <form method="POST" action="{{ route('ta.sidang.initial.store') }}" enctype="multipart/form-data" class="row g-2">
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-info">
+                            <div class="card-body p-3">
+                                <div class="small text-muted fw-semibold text-uppercase mb-1">Panel Sidang TA</div>
+                                <div class="small"><strong>P1:</strong> {{ $mySidang->p1?->nama_dosen ?? '-' }}</div>
+                                <div class="small"><strong>P2:</strong> {{ $mySidang->p2?->nama_dosen ?? '-' }}</div>
+                                <div class="small"><strong>PU:</strong> {{ $mySidang->penguji?->nama_dosen ?? '-' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-warning">
+                            <div class="card-body p-3">
+                                <div class="small text-muted fw-semibold text-uppercase mb-1">Jadwal & Ruangan</div>
+                                <div class="fw-bold small text-dark">{{ $mySidang->tanggal_ujian?->format('d-m-Y') ?? 'Belum dijadwalkan' }}</div>
+                                <div class="small text-muted">{{ $mySidang->sesi_ujian ? (\App\Services\TugasAkhir\TaScheduleService::activeSessions()[$mySidang->sesi_ujian]['label'] ?? '') : '-' }}</div>
+                                <div class="small text-primary fw-semibold">{{ $mySidang->ruangan_ujian ?? '-' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-success">
+                            <div class="card-body p-3">
+                                <div class="small text-muted fw-semibold text-uppercase mb-1">Nilai Ujian & Luaran</div>
+                                <div class="small">Ujian: <strong>{{ $mySidang->penilaiansUjian->isNotEmpty() ? number_format((float)$mySidang->penilaiansUjian->avg('nilai'), 2) : '-' }}</strong></div>
+                                <div class="small">Luaran: <strong>{{ $mySidang->penilaiansLuaran->isNotEmpty() ? number_format((float)$mySidang->penilaiansLuaran->avg('nilai'), 2) : '-' }}</strong></div>
+                                <div class="small text-muted mt-1">Verifikasi Admin: {{ $mySidang->verifikasi_admin ? 'Sudah' : 'Menunggu' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            <div data-wizard-id="sidangWizard" data-default-step="{{ $mySidang ? $defaultStep : 0 }}">
+                {{-- Step 1: Berkas Pendaftaran --}}
+                <div class="wizard-step-pane d-none" data-wizard-id="sidangWizard" data-step-index="0">
+                    @include('tugas_akhir.partials.step_header', ['number' => 1, 'step' => $steps[0]])
+                    <div class="card border-0 shadow-sm rounded-4 mb-4">
+                        <div class="card-body p-4">
+                            <h6 class="fw-bold mb-3"><i class="ti ti-file-upload me-2 text-primary"></i>Form Upload Berkas Pendaftaran Sidang Akhir</h6>
+                            <form method="POST" action="{{ route('ta.sidang.initial.store') }}" enctype="multipart/form-data" class="row g-3">
                                 @csrf
                                 <div class="col-12">
                                     <label class="form-label small fw-semibold">Judul Tugas Akhir / Skripsi</label>
@@ -102,53 +149,53 @@
                                     ];
                                 @endphp
                                 @foreach($sidangRegDocs as $field => [$label, $pathVal, $accept])
-                                    <div class="col-md-6">
+                                    <div class="col-md-4">
                                         <label class="form-label small fw-semibold mb-1">{{ $label }}</label>
                                         <input type="file" name="{{ $field }}" class="form-control form-control-sm" accept="{{ $accept }}">
                                         @if($pathVal)<a class="small" href="{{ route('ta.file', ['path' => $pathVal]) }}" target="_blank">Lihat File</a>@else<span class="small text-muted">Belum ada</span>@endif
                                     </div>
                                 @endforeach
-                                <div class="col-12 mt-2">
+                                <div class="col-12 d-flex justify-content-end gap-2 pt-2 border-top">
                                     <button type="submit" class="btn btn-primary btn-sm">Simpan Berkas Pendaftaran</button>
+                                    @if($mySidang)
+                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="sidangWizard" data-target-step="1">Langkah 2 →</button>
+                                    @endif
                                 </div>
                             </form>
-
-                            @if($mySidang)
-                                <hr>
-                                <div class="small">
-                                    <div><strong>Status:</strong> <span class="badge {{ $mySidang->status === 'lulus' ? 'bg-success' : 'bg-primary' }}">{{ strtoupper(str_replace('_', ' ', $mySidang->status)) }}</span></div>
-                                    <div class="mt-1"><strong>Verifikasi Admin:</strong> {{ $mySidang->verifikasi_admin ? '✅ Terverifikasi' : '⏳ Menunggu' }}</div>
-                                    <div><strong>Panel:</strong> P1: {{ $mySidang->p1?->nama_dosen ?? '-' }} | P2: {{ $mySidang->p2?->nama_dosen ?? '-' }} | PU: {{ $mySidang->penguji?->nama_dosen ?? '-' }}</div>
-                                    <div><strong>Jadwal & Ruang:</strong> {{ $mySidang->tanggal_ujian?->format('d-m-Y') ?? '-' }} {{ $mySidang->sesi_ujian ? '· ' . (\App\Services\TugasAkhir\TaScheduleService::activeSessions()[$mySidang->sesi_ujian]['label'] ?? '') : '' }} {{ $mySidang->ruangan_ujian ? '· ' . $mySidang->ruangan_ujian : '' }}</div>
-                                </div>
-                            @endif
                         </div>
                     </div>
                 </div>
 
-                {{-- Template Otomatis & Berkas Penyelesaian --}}
-                <div class="col-lg-6">
-                    @if($mySidang)
+                @if($mySidang)
+                    {{-- Step 2: Verifikasi, Jadwal & Template --}}
+                    <div class="wizard-step-pane d-none" data-wizard-id="sidangWizard" data-step-index="1">
                         @include('tugas_akhir.partials.step_header', ['number' => 2, 'step' => $steps[1]])
-                        <div class="card border-0 shadow-sm rounded-4 mb-3">
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
                             <div class="card-body p-4">
-                                <h6 class="fw-bold mb-2"><i class="ti ti-template me-1 text-info"></i> Download Template Otomatis (Biodata Terisi)</h6>
-                                <p class="small text-muted mb-2">Template resmi masih dalam proses finalisasi; tautan berikut sudah terisi otomatis nama mahasiswa, P1, P2, dan Penguji.</p>
-                                <div class="d-flex flex-wrap gap-2">
+                                <h6 class="fw-bold mb-2"><i class="ti ti-template me-1 text-info"></i> Verifikasi Jadwal & Download Template Otomatis</h6>
+                                <p class="small text-muted mb-3">
+                                    Verifikasi Admin: <strong>{{ $mySidang->verifikasi_admin ? 'Terverifikasi' : 'Menunggu' }}</strong> ·
+                                    Jadwal: <strong>{{ $mySidang->tanggal_ujian?->format('d-m-Y') ?? '-' }} {{ $mySidang->ruangan_ujian ? '· ' . $mySidang->ruangan_ujian : '' }}</strong>
+                                </p>
+                                <div class="d-flex flex-wrap gap-2 mb-3">
                                     <a href="{{ route('ta.sidang.template', [$mySidang, 'berita-acara']) }}" target="_blank" class="btn btn-sm btn-outline-primary">1. Berita Acara</a>
                                     <a href="{{ route('ta.sidang.template', [$mySidang, 'nilai-sidang']) }}" target="_blank" class="btn btn-sm btn-outline-success">2. Nilai Sidang</a>
                                     <a href="{{ route('ta.sidang.template', [$mySidang, 'nilai-luaran']) }}" target="_blank" class="btn btn-sm btn-outline-info">3. Nilai Luaran</a>
                                     <a href="{{ route('ta.sidang.template', [$mySidang, 'permintaan-revisi']) }}" target="_blank" class="btn btn-sm btn-outline-warning">4. Permintaan Revisi</a>
                                     <a href="{{ route('ta.sidang.template', [$mySidang, 'pernyataan-kesediaan-revisi']) }}" target="_blank" class="btn btn-sm btn-outline-dark">5. Pernyataan Kesediaan Revisi</a>
                                 </div>
+                                <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="sidangWizard" data-target-step="2">Lanjut ke Langkah 3 →</button>
                             </div>
                         </div>
+                    </div>
 
+                    {{-- Step 3: Upload 5 Berkas Pasca-Sidang --}}
+                    <div class="wizard-step-pane d-none" data-wizard-id="sidangWizard" data-step-index="2">
                         @include('tugas_akhir.partials.step_header', ['number' => 3, 'step' => $steps[2]])
-                        <div class="card border-0 shadow-sm rounded-4">
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
                             <div class="card-body p-4">
-                                <h6 class="fw-bold mb-3"><i class="ti ti-certificate me-1 text-success"></i> Tahap 2: Upload Berkas Pasca-Sidang</h6>
-                                <form method="POST" action="{{ route('ta.sidang.final.upload', $mySidang) }}" enctype="multipart/form-data" class="row g-2">
+                                <h6 class="fw-bold mb-3"><i class="ti ti-certificate me-1 text-success"></i> Form Upload 5 Berkas Pasca-Sidang</h6>
+                                <form method="POST" action="{{ route('ta.sidang.final.upload', $mySidang) }}" enctype="multipart/form-data" class="row g-3">
                                     @csrf
                                     @php
                                         $sidangPostDocs = [
@@ -161,20 +208,40 @@
                                         ];
                                     @endphp
                                     @foreach($sidangPostDocs as $field => [$label, $pathVal])
-                                        <div class="col-md-6">
+                                        <div class="col-md-4">
                                             <label class="form-label small mb-1">{{ $label }}</label>
                                             <input type="file" name="{{ $field }}" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
                                             @if($pathVal)<a class="small" href="{{ route('ta.file', ['path' => $pathVal]) }}" target="_blank">File terunggah</a>@endif
                                         </div>
                                     @endforeach
-                                    <div class="col-12 mt-2 d-flex justify-content-end">
+                                    <div class="col-12 d-flex justify-content-end gap-2 pt-2 border-top">
                                         <button type="submit" class="btn btn-sm btn-success">Upload Berkas Pasca-Sidang</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="sidangWizard" data-target-step="3">Langkah 4 →</button>
                                     </div>
                                 </form>
                             </div>
                         </div>
-                    @endif
-                </div>
+                    </div>
+
+                    {{-- Step 4 & 5: Nilai & Status LULUS --}}
+                    @foreach([3 => 'Nilai Ujian & Luaran (P1, P2, Penguji)', 4 => 'Penetapan Status LULUS'] as $sIdx => $sTitle)
+                        <div class="wizard-step-pane d-none" data-wizard-id="sidangWizard" data-step-index="{{ $sIdx }}">
+                            @include('tugas_akhir.partials.step_header', ['number' => $sIdx + 1, 'step' => $steps[$sIdx]])
+                            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                                <div class="card-body p-4">
+                                    <h6 class="fw-bold mb-3"><i class="ti ti-trophy me-1 text-success"></i> {{ $sTitle }}</h6>
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-6"><div class="p-3 rounded-3 bg-light text-center"><div class="small text-muted">Rata-rata Nilai Ujian</div><div class="fw-bold fs-4">{{ $mySidang->penilaiansUjian->isNotEmpty() ? number_format((float)$mySidang->penilaiansUjian->avg('nilai'), 2) : '-' }}</div></div></div>
+                                        <div class="col-6"><div class="p-3 rounded-3 bg-light text-center"><div class="small text-muted">Rata-rata Nilai Luaran</div><div class="fw-bold fs-4">{{ $mySidang->penilaiansLuaran->isNotEmpty() ? number_format((float)$mySidang->penilaiansLuaran->avg('nilai'), 2) : '-' }}</div></div></div>
+                                    </div>
+                                    <div class="alert {{ $mySidang->status === 'lulus' ? 'alert-success' : 'alert-secondary' }} mb-0">
+                                        Status Saat Ini: <strong>{{ strtoupper(str_replace('_', ' ', $mySidang->status)) }}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                @endif
             </div>
             @endif
         @endif
