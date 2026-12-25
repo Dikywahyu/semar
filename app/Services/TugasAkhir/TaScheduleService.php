@@ -2,9 +2,12 @@
 
 namespace App\Services\TugasAkhir;
 
+use App\Models\TugasAkhir\TaRuangan;
 use App\Models\TugasAkhir\TaSemhas;
 use App\Models\TugasAkhir\TaSempro;
+use App\Models\TugasAkhir\TaSesi;
 use App\Models\TugasAkhir\TaSidang;
+use Illuminate\Support\Facades\Schema;
 
 class TaScheduleService
 {
@@ -35,15 +38,71 @@ class TaScheduleService
         'Tanah dan Bahan Material',
     ];
 
+    /**
+     * Active room names from ta_ruangans master (falls back to ROOMS constant).
+     *
+     * @return array<int, string>
+     */
+    public static function activeRooms(): array
+    {
+        try {
+            if (Schema::hasTable('ta_ruangans')) {
+                $rooms = TaRuangan::query()->where('aktif', true)->orderBy('nama_ruangan')->pluck('nama_ruangan')->all();
+                if (! empty($rooms)) {
+                    return $rooms;
+                }
+            }
+        } catch (\Throwable) {
+            // Fallback when DB/table is unavailable
+        }
+
+        return self::ROOMS;
+    }
+
+    /**
+     * Active sessions from ta_sesis master (falls back to SESSIONS constant).
+     *
+     * @return array<int, array{sesi: int, label: string, start: string, end: string}>
+     */
+    public static function activeSessions(): array
+    {
+        try {
+            if (Schema::hasTable('ta_sesis')) {
+                $rows = TaSesi::query()->where('aktif', true)->orderBy('urutan')->get();
+                if ($rows->isNotEmpty()) {
+                    $result = [];
+                    foreach ($rows as $row) {
+                        $result[$row->urutan] = [
+                            'sesi' => $row->urutan,
+                            'label' => $row->label,
+                            'start' => substr((string) $row->jam_mulai, 0, 5),
+                            'end' => substr((string) $row->jam_selesai, 0, 5),
+                        ];
+                    }
+
+                    return $result;
+                }
+            }
+        } catch (\Throwable) {
+            // Fallback when DB/table is unavailable
+        }
+
+        return self::SESSIONS;
+    }
+
     public function sessionStart(int $sesi): ?string
     {
-        return self::SESSIONS[$sesi]['start'] ?? null;
+        $sessions = self::activeSessions();
+
+        return $sessions[$sesi]['start'] ?? null;
     }
 
     public function sessionLabel(?int $sesi): string
     {
-        return $sesi && isset(self::SESSIONS[$sesi])
-            ? self::SESSIONS[$sesi]['label']
+        $sessions = self::activeSessions();
+
+        return $sesi && isset($sessions[$sesi])
+            ? $sessions[$sesi]['label']
             : '-';
     }
 

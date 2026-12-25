@@ -61,22 +61,21 @@
                 ]);
             @endphp
 
-            @include('tugas_akhir.partials.roadmap', ['steps' => $steps])
-
             @if(!$mySempro)
+                @include('tugas_akhir.partials.step_header', ['number' => 1, 'step' => $steps[0]])
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
                     <div class="card-header bg-transparent border-0 pt-4 px-4">
-                        <h5 class="fw-bold mb-0"><i class="ti ti-file-plus me-2 text-primary"></i>Tahap Awal: Pengajuan Tema & Dospem 1</h5>
+                        <h5 class="fw-bold mb-0"><i class="ti ti-file-plus me-2 text-primary"></i>Tahap Awal: Pengajuan Judul, Tema & Dospem 1</h5>
                     </div>
                     <div class="card-body px-4 pb-4">
                         <form method="POST" action="{{ route('ta.sempro.proposal.store') }}" class="row g-3">
                             @csrf
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold">Tema Keahlian</label>
-                                <input type="text" name="tema_keahlian" class="form-control" placeholder="Mis. AI, Jaringan, RPL..." required>
+                                <input type="text" name="tema_keahlian" class="form-control" placeholder="Mis. Struktur, Keairan, Transportasi..." required>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label fw-semibold">Rencana Judul (Opsional)</label>
+                                <label class="form-label fw-semibold">Judul Proposal</label>
                                 <input type="text" name="judul" class="form-control" placeholder="Judul awal proposal...">
                             </div>
                             <div class="col-md-4">
@@ -95,7 +94,7 @@
                             </div>
                             <div class="col-12">
                                 <button type="submit" class="btn btn-primary" @disabled($availableP1->isEmpty())>
-                                    <i class="ti ti-send me-1"></i> Ajukan Sempro
+                                    <i class="ti ti-send me-1"></i> Ajukan Judul
                                 </button>
                             </div>
                         </form>
@@ -105,7 +104,8 @@
                 <div class="row g-4 mb-4">
                     {{-- Info Panel & SK --}}
                     <div class="col-lg-5">
-                        <div class="card border-0 shadow-sm rounded-4 h-100">
+                        @include('tugas_akhir.partials.step_header', ['number' => 2, 'step' => $steps[1]])
+                        <div class="card border-0 shadow-sm rounded-4 mb-3">
                             <div class="card-body p-4">
                                 <div class="d-flex justify-content-between align-items-start mb-3">
                                     <div>
@@ -113,6 +113,10 @@
                                         <h5 class="fw-bold mb-1">{{ $mySempro->tema_keahlian }}</h5>
                                         <div class="text-muted small">{{ $mySempro->judul ?? 'Judul belum diisi' }}</div>
                                     </div>
+                                    <form method="POST" action="{{ route('ta.sempro.destroy', $mySempro) }}" onsubmit="return confirm('Yakin ingin menghapus ajuan Sempro ini? Semua berkas terunggah akan ikut terhapus.')">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="ti ti-trash me-1"></i> Hapus Ajuan</button>
+                                    </form>
                                 </div>
                                 <hr>
                                 <ul class="list-unstyled small mb-3">
@@ -169,6 +173,7 @@
 
                     {{-- Pra-Ujian & Pasca-Ujian Uploads --}}
                     <div class="col-lg-7">
+                        @include('tugas_akhir.partials.step_header', ['number' => 3, 'step' => $steps[2]])
                         <div class="card border-0 shadow-sm rounded-4 mb-3">
                             <div class="card-body p-4">
                                 <h6 class="fw-bold mb-3"><i class="ti ti-upload me-1 text-primary"></i> Tahap 2 (Pra-Ujian): 6 Berkas Pendaftaran & Jadwal</h6>
@@ -218,6 +223,7 @@
                                 </form>
 
                                 <hr>
+                                @include('tugas_akhir.partials.step_header', ['number' => 4, 'step' => $steps[3]])
                                 <form method="POST" action="{{ route('ta.sempro.schedule.propose', $mySempro) }}" class="row g-2 align-items-end">
                                     @csrf
                                     <div class="col-md-4">
@@ -228,7 +234,7 @@
                                         <label class="form-label small mb-1">Sesi (Per Jam)</label>
                                         <select name="sesi_ujian" class="form-select form-select-sm" required>
                                             <option value="">-- Pilih Sesi --</option>
-                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::SESSIONS as $sKey => $sInfo)
+                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::activeSessions() as $sKey => $sInfo)
                                                 <option value="{{ $sKey }}" @selected($mySempro->sesi_ujian === $sKey)>{{ $sInfo['label'] }}</option>
                                             @endforeach
                                         </select>
@@ -236,7 +242,7 @@
                                     <div class="col-md-2">
                                         <label class="form-label small mb-1">Ruangan</label>
                                         <select name="ruangan_ujian" class="form-select form-select-sm" required>
-                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::ROOMS as $rm)
+                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::activeRooms() as $rm)
                                                 <option value="{{ $rm }}" @selected($mySempro->ruangan_ujian === $rm)>{{ $rm }}</option>
                                             @endforeach
                                         </select>
@@ -248,6 +254,7 @@
                             </div>
                         </div>
 
+                        @include('tugas_akhir.partials.step_header', ['number' => 6, 'step' => $steps[5]])
                         <div class="card border-0 shadow-sm rounded-4">
                             <div class="card-body p-4">
                                 <h6 class="fw-bold mb-3"><i class="ti ti-files me-1 text-success"></i> Tahap 3 (Pasca-Ujian): Upload 5 Berkas Pasca-Sempro</h6>
@@ -405,19 +412,79 @@
                                                         <button class="btn btn-sm btn-success">ACC Akhir</button>
                                                     </form>
                                                 @endif
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#filesModal{{ $row->id }}">
+                                                    <i class="ti ti-folders me-1"></i>Berkas
+                                                </button>
                                                 @if(auth()->user()->hasAnyRole(['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi']))
                                                     <form method="POST" action="{{ route('ta.sempro.admin.finish', $row) }}">
                                                         @csrf
                                                         <button class="btn btn-sm btn-dark">Validasi & Selesai</button>
                                                     </form>
                                                 @endif
-                                                <a href="{{ route('ta.sempro.print', [$row, 'sk']) }}" target="_blank" class="btn btn-sm btn-light">SK</a>
-                                                @if($row->undangan_terbit_at)
-                                                    <a href="{{ route('ta.sempro.print', [$row, 'undangan']) }}" target="_blank" class="btn btn-sm btn-light">Undangan</a>
+                                                @if(auth()->user()->hasRole('Super Admin'))
+                                                    <form method="POST" action="{{ route('ta.sempro.destroy', $row) }}" onsubmit="return confirm('Hapus ajuan Sempro {{ $row->mahasiswa?->nama_mahasiswa }}?')">
+                                                        @csrf @method('DELETE')
+                                                        <button class="btn btn-sm btn-outline-danger"><i class="ti ti-trash"></i></button>
+                                                    </form>
                                                 @endif
+                                                <div class="btn-group btn-group-sm">
+                                                    <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown">Cetak</button>
+                                                    <ul class="dropdown-menu">
+                                                        <li><a class="dropdown-item" href="{{ route('ta.sempro.print', [$row, 'sk']) }}" target="_blank">SK Sempro</a></li>
+                                                        @if($row->undangan_terbit_at)
+                                                            <li><a class="dropdown-item" href="{{ route('ta.sempro.print', [$row, 'undangan']) }}" target="_blank">Undangan Ujian</a></li>
+                                                        @endif
+                                                        <li><hr class="dropdown-divider"></li>
+                                                        <li><a class="dropdown-item" href="{{ route('ta.sempro.print', [$row, 'penilaian-sempro']) }}" target="_blank">1. Penilaian Sempro</a></li>
+                                                        <li><a class="dropdown-item" href="{{ route('ta.sempro.print', [$row, 'ba-sempro']) }}" target="_blank">2. BA Sempro</a></li>
+                                                        <li><a class="dropdown-item" href="{{ route('ta.sempro.print', [$row, 'kesepakatan-sempro']) }}" target="_blank">3. Kesepakatan Bersama</a></li>
+                                                        <li><a class="dropdown-item" href="{{ route('ta.sempro.print', [$row, 'nilai-kompre']) }}" target="_blank">4. Nilai Kompre</a></li>
+                                                        <li><a class="dropdown-item" href="{{ route('ta.sempro.print', [$row, 'ba-komprehensif']) }}" target="_blank">5. BA Kompre</a></li>
+                                                    </ul>
+                                                </div>
                                             </div>
                                         </td>
                                     </tr>
+
+                                    {{-- Modal Semua Berkas Mahasiswa --}}
+                                    <div class="modal fade" id="filesModal{{ $row->id }}" tabindex="-1">
+                                        <div class="modal-dialog modal-lg">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h6 class="modal-title fw-bold">Seluruh Berkas Sempro — {{ $row->mahasiswa?->nama_mahasiswa }}</h6>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <table class="table table-sm align-middle mb-0">
+                                                        <thead><tr><th>Berkas</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+                                                        <tbody>
+                                                            @foreach([
+                                                                'Kartu Konsultasi' => $row->kartu_konsultasi_path,
+                                                                'Transkrip Akademik' => $row->transkrip_path,
+                                                                'Draft Proposal' => $row->draft_proposal_path,
+                                                                'KRS' => $row->krs_path,
+                                                                'Cek Plagiasi' => $row->cek_plagiasi_path,
+                                                                'Bukti Pembayaran' => $row->bukti_pembayaran_path,
+                                                                'Pasca: Penilaian Pelaksanaan' => $row->penilaian_pelaksanaan_path,
+                                                                'Pasca: Berita Acara Sempro' => $row->berita_acara_sempro_path,
+                                                                'Pasca: Kesepakatan Bersama' => $row->kesepakatan_bersama_path,
+                                                                'Pasca: Nilai Komprehensif' => $row->nilai_kompre_path,
+                                                                'Pasca: BA Komprehensif' => $row->berita_acara_kompre_path,
+                                                            ] as $docLabel => $docPath)
+                                                                <tr>
+                                                                    <td class="small fw-semibold">{{ $docLabel }}</td>
+                                                                    <td><span class="badge {{ $docPath ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ $docPath ? 'Sudah Diunggah' : 'Belum Ada' }}</span></td>
+                                                                    <td class="text-end">
+                                                                        @if($docPath)<a href="{{ route('ta.file', ['path' => $docPath]) }}" target="_blank" class="btn btn-sm btn-info text-white py-0 px-2">Buka File</a>@else-@endif
+                                                                    </td>
+                                                                </tr>
+                                                            @endforeach
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
 
                                     {{-- Modal Plotting --}}
                                     <div class="modal fade" id="plotModal{{ $row->id }}" tabindex="-1">
@@ -468,7 +535,7 @@
                                                     <div class="col-6">
                                                         <label class="form-label small">Sesi (Per Jam)</label>
                                                         <select name="sesi_ujian" class="form-select" required>
-                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::SESSIONS as $sKey => $sInfo)
+                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::activeSessions() as $sKey => $sInfo)
                                                                 <option value="{{ $sKey }}" @selected($row->sesi_ujian === $sKey)>{{ $sInfo['label'] }}</option>
                                                             @endforeach
                                                         </select>
@@ -476,7 +543,7 @@
                                                     <div class="col-6">
                                                         <label class="form-label small">Ruangan Ujian</label>
                                                         <select name="ruangan_ujian" class="form-select" required>
-                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::ROOMS as $rm)
+                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::activeRooms() as $rm)
                                                                 <option value="{{ $rm }}" @selected($row->ruangan_ujian === $rm)>{{ $rm }}</option>
                                                             @endforeach
                                                         </select>

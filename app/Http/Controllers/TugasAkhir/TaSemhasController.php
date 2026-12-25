@@ -12,6 +12,7 @@ use App\Services\TugasAkhir\TaContextService;
 use App\Services\TugasAkhir\TaScheduleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -291,8 +292,8 @@ class TaSemhasController extends Controller
 
         $validated = $request->validate([
             'tanggal_ujian' => ['required', 'date'],
-            'sesi_ujian' => ['required', 'integer', Rule::in(array_keys(TaScheduleService::SESSIONS))],
-            'ruangan_ujian' => ['required', 'string', Rule::in(TaScheduleService::ROOMS)],
+            'sesi_ujian' => ['required', 'integer', Rule::in(array_keys(TaScheduleService::activeSessions()))],
+            'ruangan_ujian' => ['required', 'string', Rule::in(TaScheduleService::activeRooms())],
         ]);
 
         $sesi = (int) $validated['sesi_ujian'];
@@ -498,6 +499,34 @@ class TaSemhasController extends Controller
         ]);
 
         return back()->with('success', 'Bukti Penyelesaian Semhas berhasil diterbitkan.');
+    }
+
+    public function destroy(Request $request, TaSemhas $semhas): RedirectResponse
+    {
+        $isSuperAdmin = $this->context->isSuperAdmin($request->user());
+        if (! $isSuperAdmin) {
+            $this->authorizeStudentOrActAs($request, $semhas->mahasiswa_registrasi_id);
+        }
+
+        $fileCols = [
+            'ss_capstone_path', 'ss_sempro_path', 'kartu_konsultasi_path', 'transkrip_path',
+            'krs_path', 'bukti_pembayaran_path', 'draft_semhas_path', 'form_pendaftaran_path',
+            'berita_acara_path', 'penilaian_semhas_path', 'saran_rekomendasi_path', 'daftar_hadir_path',
+        ];
+        foreach ($fileCols as $col) {
+            if ($semhas->{$col} && Storage::disk('public')->exists($semhas->{$col})) {
+                Storage::disk('public')->delete($semhas->{$col});
+            }
+        }
+
+        TaPenilaian::query()
+            ->where('stage', 'semhas')
+            ->where('stage_record_id', $semhas->id)
+            ->delete();
+
+        $semhas->delete();
+
+        return back()->with('success', 'Ajuan Semhas berhasil dihapus.');
     }
 
     public function printDocument(Request $request, TaSemhas $semhas, string $type)

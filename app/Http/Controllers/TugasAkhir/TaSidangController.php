@@ -13,6 +13,7 @@ use App\Services\TugasAkhir\TaContextService;
 use App\Services\TugasAkhir\TaScheduleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -239,8 +240,8 @@ class TaSidangController extends Controller
             'penguji_id' => ['required', 'string', Rule::exists('dosens', 'id_dosen')->where('aktif', true)],
             'nomor_sk' => ['nullable', 'string', 'max:120'],
             'tanggal_ujian' => ['required', 'date'],
-            'sesi_ujian' => ['required', 'integer', Rule::in(array_keys(TaScheduleService::SESSIONS))],
-            'ruangan_ujian' => ['required', 'string', Rule::in(TaScheduleService::ROOMS)],
+            'sesi_ujian' => ['required', 'integer', Rule::in(array_keys(TaScheduleService::activeSessions()))],
+            'ruangan_ujian' => ['required', 'string', Rule::in(TaScheduleService::activeRooms())],
         ]);
 
         if ($validated['p1_id'] === $validated['p2_id'] || in_array($validated['penguji_id'], [$validated['p1_id'], $validated['p2_id']], true)) {
@@ -428,6 +429,37 @@ class TaSidangController extends Controller
         }
 
         return back()->with('success', 'ACC Akhir Sidang TA berhasil disimpan.');
+    }
+
+    public function destroy(Request $request, TaSidang $sidang): RedirectResponse
+    {
+        $isSuperAdmin = $this->context->isSuperAdmin($request->user());
+        if (! $isSuperAdmin) {
+            $this->authorizeStudentOrActAs($request, $sidang->mahasiswa_registrasi_id);
+        }
+
+        $fileCols = [
+            'ss_semhas_path', 'bukti_artikel_path', 'draft_ta_path', 'bukti_pembayaran_path',
+            'ktp_path', 'ijazah_legalisir_path', 'transkrip_path', 'krs_path',
+            'kartu_konsultasi_path', 'sertifikat_toefl_path', 'sertifikat_komputer_path',
+            'berita_acara_path', 'nilai_sidang_path', 'nilai_luaran_path',
+            'permintaan_revisi_path', 'pernyataan_kesediaan_revisi_path',
+            'luaran_ta_path', 'final_ta_pdf_path', 'kartu_puas_path',
+        ];
+        foreach ($fileCols as $col) {
+            if ($sidang->{$col} && Storage::disk('public')->exists($sidang->{$col})) {
+                Storage::disk('public')->delete($sidang->{$col});
+            }
+        }
+
+        TaPenilaian::query()
+            ->whereIn('stage', ['sidang_ta', 'sidang_ta_ujian', 'sidang_ta_luaran'])
+            ->where('stage_record_id', $sidang->id)
+            ->delete();
+
+        $sidang->delete();
+
+        return back()->with('success', 'Ajuan Sidang Tugas Akhir berhasil dihapus.');
     }
 
     public function downloadTemplate(Request $request, TaSidang $sidang, string $type)

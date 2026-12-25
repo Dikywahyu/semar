@@ -16,6 +16,7 @@ use App\Services\TugasAkhir\TaQuotaService;
 use App\Services\TugasAkhir\TaScheduleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -346,8 +347,8 @@ class TaSemproController extends Controller
 
         $validated = $request->validate([
             'tanggal_ujian' => ['required', 'date'],
-            'sesi_ujian' => ['required', 'integer', Rule::in(array_keys(TaScheduleService::SESSIONS))],
-            'ruangan_ujian' => ['required', 'string', Rule::in(TaScheduleService::ROOMS)],
+            'sesi_ujian' => ['required', 'integer', Rule::in(array_keys(TaScheduleService::activeSessions()))],
+            'ruangan_ujian' => ['required', 'string', Rule::in(TaScheduleService::activeRooms())],
         ]);
 
         $sesi = (int) $validated['sesi_ujian'];
@@ -378,8 +379,8 @@ class TaSemproController extends Controller
 
         $validated = $request->validate([
             'tanggal_ujian' => ['required', 'date'],
-            'sesi_ujian' => ['required', 'integer', Rule::in(array_keys(TaScheduleService::SESSIONS))],
-            'ruangan_ujian' => ['required', 'string', Rule::in(TaScheduleService::ROOMS)],
+            'sesi_ujian' => ['required', 'integer', Rule::in(array_keys(TaScheduleService::activeSessions()))],
+            'ruangan_ujian' => ['required', 'string', Rule::in(TaScheduleService::activeRooms())],
         ]);
 
         $sesi = (int) $validated['sesi_ujian'];
@@ -531,6 +532,35 @@ class TaSemproController extends Controller
         ]);
 
         return back()->with('success', 'Berkas Sempro divalidasi dan status diubah menjadi Selesai. Nilai kini tampil di halaman mahasiswa.');
+    }
+
+    public function destroy(Request $request, TaSempro $sempro): RedirectResponse
+    {
+        $isSuperAdmin = $this->context->isSuperAdmin($request->user());
+        if (! $isSuperAdmin) {
+            $this->authorizeStudentOrActAs($request, $sempro->mahasiswa_registrasi_id);
+        }
+
+        $fileCols = [
+            'kartu_konsultasi_path', 'transkrip_path', 'draft_proposal_path', 'krs_path',
+            'cek_plagiasi_path', 'bukti_pembayaran_path', 'penilaian_pelaksanaan_path',
+            'berita_acara_sempro_path', 'kesepakatan_bersama_path', 'nilai_kompre_path',
+            'berita_acara_kompre_path', 'draft_final_path', 'kartu_puas_path',
+        ];
+        foreach ($fileCols as $col) {
+            if ($sempro->{$col} && Storage::disk('public')->exists($sempro->{$col})) {
+                Storage::disk('public')->delete($sempro->{$col});
+            }
+        }
+
+        TaPenilaian::query()
+            ->whereIn('stage', ['sempro_pelaksanaan', 'sempro_komprehensif'])
+            ->where('stage_record_id', $sempro->id)
+            ->delete();
+
+        $sempro->delete();
+
+        return back()->with('success', 'Ajuan Sempro berhasil dihapus.');
     }
 
     public function printDocument(Request $request, TaSempro $sempro, string $type)

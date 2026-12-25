@@ -31,7 +31,8 @@
     @include('tugas_akhir.partials.print_page_open')
 
     @php
-        $sesi = $sidang->sesi_ujian ? (\App\Services\TugasAkhir\TaScheduleService::SESSIONS[$sidang->sesi_ujian]['label'] ?? '') : ($sidang->waktu_ujian ? substr($sidang->waktu_ujian, 0, 5) : '-');
+        $activeSessions = \App\Services\TugasAkhir\TaScheduleService::activeSessions();
+        $sesi = $sidang->sesi_ujian ? ($activeSessions[$sidang->sesi_ujian]['label'] ?? '') : ($sidang->waktu_ujian ? substr($sidang->waktu_ujian, 0, 5) : '-');
     @endphp
 
     <h1>

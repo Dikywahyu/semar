@@ -33,8 +33,9 @@
     @include('tugas_akhir.partials.print_page_open')
 
     @php
-        $sesiLabel = \App\Services\TugasAkhir\TaScheduleService::SESSIONS[$sempro->sesi_ujian]['start'] ?? ($sempro->waktu_ujian ? substr($sempro->waktu_ujian, 0, 5) : '-');
-        $sesiEnd = \App\Services\TugasAkhir\TaScheduleService::SESSIONS[$sempro->sesi_ujian]['end'] ?? '';
+        $activeSessions = \App\Services\TugasAkhir\TaScheduleService::activeSessions();
+        $sesiLabel = $activeSessions[$sempro->sesi_ujian]['start'] ?? ($sempro->waktu_ujian ? substr($sempro->waktu_ujian, 0, 5) : '-');
+        $sesiEnd = $activeSessions[$sempro->sesi_ujian]['end'] ?? '';
         $waktuTeks = $sesiEnd ? "{$sesiLabel} – {$sesiEnd} WIB" : $sesiLabel;
         $prodiName = $sempro->mahasiswa?->nama_program_studi ?: 'Teknik Sipil';
         $pelaksanaanScores = $sempro->penilaiansPelaksanaan;
@@ -73,11 +74,9 @@
         <tr><td class="lbl">NIM</td><td class="sep">:</td><td>{{ $sempro->mahasiswa?->nim ?? '-' }}</td></tr>
         <tr><td class="lbl">Program Studi</td><td class="sep">:</td><td>{{ $prodiName }}</td></tr>
         <tr><td class="lbl">Judul</td><td class="sep">:</td><td>{{ $sempro->judul ?? $sempro->tema_keahlian }}</td></tr>
-        @if(in_array($type, ['sk', 'undangan'], true))
-            <tr><td class="lbl">Pembimbing 1</td><td class="sep">:</td><td>{{ $sempro->p1?->nama_dosen ?? '-' }}</td></tr>
-            <tr><td class="lbl">Pembimbing 2</td><td class="sep">:</td><td>{{ $sempro->p2?->nama_dosen ?? '-' }}</td></tr>
-            <tr><td class="lbl">Penguji</td><td class="sep">:</td><td>{{ $sempro->penguji?->nama_dosen ?? '-' }}</td></tr>
-        @endif
+        <tr><td class="lbl">Pembimbing 1</td><td class="sep">:</td><td>{{ $sempro->p1?->nama_dosen ?? '-' }}</td></tr>
+        <tr><td class="lbl">Pembimbing 2</td><td class="sep">:</td><td>{{ $sempro->p2?->nama_dosen ?? '-' }}</td></tr>
+        <tr><td class="lbl">Penguji</td><td class="sep">:</td><td>{{ $sempro->penguji?->nama_dosen ?? '-' }}</td></tr>
         @if(in_array($type, ['undangan', 'ba-sempro', 'ba-komprehensif'], true))
             <tr><td class="lbl">Hari / Tanggal</td><td class="sep">:</td><td>{{ $sempro->tanggal_ujian?->format('d-m-Y') ?? '-' }}</td></tr>
             <tr><td class="lbl">Pukul</td><td class="sep">:</td><td>{{ $waktuTeks }}</td></tr>

@@ -59,14 +59,21 @@
                 ]);
             @endphp
 
-            @include('tugas_akhir.partials.roadmap', ['steps' => $steps])
-
             <div class="row g-4 mb-4">
                 {{-- Tahap Awal --}}
                 <div class="col-lg-6">
-                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                    @include('tugas_akhir.partials.step_header', ['number' => 1, 'step' => $steps[0]])
+                    <div class="card border-0 shadow-sm rounded-4 mb-3">
                         <div class="card-body p-4">
-                            <h5 class="fw-bold mb-3"><i class="ti ti-file-upload me-2 text-primary"></i>Tahap 1: Berkas Pendaftaran Sidang Akhir</h5>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold mb-0"><i class="ti ti-file-upload me-2 text-primary"></i>Tahap 1: Berkas Pendaftaran Sidang Akhir</h5>
+                                @if($mySidang)
+                                    <form method="POST" action="{{ route('ta.sidang.destroy', $mySidang) }}" onsubmit="return confirm('Hapus ajuan Sidang TA ini beserta seluruh berkasnya?')">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="ti ti-trash me-1"></i> Hapus Ajuan</button>
+                                    </form>
+                                @endif
+                            </div>
                             <form method="POST" action="{{ route('ta.sidang.initial.store') }}" enctype="multipart/form-data" class="row g-2">
                                 @csrf
                                 <div class="col-12">
@@ -106,7 +113,7 @@
                                     <div><strong>Status:</strong> <span class="badge {{ $mySidang->status === 'lulus' ? 'bg-success' : 'bg-primary' }}">{{ strtoupper(str_replace('_', ' ', $mySidang->status)) }}</span></div>
                                     <div class="mt-1"><strong>Verifikasi Admin:</strong> {{ $mySidang->verifikasi_admin ? '✅ Terverifikasi' : '⏳ Menunggu' }}</div>
                                     <div><strong>Panel:</strong> P1: {{ $mySidang->p1?->nama_dosen ?? '-' }} | P2: {{ $mySidang->p2?->nama_dosen ?? '-' }} | PU: {{ $mySidang->penguji?->nama_dosen ?? '-' }}</div>
-                                    <div><strong>Jadwal & Ruang:</strong> {{ $mySidang->tanggal_ujian?->format('d-m-Y') ?? '-' }} {{ $mySidang->sesi_ujian ? '· ' . (\App\Services\TugasAkhir\TaScheduleService::SESSIONS[$mySidang->sesi_ujian]['label'] ?? '') : '' }} {{ $mySidang->ruangan_ujian ? '· ' . $mySidang->ruangan_ujian : '' }}</div>
+                                    <div><strong>Jadwal & Ruang:</strong> {{ $mySidang->tanggal_ujian?->format('d-m-Y') ?? '-' }} {{ $mySidang->sesi_ujian ? '· ' . (\App\Services\TugasAkhir\TaScheduleService::activeSessions()[$mySidang->sesi_ujian]['label'] ?? '') : '' }} {{ $mySidang->ruangan_ujian ? '· ' . $mySidang->ruangan_ujian : '' }}</div>
                                 </div>
                             @endif
                         </div>
@@ -116,6 +123,7 @@
                 {{-- Template Otomatis & Berkas Penyelesaian --}}
                 <div class="col-lg-6">
                     @if($mySidang)
+                        @include('tugas_akhir.partials.step_header', ['number' => 2, 'step' => $steps[1]])
                         <div class="card border-0 shadow-sm rounded-4 mb-3">
                             <div class="card-body p-4">
                                 <h6 class="fw-bold mb-2"><i class="ti ti-template me-1 text-info"></i> Download Template Otomatis (Biodata Terisi)</h6>
@@ -130,6 +138,7 @@
                             </div>
                         </div>
 
+                        @include('tugas_akhir.partials.step_header', ['number' => 3, 'step' => $steps[2]])
                         <div class="card border-0 shadow-sm rounded-4">
                             <div class="card-body p-4">
                                 <h6 class="fw-bold mb-3"><i class="ti ti-certificate me-1 text-success"></i> Tahap 2: Upload Berkas Pasca-Sidang</h6>
@@ -246,10 +255,75 @@
                                                         <button class="btn btn-sm btn-success">ACC Akhir</button>
                                                     </form>
                                                 @endif
-                                                <a href="{{ route('ta.sidang.template', [$row, 'berita-acara']) }}" target="_blank" class="btn btn-sm btn-light">BA</a>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#filesSidangModal{{ $row->id }}">
+                                                    <i class="ti ti-folders me-1"></i>Berkas
+                                                </button>
+                                                @if(auth()->user()->hasRole('Super Admin'))
+                                                    <form method="POST" action="{{ route('ta.sidang.destroy', $row) }}" onsubmit="return confirm('Hapus ajuan Sidang TA {{ $row->mahasiswa?->nama_mahasiswa }}?')">
+                                                        @csrf @method('DELETE')
+                                                        <button class="btn btn-sm btn-outline-danger"><i class="ti ti-trash"></i></button>
+                                                    </form>
+                                                @endif
+                                                <div class="btn-group btn-group-sm">
+                                                    <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown">Cetak</button>
+                                                    <ul class="dropdown-menu">
+                                                        <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'sk']) }}" target="_blank">SK Sidang TA</a></li>
+                                                        <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'berita-acara']) }}" target="_blank">1. Berita Acara</a></li>
+                                                        <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'nilai-sidang']) }}" target="_blank">2. Nilai Sidang</a></li>
+                                                        <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'nilai-luaran']) }}" target="_blank">3. Nilai Luaran</a></li>
+                                                        <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'permintaan-revisi']) }}" target="_blank">4. Permintaan Revisi</a></li>
+                                                        <li><a class="dropdown-item" href="{{ route('ta.sidang.template', [$row, 'pernyataan-kesediaan-revisi']) }}" target="_blank">5. Pernyataan Kesediaan Revisi</a></li>
+                                                    </ul>
+                                                </div>
                                             </div>
                                         </td>
                                     </tr>
+
+                                    {{-- Modal Semua Berkas Sidang TA --}}
+                                    <div class="modal fade" id="filesSidangModal{{ $row->id }}" tabindex="-1">
+                                        <div class="modal-dialog modal-lg">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h6 class="modal-title fw-bold">Seluruh Berkas Sidang TA — {{ $row->mahasiswa?->nama_mahasiswa }}</h6>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <table class="table table-sm align-middle mb-0">
+                                                        <thead><tr><th>Berkas</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+                                                        <tbody>
+                                                            @foreach([
+                                                                'Bukti Pembayaran' => $row->bukti_pembayaran_path,
+                                                                'KTP' => $row->ktp_path,
+                                                                'Ijazah Legalisir' => $row->ijazah_legalisir_path,
+                                                                'Transkrip' => $row->transkrip_path,
+                                                                'KRS' => $row->krs_path,
+                                                                'Kartu Konsultasi' => $row->kartu_konsultasi_path,
+                                                                'Sertifikat TOEFL' => $row->sertifikat_toefl_path,
+                                                                'Sertifikat Kompetensi Komputer' => $row->sertifikat_komputer_path,
+                                                                'Draft Laporan TA' => $row->draft_ta_path,
+                                                                'Bukti Submit Artikel (Opsional)' => $row->bukti_artikel_path,
+                                                                'SS Hasil Semhas (Opsional)' => $row->ss_semhas_path,
+                                                                'Pasca: Berita Acara' => $row->berita_acara_path,
+                                                                'Pasca: Nilai Sidang' => $row->nilai_sidang_path,
+                                                                'Pasca: Nilai Luaran' => $row->nilai_luaran_path,
+                                                                'Pasca: Permintaan Revisi' => $row->permintaan_revisi_path,
+                                                                'Pasca: Pernyataan Kesediaan Revisi' => $row->pernyataan_kesediaan_revisi_path,
+                                                                'Final TA PDF (Opsional)' => $row->final_ta_pdf_path,
+                                                            ] as $docLabel => $docPath)
+                                                                <tr>
+                                                                    <td class="small fw-semibold">{{ $docLabel }}</td>
+                                                                    <td><span class="badge {{ $docPath ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ $docPath ? 'Sudah Diunggah' : 'Belum Ada' }}</span></td>
+                                                                    <td class="text-end">
+                                                                        @if($docPath)<a href="{{ route('ta.file', ['path' => $docPath]) }}" target="_blank" class="btn btn-sm btn-info text-white py-0 px-2">Buka File</a>@else-@endif
+                                                                    </td>
+                                                                </tr>
+                                                            @endforeach
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
 
                                     {{-- Modal Admin Verifikasi & Jadwal (Update SK + Set Siap Ujian) --}}
                                     <div class="modal fade" id="adminSidangModal{{ $row->id }}" tabindex="-1">
@@ -285,9 +359,9 @@
                                                         <input type="date" name="tanggal_ujian" class="form-control form-control-sm" value="{{ $row->tanggal_ujian?->format('Y-m-d') }}" required>
                                                     </div>
                                                     <div class="col-4">
-                                                        <label class="form-label small">Sesi (5 Sesi)</label>
+                                                        <label class="form-label small">Sesi</label>
                                                         <select name="sesi_ujian" class="form-select form-select-sm" required>
-                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::SESSIONS as $sKey => $sInfo)
+                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::activeSessions() as $sKey => $sInfo)
                                                                 <option value="{{ $sKey }}" @selected($row->sesi_ujian === $sKey)>{{ $sInfo['label'] }}</option>
                                                             @endforeach
                                                         </select>
@@ -295,7 +369,7 @@
                                                     <div class="col-4">
                                                         <label class="form-label small">Ruangan</label>
                                                         <select name="ruangan_ujian" class="form-select form-select-sm" required>
-                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::ROOMS as $rm)
+                                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::activeRooms() as $rm)
                                                                 <option value="{{ $rm }}" @selected($row->ruangan_ujian === $rm)>{{ $rm }}</option>
                                                             @endforeach
                                                         </select>

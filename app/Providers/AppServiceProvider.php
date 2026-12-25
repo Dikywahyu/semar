@@ -223,6 +223,15 @@ class AppServiceProvider extends ServiceProvider
                     'active' => request()->is('ta/kuota-dosen*'),
                     'roles' => ['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi', 'Koordinator Skripsi', 'Koordinator TA', 'Koordinator Skripsi/TA', 'dosen_pembimbing', 'dosen_penguji', 'dosen', 'Dosen', 'DosenLB', 'Guru Besar'],
                 ],
+                [
+                    'title' => 'Master Ruangan & Sesi',
+                    'icon' => 'solar:calendar-date-line-duotone',
+                    'url' => route('ta.master.index'),
+                    'category' => 'TA — Dosen & Admin',
+                    'apps_menu' => true,
+                    'active' => request()->is('ta/master-jadwal*'),
+                    'roles' => ['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi'],
+                ],
 
                 // --- CATEGORY: PRESENSI & KEGIATAN ---
                 [

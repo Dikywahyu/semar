@@ -35,6 +35,7 @@ use App\Http\Controllers\Capstone\CapstoneScoreController;
 use App\Http\Controllers\Capstone\CapstoneAdminController;
 use App\Http\Controllers\TugasAkhir\ThesisWorkflowController;
 use App\Http\Controllers\TugasAkhir\TaActAsController;
+use App\Http\Controllers\TugasAkhir\TaMasterController;
 use App\Http\Controllers\TugasAkhir\TaQuotaController;
 use App\Http\Controllers\TugasAkhir\TaSemproController;
 use App\Http\Controllers\TugasAkhir\TaSemhasController;
@@ -197,6 +198,17 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
         Route::get('export/pdf', [TaQuotaController::class, 'exportPdf'])->name('export.pdf');
     });
 
+    // Menu Master Ruangan & Sesi Ujian
+    Route::prefix('master-jadwal')->name('master.')->group(function () {
+        Route::get('/', [TaMasterController::class, 'index'])->name('index');
+        Route::post('ruangan', [TaMasterController::class, 'storeRuangan'])->name('ruangan.store');
+        Route::put('ruangan/{ruangan}', [TaMasterController::class, 'updateRuangan'])->name('ruangan.update');
+        Route::delete('ruangan/{ruangan}', [TaMasterController::class, 'destroyRuangan'])->name('ruangan.destroy');
+        Route::post('sesi', [TaMasterController::class, 'storeSesi'])->name('sesi.store');
+        Route::put('sesi/{sesi}', [TaMasterController::class, 'updateSesi'])->name('sesi.update');
+        Route::delete('sesi/{sesi}', [TaMasterController::class, 'destroySesi'])->name('sesi.destroy');
+    });
+
     // Act As / Impersonate Mahasiswa
     Route::post('act-as/switch', [TaActAsController::class, 'switch'])->name('act-as.switch');
     Route::post('act-as/clear', [TaActAsController::class, 'clear'])->name('act-as.clear');
@@ -219,6 +231,7 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
         Route::post('{sempro}/berkas-akhir', [TaSemproController::class, 'uploadFinalDocs'])->name('final.upload');
         Route::post('{sempro}/acc-akhir', [TaSemproController::class, 'approveFinal'])->name('final.approve');
         Route::post('{sempro}/validasi-selesai', [TaSemproController::class, 'adminFinish'])->name('admin.finish');
+        Route::delete('{sempro}', [TaSemproController::class, 'destroy'])->name('destroy');
         Route::get('{sempro}/cetak/{type}', [TaSemproController::class, 'printDocument'])->name('print');
         Route::get('export/excel', [TaSemproController::class, 'exportExcel'])->name('export.excel');
         Route::get('export/pdf', [TaSemproController::class, 'exportPdf'])->name('export.pdf');
@@ -239,6 +252,7 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
         Route::post('{semhas}/pasca-ujian', [TaSemhasController::class, 'storePostExam'])->name('post-exam.store');
         Route::post('{semhas}/acc-akhir', [TaSemhasController::class, 'approveFinal'])->name('final.approve');
         Route::post('{semhas}/bukti-selesai', [TaSemhasController::class, 'issueCompletion'])->name('completion.issue');
+        Route::delete('{semhas}', [TaSemhasController::class, 'destroy'])->name('destroy');
         Route::get('{semhas}/cetak/{type}', [TaSemhasController::class, 'printDocument'])->name('print');
         Route::get('export/excel', [TaSemhasController::class, 'exportExcel'])->name('export.excel');
         Route::get('export/pdf', [TaSemhasController::class, 'exportPdf'])->name('export.pdf');
@@ -255,6 +269,7 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
         Route::post('{sidang}/nilai', [TaSidangController::class, 'storeScore'])->name('scores.store');
         Route::post('{sidang}/berkas-akhir', [TaSidangController::class, 'uploadFinalDocs'])->name('final.upload');
         Route::post('{sidang}/acc-akhir', [TaSidangController::class, 'approveFinal'])->name('final.approve');
+        Route::delete('{sidang}', [TaSidangController::class, 'destroy'])->name('destroy');
         Route::get('{sidang}/template/{type}', [TaSidangController::class, 'downloadTemplate'])->name('template');
         Route::get('export/excel', [TaSidangController::class, 'exportExcel'])->name('export.excel');
         Route::get('export/pdf', [TaSidangController::class, 'exportPdf'])->name('export.pdf');
