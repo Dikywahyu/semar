@@ -60,6 +60,12 @@
                 ]);
             @endphp
 
+            @include('tugas_akhir.partials.roadmap', [
+                'steps' => $steps,
+                'title' => 'Form Wizard Progres Semhas',
+                'subtitle' => 'Tahapan Seminar Hasil dari berkas pendaftaran hingga nilai keluar',
+            ])
+
             <div class="row g-4 mb-4">
                 {{-- Tahap Awal: Upload Syarat --}}
                 <div class="col-lg-6">

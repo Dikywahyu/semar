@@ -59,6 +59,12 @@
                 ]);
             @endphp
 
+            @include('tugas_akhir.partials.roadmap', [
+                'steps' => $steps,
+                'title' => 'Form Wizard Progres Sidang Akhir',
+                'subtitle' => 'Tahapan Sidang Tugas Akhir dari berkas pendaftaran hingga status LULUS',
+            ])
+
             <div class="row g-4 mb-4">
                 {{-- Tahap Awal --}}
                 <div class="col-lg-6">

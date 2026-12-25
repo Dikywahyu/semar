@@ -61,6 +61,12 @@
                 ]);
             @endphp
 
+            @include('tugas_akhir.partials.roadmap', [
+                'steps' => $steps,
+                'title' => 'Form Wizard Progres Sempro',
+                'subtitle' => 'Tahapan Seminar Proposal dari pengajuan judul hingga selesai',
+            ])
+
             @if(!$mySempro)
                 @include('tugas_akhir.partials.step_header', ['number' => 1, 'step' => $steps[0]])
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
