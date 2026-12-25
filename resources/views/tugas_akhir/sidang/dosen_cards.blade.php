@@ -47,10 +47,10 @@
 
                     $myRoleCode = $isP1 ? 'P1' : ($isP2 ? 'P2' : ($isPU ? 'PU' : null));
                     $myAwalDone = ($isP1 && $row->acc_awal_p1) || ($isP2 && $row->acc_awal_p2);
-                    $myAkhirDone = ($isP1 && $row->acc_akhir_p1) || ($isP2 && $row->acc_akhir_p2) || ($isPU && $row->acc_akhir_penguji);
+                    $myAkhirDone = ($isP1 && $row->acc_akhir_p1) || ($isP2 && $row->acc_akhir_p2) || ($isPU && $row->acc_akhir_pu);
                     $needAwal = ($isP1 && !$row->acc_awal_p1) || ($isP2 && !$row->acc_awal_p2);
                     $needAkhir = in_array($row->status, ['siap_ujian', 'pasca_ujian'], true) && (
-                        ($isP1 && !$row->acc_akhir_p1) || ($isP2 && !$row->acc_akhir_p2) || ($isPU && !$row->acc_akhir_penguji)
+                        ($isP1 && !$row->acc_akhir_p1) || ($isP2 && !$row->acc_akhir_p2) || ($isPU && !$row->acc_akhir_pu)
                     );
                     $needAcc = $needAwal || $needAkhir;
 

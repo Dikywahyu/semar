@@ -125,7 +125,7 @@ class TaSidangController extends Controller
                     $needFinal = in_array($item->status, ['siap_ujian', 'pasca_ujian'], true) && (
                         ($item->p1_id === $dosenId && ! $item->acc_akhir_p1)
                         || ($item->p2_id === $dosenId && ! $item->acc_akhir_p2)
-                        || ($item->penguji_id === $dosenId && ! $item->acc_akhir_penguji)
+                        || ($item->penguji_id === $dosenId && ! $item->acc_akhir_pu)
                     );
                     return $needInitial || $needFinal;
                 })->count();
