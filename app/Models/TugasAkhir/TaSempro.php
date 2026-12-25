@@ -180,4 +180,41 @@ class TaSempro extends Model
 
         return $result;
     }
+
+    /**
+     * Aggregate student counts per roadmap step across a collection of TA records.
+     *
+     * @param  iterable<int, object>  $records
+     * @param  array<int, array{title: string, subtitle?: string}>  $defaultSteps
+     * @return array<int, array{title: string, subtitle: string, count: int}>
+     */
+    public static function summarizeRoadmap(iterable $records, array $defaultSteps): array
+    {
+        $summary = array_map(static fn (array $s) => [
+            'title' => $s['title'],
+            'subtitle' => $s['subtitle'] ?? '',
+            'count' => 0,
+        ], $defaultSteps);
+
+        $lastIdx = count($summary) - 1;
+        if ($lastIdx < 0) {
+            return [];
+        }
+
+        foreach ($records as $record) {
+            $steps = $record->roadmapSteps();
+            $matchedIdx = $lastIdx;
+            foreach ($steps as $idx => $step) {
+                if (($step['status'] ?? '') === 'active') {
+                    $matchedIdx = $idx;
+                    break;
+                }
+            }
+            if (isset($summary[$matchedIdx])) {
+                $summary[$matchedIdx]['count']++;
+            }
+        }
+
+        return $summary;
+    }
 }

@@ -422,6 +422,11 @@
                     </div>
                 @endif
                 @include('tugas_akhir.partials.stat_widgets', ['widgets' => $dosenWidgets])
+                @include('tugas_akhir.partials.roadmap_summary', [
+                    'steps' => $roadmapSummary,
+                    'title' => 'Roadmap Seminar Proposal — Mahasiswa Anda',
+                    'totalStudents' => $stats['total'],
+                ])
                 @include('tugas_akhir.sempro.dosen_cards')
             @else
                 @include('tugas_akhir.partials.stat_widgets', ['widgets' => [
@@ -430,6 +435,11 @@
                     ['label' => 'Proses & Terjadwal', 'value' => $stats['siap_terjadwal'], 'sublabel' => 'Pra-Ujian / Ujian', 'icon' => 'ti ti-calendar-event', 'gradient' => 'linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)'],
                     ['label' => 'Selesai Sempro', 'value' => $stats['selesai'], 'sublabel' => 'ACC Lengkap P1, P2, PU', 'icon' => 'ti ti-circle-check', 'gradient' => 'linear-gradient(135deg, #059669 0%, #10b981 100%)'],
                 ]])
+                @include('tugas_akhir.partials.roadmap_summary', [
+                    'steps' => $roadmapSummary,
+                    'title' => 'Roadmap Seminar Proposal — Seluruh Mahasiswa',
+                    'totalStudents' => $stats['total'],
+                ])
 
             {{-- Import Excel Plotting P2 & Penguji (Rekap Kuota & Override dipisah ke menu Kuota & Beban Dosen) --}}
             @if(auth()->user()->hasAnyRole(['Super Admin', 'KPS', 'Kaprodi']))

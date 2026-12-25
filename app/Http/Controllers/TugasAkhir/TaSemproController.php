@@ -101,6 +101,7 @@ class TaSemproController extends Controller
         ];
         $dosenWidgets = [];
         $dosenReminders = collect();
+        $roadmapSummary = [];
         $lecturerLoads = collect();
         $allLecturers = Dosen::query()->where('aktif', true)->orderBy('nama_dosen')->get();
         $allStudents = collect();
@@ -123,6 +124,7 @@ class TaSemproController extends Controller
                 'siap_terjadwal' => $allForStats->whereIn('status', ['sk_terbit', 'menunggu_acc_konsultasi', 'siap_jadwal', 'terjadwal', 'pasca_ujian'])->count(),
                 'selesai' => $allForStats->where('status', 'selesai')->count(),
             ];
+            $roadmapSummary = TaSempro::summarizeRoadmap($allForStats, (new TaSempro())->roadmapSteps());
 
             if ($isDosenView) {
                 $dosenId = $previewDosenId;
@@ -219,6 +221,7 @@ class TaSemproController extends Controller
             'previewDosenId' => $previewDosenId,
             'dosenWidgets' => $dosenWidgets,
             'dosenReminders' => $dosenReminders,
+            'roadmapSummary' => $roadmapSummary,
             'activeSessions' => TaScheduleService::activeSessions(),
             'applications' => $applications,
             'stats' => $stats,

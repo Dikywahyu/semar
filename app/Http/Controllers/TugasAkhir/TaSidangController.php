@@ -94,6 +94,7 @@ class TaSidangController extends Controller
         ];
         $dosenWidgets = [];
         $dosenReminders = collect();
+        $roadmapSummary = [];
         $allLecturers = Dosen::query()->where('aktif', true)->orderBy('nama_dosen')->get();
 
         if ($viewMode === 'admin' && $isManager && $semester) {
@@ -113,6 +114,7 @@ class TaSidangController extends Controller
                 'siap_ujian' => $allForStats->whereIn('status', ['siap_ujian', 'pasca_ujian'])->count(),
                 'selesai' => $allForStats->where('status', 'selesai')->count(),
             ];
+            $roadmapSummary = \App\Models\TugasAkhir\TaSempro::summarizeRoadmap($allForStats, (new TaSidang())->roadmapSteps());
 
             if ($isDosenView) {
                 $dosenId = $previewDosenId;
@@ -198,6 +200,7 @@ class TaSidangController extends Controller
             'previewDosenId' => $previewDosenId,
             'dosenWidgets' => $dosenWidgets,
             'dosenReminders' => $dosenReminders,
+            'roadmapSummary' => $roadmapSummary,
             'activeSessions' => TaScheduleService::activeSessions(),
             'applications' => $applications,
             'stats' => $stats,

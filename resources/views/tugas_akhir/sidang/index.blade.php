@@ -277,6 +277,11 @@
                     </div>
                 @endif
                 @include('tugas_akhir.partials.stat_widgets', ['widgets' => $dosenWidgets])
+                @include('tugas_akhir.partials.roadmap_summary', [
+                    'steps' => $roadmapSummary,
+                    'title' => 'Roadmap Sidang Tugas Akhir — Mahasiswa Anda',
+                    'totalStudents' => $stats['total'],
+                ])
                 @include('tugas_akhir.sidang.dosen_cards')
             @else
                 @include('tugas_akhir.partials.stat_widgets', ['widgets' => [
@@ -285,6 +290,11 @@
                     ['label' => 'Siap Ujian / Sidang', 'value' => $stats['siap_ujian'], 'sublabel' => 'Terjadwal & Pelaksanaan', 'icon' => 'ti ti-calendar-check', 'gradient' => 'linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)'],
                     ['label' => 'Selesai Sidang/Skripsi', 'value' => $stats['selesai'], 'sublabel' => 'ACC Lengkap P1, P2, PU', 'icon' => 'ti ti-trophy', 'gradient' => 'linear-gradient(135deg, #047857 0%, #10b981 100%)'],
                 ]])
+                @include('tugas_akhir.partials.roadmap_summary', [
+                    'steps' => $roadmapSummary,
+                    'title' => 'Roadmap Sidang Tugas Akhir — Seluruh Mahasiswa',
+                    'totalStudents' => $stats['total'],
+                ])
 
             <div class="card border-0 shadow-sm rounded-4">
                 <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
