@@ -94,8 +94,8 @@
     </div>
 
     {{-- Body Horizontal Stepper Berwarna --}}
-    <div class="card-body py-4 px-3 px-md-4 position-relative" style="background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);">
-        <div class="overflow-auto pb-2">
+    <div class="card-body py-3 px-3 px-md-4 position-relative" style="background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);">
+        <div class="overflow-auto py-3 px-2">
             <div class="d-flex align-items-start justify-content-between position-relative" style="min-width: 780px;">
                 @foreach($steps as $idx => $step)
                     @php
@@ -118,11 +118,11 @@
                     @endphp
                     <a href="{{ $stepUrl }}"
                        title="{{ $isFiltered ? 'Klik untuk tampilkan semua tahap' : 'Filter mahasiswa di tahap ' . $step['title'] }}"
-                       class="flex-fill text-center position-relative px-2 ta-roadmap-step text-decoration-none {{ $isFiltered ? 'rounded-3 py-1' : '' }}"
+                       class="flex-fill text-center position-relative px-2 py-2 ta-roadmap-step text-decoration-none rounded-3"
                        style="{{ $isFiltered ? 'background: ' . $palette['bg'] . '; outline: 2px solid ' . $palette['text'] . ';' : '' }}">
                         @if(!$loop->last)
                             <div class="position-absolute top-0 start-50 w-100 {{ $hasStudents ? 'ta-roadmap-line-active' : '' }}"
-                                 style="height: 4px; margin-top: 22px; z-index: 0; border-radius: 4px; {{ $lineStyle }}"></div>
+                                 style="height: 4px; margin-top: 30px; z-index: 0; border-radius: 4px; {{ $lineStyle }}"></div>
                         @endif
 
                         <div class="position-relative d-inline-flex align-items-center justify-content-center rounded-circle fw-bold {{ $hasStudents ? 'ta-roadmap-circle-active' : '' }}"
