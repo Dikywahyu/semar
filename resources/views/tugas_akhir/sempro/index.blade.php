@@ -517,13 +517,15 @@
                                         </td>
                                         <td>
                                             @php
-                                                $nextModalId = match ($row->status) {
-                                                    'pengajuan_awal', 'menunggu_plotting' => '#plotModal' . $row->id,
-                                                    'sk_terbit', 'menunggu_acc_konsultasi' => '#filesModal' . $row->id,
-                                                    'siap_jadwal' => '#roomModal' . $row->id,
-                                                    'terjadwal', 'pasca_ujian' => '#scoreModal' . $row->id,
-                                                    default => '#filesModal' . $row->id,
-                                                };
+                                                $nextModalId = (! $row->p2_id || ! $row->penguji_id)
+                                                    ? '#plotModal' . $row->id
+                                                    : match ($row->status) {
+                                                        'pengajuan_awal', 'menunggu_plotting' => '#plotModal' . $row->id,
+                                                        'sk_terbit', 'menunggu_acc_konsultasi' => '#filesModal' . $row->id,
+                                                        'siap_jadwal' => '#roomModal' . $row->id,
+                                                        'terjadwal', 'pasca_ujian' => '#scoreModal' . $row->id,
+                                                        default => '#filesModal' . $row->id,
+                                                    };
                                             @endphp
                                             <span role="button"
                                                   tabindex="0"

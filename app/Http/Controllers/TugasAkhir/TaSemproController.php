@@ -392,7 +392,7 @@ class TaSemproController extends Controller
             }
         }
 
-        if (in_array($sempro->status, ['pengajuan_awal', 'menunggu_plotting', 'sk_terbit'], true)) {
+        if ($sempro->status === 'sk_terbit' && filled($sempro->p2_id) && filled($sempro->penguji_id)) {
             $updates['status'] = 'menunggu_acc_konsultasi';
         }
 
