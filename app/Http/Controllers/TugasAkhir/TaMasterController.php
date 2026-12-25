@@ -31,6 +31,11 @@ class TaMasterController extends Controller
         $sesis = TaSesi::query()->orderBy('urutan')->get();
         $kanbanBookings = $this->buildKanbanBookings();
         $activeSessions = array_values(TaScheduleService::activeSessions());
+        $kanbanRooms = $ruangans->where('aktif', true)->values()->map(static fn (TaRuangan $r) => [
+            'nama' => $r->nama_ruangan,
+            'kode' => $r->kode_ruangan,
+            'kapasitas' => $r->kapasitas,
+        ])->all();
 
         $stats = [
             'total_ruangan' => $ruangans->count(),
@@ -43,6 +48,7 @@ class TaMasterController extends Controller
             'ruangans' => $ruangans,
             'sesis' => $sesis,
             'stats' => $stats,
+            'kanbanRooms' => $kanbanRooms,
             'kanbanBookings' => $kanbanBookings,
             'activeSessions' => $activeSessions,
             'canMoveKanban' => $this->context->isAdmin($request->user()),

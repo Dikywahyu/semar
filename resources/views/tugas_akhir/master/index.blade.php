@@ -380,11 +380,7 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const rooms = @json($ruangans->where('aktif', true)->values()->map(fn($r) => [
-        'nama' => $r->nama_ruangan,
-        'kode' => $r->kode_ruangan,
-        'kapasitas' => $r->kapasitas,
-    ]));
+    const rooms = @json($kanbanRooms);
     const sessions = @json($activeSessions);
     let bookings = @json($kanbanBookings);
     const canMove = @json($canMoveKanban);
