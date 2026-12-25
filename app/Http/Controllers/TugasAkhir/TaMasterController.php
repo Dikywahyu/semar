@@ -4,16 +4,23 @@ namespace App\Http\Controllers\TugasAkhir;
 
 use App\Http\Controllers\Controller;
 use App\Models\TugasAkhir\TaRuangan;
+use App\Models\TugasAkhir\TaSemhas;
+use App\Models\TugasAkhir\TaSempro;
 use App\Models\TugasAkhir\TaSesi;
+use App\Models\TugasAkhir\TaSidang;
 use App\Services\TugasAkhir\TaContextService;
+use App\Services\TugasAkhir\TaScheduleService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class TaMasterController extends Controller
 {
-    public function __construct(private readonly TaContextService $context)
-    {
+    public function __construct(
+        private readonly TaContextService $context,
+        private readonly TaScheduleService $schedule
+    ) {
     }
 
     public function index(Request $request)
@@ -22,6 +29,8 @@ class TaMasterController extends Controller
 
         $ruangans = TaRuangan::query()->orderBy('nama_ruangan')->get();
         $sesis = TaSesi::query()->orderBy('urutan')->get();
+        $kanbanBookings = $this->buildKanbanBookings();
+        $activeSessions = array_values(TaScheduleService::activeSessions());
 
         $stats = [
             'total_ruangan' => $ruangans->count(),
@@ -34,7 +43,155 @@ class TaMasterController extends Controller
             'ruangans' => $ruangans,
             'sesis' => $sesis,
             'stats' => $stats,
+            'kanbanBookings' => $kanbanBookings,
+            'activeSessions' => $activeSessions,
+            'canMoveKanban' => $this->context->isAdmin($request->user()),
         ]);
+    }
+
+    public function moveBooking(Request $request): JsonResponse
+    {
+        abort_unless($this->context->isAdmin($request->user()), 403);
+
+        $validated = $request->validate([
+            'stage' => ['required', Rule::in(['sempro', 'semhas', 'sidang'])],
+            'id' => ['required', 'integer', 'min:1'],
+            'tanggal' => ['required', 'date'],
+            'sesi' => ['required', 'integer', 'min:1', 'max:24'],
+            'ruangan' => ['required', 'string', 'max:120'],
+        ]);
+
+        $conflict = $this->schedule->checkConflict(
+            $validated['tanggal'],
+            (int) $validated['sesi'],
+            $validated['ruangan'],
+            $validated['stage'],
+            (int) $validated['id']
+        );
+
+        if ($conflict['conflict']) {
+            return response()->json([
+                'message' => "Bentrok jadwal! Ruangan {$validated['ruangan']} pada sesi {$validated['sesi']} tanggal {$validated['tanggal']} sudah terisi oleh {$conflict['student']} ({$conflict['stage']}).",
+            ], 422);
+        }
+
+        $model = match ($validated['stage']) {
+            'sempro' => TaSempro::query()->findOrFail($validated['id']),
+            'semhas' => TaSemhas::query()->findOrFail($validated['id']),
+            'sidang' => TaSidang::query()->findOrFail($validated['id']),
+        };
+
+        $model->update([
+            'tanggal_ujian' => $validated['tanggal'],
+            'sesi_ujian' => (int) $validated['sesi'],
+            'waktu_ujian' => $this->schedule->sessionStart((int) $validated['sesi']),
+            'ruangan_ujian' => $validated['ruangan'],
+            'acted_by' => $request->user()->id,
+        ]);
+
+        return response()->json([
+            'message' => 'Jadwal ruangan & sesi berhasil dipindahkan.',
+            'bookings' => $this->buildKanbanBookings(),
+        ]);
+    }
+
+    private function buildKanbanBookings(): array
+    {
+        $items = [];
+
+        $sempros = TaSempro::query()
+            ->with(['mahasiswa', 'p1', 'p2', 'penguji'])
+            ->whereNotNull('tanggal_ujian')
+            ->whereNotNull('ruangan_ujian')
+            ->orderBy('tanggal_ujian')
+            ->orderBy('sesi_ujian')
+            ->get();
+
+        foreach ($sempros as $row) {
+            $items[] = [
+                'uid' => 'sempro-' . $row->id,
+                'id' => $row->id,
+                'stage' => 'sempro',
+                'stage_label' => 'Sempro',
+                'tanggal' => $row->tanggal_ujian?->format('Y-m-d'),
+                'tanggal_label' => $row->tanggal_ujian?->format('d M Y') ?? '-',
+                'sesi' => (int) ($row->sesi_ujian ?: 1),
+                'waktu' => $row->waktu_ujian ? substr((string) $row->waktu_ujian, 0, 5) : '-',
+                'ruangan' => $row->ruangan_ujian,
+                'mahasiswa_nama' => $row->mahasiswa?->nama_mahasiswa ?? '-',
+                'mahasiswa_nim' => $row->mahasiswa?->nim ?? '-',
+                'judul' => $row->judul ?: ($row->tema_keahlian ?: '-'),
+                'p1' => $row->p1?->nama_dosen ?? '-',
+                'p2' => $row->p2?->nama_dosen ?? '-',
+                'pu' => $row->penguji?->nama_dosen ?? '-',
+                'status' => strtoupper(str_replace('_', ' ', (string) $row->status)),
+                'admin_url' => route('ta.sempro.admin'),
+            ];
+        }
+
+        $semhass = TaSemhas::query()
+            ->with(['mahasiswa', 'p1', 'p2'])
+            ->whereNotNull('tanggal_ujian')
+            ->whereNotNull('ruangan_ujian')
+            ->orderBy('tanggal_ujian')
+            ->orderBy('sesi_ujian')
+            ->get();
+
+        foreach ($semhass as $row) {
+            $items[] = [
+                'uid' => 'semhas-' . $row->id,
+                'id' => $row->id,
+                'stage' => 'semhas',
+                'stage_label' => 'Semhas',
+                'tanggal' => $row->tanggal_ujian?->format('Y-m-d'),
+                'tanggal_label' => $row->tanggal_ujian?->format('d M Y') ?? '-',
+                'sesi' => (int) ($row->sesi_ujian ?: 1),
+                'waktu' => $row->waktu_ujian ? substr((string) $row->waktu_ujian, 0, 5) : '-',
+                'ruangan' => $row->ruangan_ujian,
+                'mahasiswa_nama' => $row->mahasiswa?->nama_mahasiswa ?? '-',
+                'mahasiswa_nim' => $row->mahasiswa?->nim ?? '-',
+                'judul' => $row->judul ?: '-',
+                'p1' => $row->p1?->nama_dosen ?? '-',
+                'p2' => $row->p2?->nama_dosen ?? '-',
+                'pu' => '-',
+                'status' => strtoupper(str_replace('_', ' ', (string) $row->status)),
+                'admin_url' => route('ta.semhas.admin'),
+            ];
+        }
+
+        $sidangs = TaSidang::query()
+            ->with(['mahasiswa', 'p1', 'p2', 'penguji'])
+            ->whereNotNull('tanggal_ujian')
+            ->whereNotNull('ruangan_ujian')
+            ->orderBy('tanggal_ujian')
+            ->orderBy('sesi_ujian')
+            ->get();
+
+        foreach ($sidangs as $row) {
+            $items[] = [
+                'uid' => 'sidang-' . $row->id,
+                'id' => $row->id,
+                'stage' => 'sidang',
+                'stage_label' => 'Sidang TA',
+                'tanggal' => $row->tanggal_ujian?->format('Y-m-d'),
+                'tanggal_label' => $row->tanggal_ujian?->format('d M Y') ?? '-',
+                'sesi' => (int) ($row->sesi_ujian ?: 1),
+                'waktu' => $row->waktu_ujian ? substr((string) $row->waktu_ujian, 0, 5) : '-',
+                'ruangan' => $row->ruangan_ujian,
+                'mahasiswa_nama' => $row->mahasiswa?->nama_mahasiswa ?? '-',
+                'mahasiswa_nim' => $row->mahasiswa?->nim ?? '-',
+                'judul' => $row->judul ?: '-',
+                'p1' => $row->p1?->nama_dosen ?? '-',
+                'p2' => $row->p2?->nama_dosen ?? '-',
+                'pu' => $row->penguji?->nama_dosen ?? '-',
+                'status' => strtoupper(str_replace('_', ' ', (string) $row->status)),
+                'admin_url' => route('ta.sidang.admin'),
+            ];
+        }
+
+        usort($items, static fn (array $a, array $b) => [$a['tanggal'], $a['sesi']] <=> [$b['tanggal'], $b['sesi']]);
+
+        return $items;
     }
 
     public function storeRuangan(Request $request): RedirectResponse

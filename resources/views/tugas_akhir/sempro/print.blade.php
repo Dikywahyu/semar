@@ -4,15 +4,13 @@
     <meta charset="utf-8">
     <title>{{ strtoupper(str_replace('-', ' ', $type)) }} - Sempro</title>
     <style>
-        body { font: 12.5px "Times New Roman", Times, serif; max-width: 820px; margin: 24px auto; color: #111; line-height: 1.45; }
-        .sheet { margin-bottom: 36px; }
-        .sheet.page-break { page-break-after: always; }
-        .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 16px; }
-        .kop .yayasan { font-size: 11px; font-weight: bold; letter-spacing: .04em; text-transform: uppercase; }
-        .kop .univ { font-size: 15px; font-weight: bold; text-transform: uppercase; }
-        .kop .fak { font-size: 13px; font-weight: bold; text-transform: uppercase; }
-        .kop .prodi { font-size: 12px; font-weight: bold; text-transform: uppercase; }
-        h1 { font-size: 14.5px; text-transform: uppercase; text-align: center; margin: 12px 0 6px; text-decoration: underline; }
+        @page { size: A4 portrait; margin: 0; }
+        body { font: 12.5px "Times New Roman", Times, serif; margin: 0; background: #e9ecef; color: #111; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .document-page { position: relative; width: 210mm; min-height: 297mm; margin: 16px auto; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,.15); overflow: hidden; }
+        .document-page.page-break { page-break-after: always; }
+        .document-kop { position: absolute; top: 0; left: 0; width: 210mm; height: 297mm; z-index: 1; pointer-events: none; }
+        .document-content { position: relative; z-index: 2; padding: 50mm 22mm 18mm; }
+        h1 { font-size: 14.5px; text-transform: uppercase; text-align: center; margin: 8px 0 6px; text-decoration: underline; }
         .sub { text-align: center; font-size: 12px; margin-bottom: 14px; }
         table.bio { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
         table.bio td { padding: 3px 6px; vertical-align: top; }
@@ -27,10 +25,10 @@
         .signatures div { width: 32%; }
         .right-sign { text-align: right; margin-top: 24px; }
         .right-sign .inner { display: inline-block; text-align: center; min-width: 240px; }
-        .no-print { margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-family: Arial, sans-serif; font-size: 12px; }
+        .no-print { max-width: 210mm; margin: 14px auto 0; background: #fff; padding: 10px 14px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.08); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-family: Arial, sans-serif; font-size: 12px; }
         .no-print a, .no-print button { padding: 5px 10px; border: 1px solid #ccc; background: #f8f9fa; color: #222; text-decoration: none; border-radius: 4px; cursor: pointer; }
         .no-print a.active { background: #0d6efd; color: #fff; border-color: #0d6efd; }
-        @media print { .no-print { display: none; } body { margin: 8px 16px; } .sheet { margin-bottom: 0; } }
+        @media print { .no-print { display: none; } body { background: #fff; } .document-page { width: 210mm; min-height: 297mm; margin: 0; box-shadow: none; } }
     </style>
 </head>
 <body>
@@ -72,13 +70,7 @@
 
     @if($isMultiSheet)
         @foreach($targetEvaluators as $evalInfo)
-            <div class="sheet {{ !$loop->last ? 'page-break' : '' }}">
-                <div class="kop">
-                    <div class="yayasan">YAYASAN BINA PATRIA NUSANTARA</div>
-                    <div class="univ">UNIVERSITAS TRIBHUWANA TUNGGADEWI MALANG</div>
-                    <div class="fak">FAKULTAS TEKNIK DAN TEKNOLOGI</div>
-                    <div class="prodi">PROGRAM STUDI TEKNIK SIPIL</div>
-                </div>
+            @include('tugas_akhir.partials.print_page_open')
 
                 <h1>
                     {{ $type === 'penilaian-sempro' ? 'PENILAIAN PELAKSANAAN SEMINAR PROPOSAL' : 'NILAI KOMPREHENSIF' }}
@@ -144,16 +136,13 @@
                         <tr><td>0–44</td><td>E</td><td>0</td></tr>
                     </tbody>
                 </table>
-            </div>
+            @include('tugas_akhir.partials.print_page_close')
+            @if(!$loop->last)
+                <div style="page-break-after: always;"></div>
+            @endif
         @endforeach
     @else
-        <div class="sheet">
-            <div class="kop">
-                <div class="yayasan">YAYASAN BINA PATRIA NUSANTARA</div>
-                <div class="univ">UNIVERSITAS TRIBHUWANA TUNGGADEWI MALANG</div>
-                <div class="fak">FAKULTAS TEKNIK DAN TEKNOLOGI</div>
-                <div class="prodi">PROGRAM STUDI TEKNIK SIPIL</div>
-            </div>
+        @include('tugas_akhir.partials.print_page_open')
 
             <h1>
                 @switch($type)
@@ -264,7 +253,7 @@
                     </tbody>
                 </table>
             @endif
-        </div>
+        @include('tugas_akhir.partials.print_page_close')
     @endif
 </body>
 </html>

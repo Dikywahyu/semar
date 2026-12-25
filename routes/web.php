@@ -201,6 +201,7 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
     // Menu Master Ruangan & Sesi Ujian
     Route::prefix('master-jadwal')->name('master.')->group(function () {
         Route::get('/', [TaMasterController::class, 'index'])->name('index');
+        Route::post('kanban/move', [TaMasterController::class, 'moveBooking'])->name('kanban.move');
         Route::post('ruangan', [TaMasterController::class, 'storeRuangan'])->name('ruangan.store');
         Route::put('ruangan/{ruangan}', [TaMasterController::class, 'updateRuangan'])->name('ruangan.update');
         Route::delete('ruangan/{ruangan}', [TaMasterController::class, 'destroyRuangan'])->name('ruangan.destroy');
