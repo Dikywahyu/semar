@@ -64,51 +64,46 @@
                      data-need-score="{{ $needScore ? '1' : '0' }}"
                      data-scheduled="{{ $row->tanggal_ujian ? '1' : '0' }}"
                      data-search="{{ $row->mahasiswa?->nama_mahasiswa }} {{ $row->mahasiswa?->nim }} {{ $row->judul }}">
-                    <div class="card border-0 shadow-sm rounded-4 h-100 border-top border-4 {{ $isPU ? 'border-warning' : 'border-success' }}">
-                        <div class="card-body p-3 d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                                <div>
-                                    <h6 class="fw-bold mb-0 text-dark">{{ $row->mahasiswa?->nama_mahasiswa ?? '-' }}</h6>
-                                    <div class="small text-muted">{{ $row->mahasiswa?->nim ?? '-' }}</div>
+                    <div class="card border-0 shadow-sm rounded-3 h-100 border-start border-4 {{ $isPU ? 'border-warning' : 'border-success' }}">
+                        <div class="card-body p-3 d-flex flex-column gap-2">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="min-w-0">
+                                    <div class="fw-bold text-dark text-truncate" title="{{ $row->mahasiswa?->nama_mahasiswa }}">{{ $row->mahasiswa?->nama_mahasiswa ?? '-' }}</div>
+                                    <div class="d-flex flex-wrap align-items-center gap-1 mt-1" style="font-size: 11px;">
+                                        <span class="text-muted">{{ $row->mahasiswa?->nim ?? '-' }}</span>
+                                        @if($isP1) <span class="badge bg-primary-subtle text-primary">P1</span> @endif
+                                        @if($isP2) <span class="badge bg-info-subtle text-info-emphasis">P2</span> @endif
+                                        @if($isPU) <span class="badge bg-warning-subtle text-warning-emphasis">Penguji</span> @endif
+                                    </div>
                                 </div>
-                                <span class="badge bg-success-subtle text-success">{{ strtoupper(str_replace('_', ' ', $row->status)) }}</span>
+                                <span class="badge bg-success-subtle text-success flex-shrink-0" style="font-size: 10px;">{{ strtoupper(str_replace('_', ' ', $row->status)) }}</span>
                             </div>
 
-                            <div class="d-flex flex-wrap gap-1 mb-2">
-                                @if($isP1) <span class="badge bg-primary-subtle text-primary">Pembimbing 1</span> @endif
-                                @if($isP2) <span class="badge bg-info-subtle text-info-emphasis">Pembimbing 2</span> @endif
-                                @if($isPU) <span class="badge bg-warning-subtle text-warning-emphasis">Penguji</span> @endif
-                            </div>
+                            <div class="small fw-semibold text-dark text-truncate" title="{{ $row->judul }}">{{ $row->judul ?: 'Judul belum diisi' }}</div>
 
-                            <div class="p-2 bg-light rounded-3 mb-2">
-                                <div class="small fw-semibold text-dark">{{ $row->judul ?: 'Judul belum diisi' }}</div>
-                            </div>
-
-                            <div class="p-2 rounded-3 mb-2 border {{ $row->tanggal_ujian ? 'border-success-subtle bg-success-subtle bg-opacity-10' : 'border-light bg-light' }}">
-                                <div class="small fw-bold {{ $row->tanggal_ujian ? 'text-success-emphasis' : 'text-muted' }}">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 px-2 py-1 rounded-2 {{ $row->tanggal_ujian ? 'bg-success-subtle text-success-emphasis' : 'bg-light text-muted' }}" style="font-size: 11.5px;">
+                                <span>
                                     <i class="ti ti-calendar-clock me-1"></i>
                                     @if($row->tanggal_ujian)
-                                        {{ $row->tanggal_ujian->format('d M Y') }} • {{ $sesiInfo['label'] ?? ($row->waktu_ujian ? substr($row->waktu_ujian, 0, 5) : '-') }}
+                                        {{ $row->tanggal_ujian->format('d M Y') }} • {{ $sesiInfo['start'] ?? ($row->waktu_ujian ? substr($row->waktu_ujian, 0, 5) : '-') }}
                                     @else
-                                        Jadwal Sidang: Belum dijadwalkan
+                                        Belum dijadwalkan
                                     @endif
-                                </div>
-                                <div class="small {{ $row->ruangan_ujian ? 'text-dark fw-semibold' : 'text-muted' }}">
-                                    <i class="ti ti-door me-1"></i>Ruangan: {{ $row->ruangan_ujian ?: 'Belum ditetapkan' }}
-                                </div>
+                                </span>
+                                <span class="fw-semibold"><i class="ti ti-door me-1"></i>{{ $row->ruangan_ujian ?: '-' }}</span>
                             </div>
 
-                            <div class="d-flex flex-wrap gap-2 small mb-3">
+                            <div class="d-flex flex-wrap gap-1" style="font-size: 11px;">
                                 <span class="badge {{ $row->acc_awal_p1 && $row->acc_awal_p2 ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">
-                                    ACC Awal: P1 {{ $row->acc_awal_p1 ? '✓' : '•' }} / P2 {{ $row->acc_awal_p2 ? '✓' : '•' }}
+                                    Awal: P1 {{ $row->acc_awal_p1 ? '✓' : '•' }} / P2 {{ $row->acc_awal_p2 ? '✓' : '•' }}
                                 </span>
                                 <span class="badge {{ $hasScore ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis' }}">
-                                    Nilai Anda: {{ $hasScore ? 'Sudah' : 'Belum' }}
+                                    Nilai: {{ $hasScore ? 'Sudah' : 'Belum' }}
                                 </span>
                             </div>
 
                             <div class="mt-auto pt-2 border-top d-flex flex-wrap gap-1">
-                                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#filesSidangModal{{ $row->id }}">
+                                <button type="button" class="btn btn-sm btn-outline-info py-1 px-2" data-bs-toggle="modal" data-bs-target="#filesSidangModal{{ $row->id }}">
                                     <i class="ti ti-folder me-1"></i>Berkas
                                 </button>
                                 @if($isP1 || $isP2)
