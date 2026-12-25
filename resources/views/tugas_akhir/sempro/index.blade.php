@@ -24,7 +24,7 @@
                         <i class="ti ti-layout-dashboard me-1"></i> Buka Panel {{ $isStaffAdmin ? 'Admin & Kaprodi' : 'Dosen' }}
                     </a>
                 @else
-                    @if($isStaffAdmin && $ctx['dosen'])
+                    @if($isStaffAdmin)
                         @if($isDosenView)
                             <a href="{{ route('ta.sempro.admin') }}" class="btn btn-sm btn-outline-dark">
                                 <i class="ti ti-table me-1"></i> Mode Admin &amp; Kaprodi
@@ -401,6 +401,26 @@
         {{-- ================= DASHBOARD ADMIN / KAPRODI / DOSEN ================= --}}
         @if($viewMode === 'admin' && $isManager)
             @if($isDosenView)
+                @if($isStaffAdmin)
+                    <div class="card border-0 shadow-sm rounded-4 mb-3 bg-primary-subtle bg-opacity-25">
+                        <div class="card-body py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div class="small fw-semibold text-primary-emphasis">
+                                <i class="ti ti-eye me-1"></i> Mode Pratinjau Tampilan Dosen (Admin / Kaprodi)
+                            </div>
+                            <form method="GET" action="{{ route('ta.sempro.admin') }}" class="d-flex align-items-center gap-2">
+                                <input type="hidden" name="panel" value="dosen">
+                                <select name="dosen_id" class="form-select form-select-sm" style="min-width: 260px;" onchange="this.form.submit()">
+                                    <option value="">-- Semua Mahasiswa (Pratinjau Umum) --</option>
+                                    @foreach($allLecturers as $dsn)
+                                        <option value="{{ $dsn->id_dosen }}" @selected($previewDosenId === $dsn->id_dosen)>
+                                            Lihat sebagai: {{ $dsn->nama_dosen }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </form>
+                        </div>
+                    </div>
+                @endif
                 @include('tugas_akhir.partials.stat_widgets', ['widgets' => $dosenWidgets])
                 @include('tugas_akhir.sempro.dosen_cards')
             @else

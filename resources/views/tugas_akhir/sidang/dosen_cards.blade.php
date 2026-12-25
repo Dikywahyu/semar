@@ -1,5 +1,5 @@
 @php
-    $dosenId = $ctx['dosen']?->id_dosen;
+    $dosenId = $previewDosenId ?? $ctx['dosen']?->id_dosen;
 @endphp
 
 <div class="row g-4">

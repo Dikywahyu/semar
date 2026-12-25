@@ -77,8 +77,11 @@ class TaSidangController extends Controller
         $isManager = $isStaffAdmin || $this->context->isDosen($user);
         $isDosenView = $viewMode === 'admin' && (
             (! $isStaffAdmin && $this->context->isDosen($user))
-            || ($isStaffAdmin && $ctx['dosen'] && $request->query('panel') === 'dosen')
+            || ($isStaffAdmin && $request->query('panel') === 'dosen')
         );
+        $previewDosenId = $isStaffAdmin
+            ? ($request->query('dosen_id') ?: $ctx['dosen']?->id_dosen)
+            : $ctx['dosen']?->id_dosen;
 
         $statusFilter = $request->query('status');
         $searchFilter = $request->query('search');
@@ -96,9 +99,8 @@ class TaSidangController extends Controller
         if ($viewMode === 'admin' && $isManager && $semester) {
             $baseQuery = TaSidang::query()->where('semester_id', $semester->id);
 
-            if ($isDosenView && $ctx['dosen']) {
-                $dosenId = $ctx['dosen']->id_dosen;
-                $baseQuery->where(fn ($q) => $q->where('p1_id', $dosenId)->orWhere('p2_id', $dosenId)->orWhere('penguji_id', $dosenId));
+            if ($isDosenView && $previewDosenId) {
+                $baseQuery->where(fn ($q) => $q->where('p1_id', $previewDosenId)->orWhere('p2_id', $previewDosenId)->orWhere('penguji_id', $previewDosenId));
             } elseif (! $isStaffAdmin && $ctx['dosen']) {
                 $dosenId = $ctx['dosen']->id_dosen;
                 $baseQuery->where(fn ($q) => $q->where('p1_id', $dosenId)->orWhere('p2_id', $dosenId)->orWhere('penguji_id', $dosenId));
@@ -112,9 +114,12 @@ class TaSidangController extends Controller
                 'selesai' => $allForStats->where('status', 'selesai')->count(),
             ];
 
-            if ($isDosenView && $ctx['dosen']) {
-                $dosenId = $ctx['dosen']->id_dosen;
+            if ($isDosenView) {
+                $dosenId = $previewDosenId;
                 $needAcc = $allForStats->filter(function (TaSidang $item) use ($dosenId) {
+                    if (! $dosenId) {
+                        return ! $item->acc_awal_p1 || ! $item->acc_awal_p2;
+                    }
                     $needInitial = ($item->p1_id === $dosenId && ! $item->acc_awal_p1)
                         || ($item->p2_id === $dosenId && ! $item->acc_awal_p2);
                     $needFinal = in_array($item->status, ['siap_ujian', 'pasca_ujian'], true) && (
@@ -126,8 +131,12 @@ class TaSidangController extends Controller
                 })->count();
 
                 $needScore = $allForStats->filter(function (TaSidang $item) use ($dosenId) {
+                    if (! $item->tanggal_ujian) return false;
+                    if (! $dosenId) {
+                        return $item->penilaians->count() < 3;
+                    }
                     $role = $item->p1_id === $dosenId ? 'P1' : ($item->p2_id === $dosenId ? 'P2' : ($item->penguji_id === $dosenId ? 'PU' : null));
-                    return $role && $item->tanggal_ujian && ! $item->penilaians->contains('evaluator_role', $role);
+                    return $role && ! $item->penilaians->contains('evaluator_role', $role);
                 })->count();
 
                 $upcoming = $allForStats->filter(fn (TaSidang $i) => $i->tanggal_ujian && ($i->tanggal_ujian->isToday() || $i->tanggal_ujian->isFuture()))->count();
@@ -145,9 +154,9 @@ class TaSidangController extends Controller
                     ->sortBy(fn (TaSidang $i) => [$i->tanggal_ujian->format('Y-m-d'), (int) ($i->sesi_ujian ?? 99)])
                     ->map(function (TaSidang $i) use ($dosenId, $activeSessions) {
                         $roles = [];
-                        if ($i->p1_id === $dosenId) $roles[] = 'Pembimbing 1';
-                        if ($i->p2_id === $dosenId) $roles[] = 'Pembimbing 2';
-                        if ($i->penguji_id === $dosenId) $roles[] = 'Penguji';
+                        if ($dosenId && $i->p1_id === $dosenId) $roles[] = 'Pembimbing 1';
+                        if ($dosenId && $i->p2_id === $dosenId) $roles[] = 'Pembimbing 2';
+                        if ($dosenId && $i->penguji_id === $dosenId) $roles[] = 'Penguji';
                         $sesi = $activeSessions[$i->sesi_ujian] ?? null;
                         return [
                             'id' => $i->id,
@@ -159,7 +168,7 @@ class TaSidangController extends Controller
                             'days_diff' => now()->startOfDay()->diffInDays($i->tanggal_ujian->copy()->startOfDay(), false),
                             'sesi' => $sesi ? $sesi['label'] : ($i->waktu_ujian ? substr((string) $i->waktu_ujian, 0, 5) : '-'),
                             'ruangan' => $i->ruangan_ujian ?: 'Belum ditetapkan',
-                            'peran' => implode(', ', $roles),
+                            'peran' => $roles ? implode(', ', $roles) : 'Panel Sidang TA',
                             'status' => $i->status,
                         ];
                     })->values();
@@ -186,6 +195,7 @@ class TaSidangController extends Controller
             'isManager' => $isManager,
             'isStaffAdmin' => $isStaffAdmin,
             'isDosenView' => $isDosenView,
+            'previewDosenId' => $previewDosenId,
             'dosenWidgets' => $dosenWidgets,
             'dosenReminders' => $dosenReminders,
             'activeSessions' => TaScheduleService::activeSessions(),

@@ -82,8 +82,11 @@ class TaSemhasController extends Controller
         $isManager = $isStaffAdmin || $this->context->isDosen($user);
         $isDosenView = $viewMode === 'admin' && (
             (! $isStaffAdmin && $this->context->isDosen($user))
-            || ($isStaffAdmin && $ctx['dosen'] && $request->query('panel') === 'dosen')
+            || ($isStaffAdmin && $request->query('panel') === 'dosen')
         );
+        $previewDosenId = $isStaffAdmin
+            ? ($request->query('dosen_id') ?: $ctx['dosen']?->id_dosen)
+            : $ctx['dosen']?->id_dosen;
 
         $statusFilter = $request->query('status');
         $searchFilter = $request->query('search');
@@ -101,9 +104,8 @@ class TaSemhasController extends Controller
         if ($viewMode === 'admin' && $isManager && $semester) {
             $baseQuery = TaSemhas::query()->where('semester_id', $semester->id);
 
-            if ($isDosenView && $ctx['dosen']) {
-                $dosenId = $ctx['dosen']->id_dosen;
-                $baseQuery->where(fn ($q) => $q->where('p1_id', $dosenId)->orWhere('p2_id', $dosenId));
+            if ($isDosenView && $previewDosenId) {
+                $baseQuery->where(fn ($q) => $q->where('p1_id', $previewDosenId)->orWhere('p2_id', $previewDosenId));
             } elseif (! $isStaffAdmin && $ctx['dosen']) {
                 $dosenId = $ctx['dosen']->id_dosen;
                 $baseQuery->where(fn ($q) => $q->where('p1_id', $dosenId)->orWhere('p2_id', $dosenId));
@@ -117,9 +119,12 @@ class TaSemhasController extends Controller
                 'selesai' => $allForStats->where('status', 'selesai')->count(),
             ];
 
-            if ($isDosenView && $ctx['dosen']) {
-                $dosenId = $ctx['dosen']->id_dosen;
+            if ($isDosenView) {
+                $dosenId = $previewDosenId;
                 $needAcc = $allForStats->filter(function (TaSemhas $item) use ($dosenId) {
+                    if (! $dosenId) {
+                        return ! $item->acc_draft_p1 || ! $item->acc_draft_p2;
+                    }
                     $needDraft = ($item->p1_id === $dosenId && ! $item->acc_draft_p1)
                         || ($item->p2_id === $dosenId && ! $item->acc_draft_p2);
                     $needFinal = in_array($item->status, ['siap_ujian', 'pasca_ujian'], true) && (
@@ -130,8 +135,12 @@ class TaSemhasController extends Controller
                 })->count();
 
                 $needScore = $allForStats->filter(function (TaSemhas $item) use ($dosenId) {
+                    if (! $item->tanggal_ujian) return false;
+                    if (! $dosenId) {
+                        return $item->penilaians->count() < 2;
+                    }
                     $role = $item->p1_id === $dosenId ? 'P1' : ($item->p2_id === $dosenId ? 'P2' : null);
-                    return $role && $item->tanggal_ujian && ! $item->penilaians->contains('evaluator_role', $role);
+                    return $role && ! $item->penilaians->contains('evaluator_role', $role);
                 })->count();
 
                 $upcoming = $allForStats->filter(fn (TaSemhas $i) => $i->tanggal_ujian && ($i->tanggal_ujian->isToday() || $i->tanggal_ujian->isFuture()))->count();
@@ -149,8 +158,8 @@ class TaSemhasController extends Controller
                     ->sortBy(fn (TaSemhas $i) => [$i->tanggal_ujian->format('Y-m-d'), (int) ($i->sesi_ujian ?? 99)])
                     ->map(function (TaSemhas $i) use ($dosenId, $activeSessions) {
                         $roles = [];
-                        if ($i->p1_id === $dosenId) $roles[] = 'Pembimbing 1';
-                        if ($i->p2_id === $dosenId) $roles[] = 'Pembimbing 2';
+                        if ($dosenId && $i->p1_id === $dosenId) $roles[] = 'Pembimbing 1';
+                        if ($dosenId && $i->p2_id === $dosenId) $roles[] = 'Pembimbing 2';
                         $sesi = $activeSessions[$i->sesi_ujian] ?? null;
                         return [
                             'id' => $i->id,
@@ -162,7 +171,7 @@ class TaSemhasController extends Controller
                             'days_diff' => now()->startOfDay()->diffInDays($i->tanggal_ujian->copy()->startOfDay(), false),
                             'sesi' => $sesi ? $sesi['label'] : ($i->waktu_ujian ? substr((string) $i->waktu_ujian, 0, 5) : '-'),
                             'ruangan' => $i->ruangan_ujian ?: 'Belum ditetapkan',
-                            'peran' => implode(', ', $roles),
+                            'peran' => $roles ? implode(', ', $roles) : 'Panel Semhas',
                             'status' => $i->status,
                         ];
                     })->values();
@@ -190,6 +199,7 @@ class TaSemhasController extends Controller
             'isManager' => $isManager,
             'isStaffAdmin' => $isStaffAdmin,
             'isDosenView' => $isDosenView,
+            'previewDosenId' => $previewDosenId,
             'dosenWidgets' => $dosenWidgets,
             'dosenReminders' => $dosenReminders,
             'activeSessions' => TaScheduleService::activeSessions(),
