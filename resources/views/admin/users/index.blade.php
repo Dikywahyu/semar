@@ -2,6 +2,10 @@
 
 @section('title', 'Monitoring User')
 
+@push('styles')
+<link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap5.min.css">
+@endpush
+
 @section('content')
 <div class="container-fluid">
     {{-- Breadcrumb tetap sama --}}
@@ -24,6 +28,35 @@
         </div>
     </div>
 
+    {{-- Widget Statistik Monitoring User --}}
+    <div class="row g-3 mb-4">
+        @php
+            $userWidgets = [
+                ['id' => 'widgetTotalUsers', 'label' => 'Total Pengguna', 'sub' => 'Terdaftar di Sistem', 'icon' => 'ti ti-users', 'grad' => 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)'],
+                ['id' => 'widgetOnlineUsers', 'label' => 'Sedang Online', 'sub' => 'Aktif < 5 Menit Terakhir', 'icon' => 'ti ti-wifi', 'grad' => 'linear-gradient(135deg, #059669 0%, #10b981 100%)'],
+                ['id' => 'widgetActiveUsers', 'label' => 'Akun Aktif', 'sub' => 'Dapat Login ke Sistem', 'icon' => 'ti ti-user-check', 'grad' => 'linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)'],
+                ['id' => 'widgetDosenAdminUsers', 'label' => 'Dosen & Admin', 'sub' => 'Role Pengelola & Pengajar', 'icon' => 'ti ti-shield-check', 'grad' => 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)'],
+            ];
+        @endphp
+        @foreach($userWidgets as $w)
+            <div class="col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm text-white position-relative overflow-hidden h-100"
+                     style="background: {{ $w['grad'] }}; border-radius: 14px;">
+                    <svg class="position-absolute end-0 top-0 opacity-25" width="140" height="140" viewBox="0 0 140 140" fill="none" style="pointer-events:none;">
+                        <circle cx="115" cy="25" r="55" fill="white" fill-opacity="0.22"/>
+                        <circle cx="95" cy="105" r="35" fill="white" fill-opacity="0.14"/>
+                    </svg>
+                    <i class="{{ $w['icon'] }} position-absolute opacity-25" style="font-size: 4.2rem; right: 14px; bottom: -10px; pointer-events:none;"></i>
+                    <div class="card-body position-relative p-3">
+                        <div class="text-uppercase fw-semibold small opacity-75 mb-1">{{ $w['label'] }}</div>
+                        <div class="fs-7 fw-bold lh-1 mb-1" id="{{ $w['id'] }}">0</div>
+                        <div class="small opacity-75">{{ $w['sub'] }}</div>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+    </div>
+
     <div class="datatables">
         <div class="card">
             <div class="card-body">
@@ -34,9 +67,8 @@
                     </button>
                 </div>
 
-                <div class="table-responsive">
-                    {{-- Tambahkan class 'responsive' dan ganti ID agar match dengan JS --}}
-                    <table id="user_table_advanced" class="table table-striped table-bordered display responsive nowrap align-middle w-100">
+                <div>
+                    <table id="user_table_advanced" class="table table-striped table-bordered dt-responsive nowrap align-middle w-100">
                         <thead>
                             <tr>
                                 <th class="all">Pengguna</th> {{-- 'all' berarti selalu tampil --}}
@@ -55,6 +87,8 @@
 </div>
 
 @push('scripts')
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+<script src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap5.min.js"></script>
 <script>
     // Fungsi Salin Global yang sudah diperbaiki
     function copyToClipboard(btn) {
@@ -75,7 +109,11 @@
 
     $(document).ready(function() {
         var table = $('#user_table_advanced').DataTable({
-            responsive: true,
+            responsive: {
+                details: {
+                    type: 'inline'
+                }
+            },
             processing: true,
             // Menentukan jumlah default saat pertama kali dimuat
             pageLength: 10,
@@ -460,6 +498,22 @@
                     });
                 }
             });
+        });
+
+        table.on('xhr.dt', function (e, settings, json) {
+            const rows = (json && Array.isArray(json.data)) ? json.data : [];
+            const total = rows.length;
+            const online = rows.filter(r => Boolean(r.is_online)).length;
+            const active = rows.filter(r => Boolean(r.active)).length;
+            const dosenAdmin = rows.filter(r => {
+                const roles = Array.isArray(r.role) ? r.role : (r.role ? [r.role] : []);
+                return roles.some(role => /admin|kaprodi|kps|dosen|koordinator|guru besar/i.test(String(role)));
+            }).length;
+
+            $('#widgetTotalUsers').text(total);
+            $('#widgetOnlineUsers').text(online);
+            $('#widgetActiveUsers').text(active);
+            $('#widgetDosenAdminUsers').text(dosenAdmin);
         });
 
         $('#btn-reload-table').on('click', function() {
