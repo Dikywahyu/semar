@@ -70,15 +70,15 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 position-relative">
             <div>
                 <div class="d-flex align-items-center gap-2">
-                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-white bg-opacity-20" style="width: 30px; height: 30px;">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3" style="width: 30px; height: 30px; background: rgba(255,255,255,0.18);">
                         <i class="ti ti-sparkles text-warning"></i>
                     </span>
                     <h6 class="fw-bold mb-0 text-white">{{ $title }}</h6>
                 </div>
-                <div class="small opacity-75 mt-1">{{ $subtitle }}</div>
+                <div class="small text-white-50 mt-1" style="color: rgba(255,255,255,0.85) !important;">{{ $subtitle }}</div>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
-                <span class="badge bg-white bg-opacity-20 text-white border border-white border-opacity-25 rounded-pill px-3 py-2">
+                <span class="badge text-white rounded-pill px-3 py-2" style="background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3); color: #ffffff !important;">
                     <i class="ti ti-circle-check me-1 text-warning"></i>Selesai: {{ $completedCount }} ({{ $completionRate }}%)
                 </span>
                 <span class="badge bg-white text-primary fw-bold rounded-pill px-3 py-2 shadow-sm">
@@ -87,7 +87,7 @@
             </div>
         </div>
 
-        <div class="progress mt-3 bg-white bg-opacity-20" style="height: 6px; border-radius: 999px;">
+        <div class="progress mt-3" style="height: 6px; border-radius: 999px; background: rgba(255,255,255,0.22);">
             <div class="progress-bar bg-warning" role="progressbar" style="width: {{ $completionRate }}%; border-radius: 999px; transition: width .6s ease;"></div>
         </div>
     </div>
