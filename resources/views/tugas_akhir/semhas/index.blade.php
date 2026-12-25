@@ -304,12 +304,6 @@
                 ])
                 @include('tugas_akhir.semhas.dosen_cards')
             @else
-                @include('tugas_akhir.partials.stat_widgets', ['widgets' => [
-                    ['label' => 'Total Pengajuan', 'value' => $stats['total'], 'sublabel' => 'Semhas Semester Aktif', 'icon' => 'ti ti-presentation', 'gradient' => 'linear-gradient(135deg, #4338ca 0%, #6366f1 100%)'],
-                    ['label' => 'Menunggu Verifikasi', 'value' => $stats['menunggu_verifikasi'], 'sublabel' => 'Koordinator & Kaprodi', 'icon' => 'ti ti-checklist', 'gradient' => 'linear-gradient(135deg, #ea580c 0%, #f59e0b 100%)'],
-                    ['label' => 'Draft & Ujian', 'value' => $stats['proses_draft_ujian'], 'sublabel' => 'ACC Draft / Pasca-Ujian', 'icon' => 'ti ti-file-analytics', 'gradient' => 'linear-gradient(135deg, #0891b2 0%, #06b6d4 100%)'],
-                    ['label' => 'Selesai Semhas', 'value' => $stats['selesai'], 'sublabel' => 'Bukti Terbit Super Admin', 'icon' => 'ti ti-certificate', 'gradient' => 'linear-gradient(135deg, #059669 0%, #10b981 100%)'],
-                ]])
                 @include('tugas_akhir.partials.roadmap_summary', [
                     'steps' => $roadmapSummary,
                     'title' => 'Roadmap Seminar Hasil — Seluruh Mahasiswa',

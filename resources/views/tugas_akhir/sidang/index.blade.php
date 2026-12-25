@@ -283,12 +283,6 @@
                 ])
                 @include('tugas_akhir.sidang.dosen_cards')
             @else
-                @include('tugas_akhir.partials.stat_widgets', ['widgets' => [
-                    ['label' => 'Total Pengajuan TA', 'value' => $stats['total'], 'sublabel' => 'Sidang TA Semester Aktif', 'icon' => 'ti ti-school', 'gradient' => 'linear-gradient(135deg, #3730a3 0%, #4f46e5 100%)'],
-                    ['label' => 'Menunggu ACC / Verifikasi', 'value' => $stats['menunggu_acc'], 'sublabel' => 'Pembimbing & Admin', 'icon' => 'ti ti-hourglass-high', 'gradient' => 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)'],
-                    ['label' => 'Siap Ujian / Sidang', 'value' => $stats['siap_ujian'], 'sublabel' => 'Terjadwal & Pelaksanaan', 'icon' => 'ti ti-calendar-check', 'gradient' => 'linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)'],
-                    ['label' => 'Selesai Sidang/Skripsi', 'value' => $stats['selesai'], 'sublabel' => 'ACC Lengkap P1, P2, PU', 'icon' => 'ti ti-trophy', 'gradient' => 'linear-gradient(135deg, #047857 0%, #10b981 100%)'],
-                ]])
                 @include('tugas_akhir.partials.roadmap_summary', [
                     'steps' => $roadmapSummary,
                     'title' => 'Roadmap Sidang Tugas Akhir — Seluruh Mahasiswa',

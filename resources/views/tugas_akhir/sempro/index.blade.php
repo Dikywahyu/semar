@@ -428,12 +428,6 @@
                 ])
                 @include('tugas_akhir.sempro.dosen_cards')
             @else
-                @include('tugas_akhir.partials.stat_widgets', ['widgets' => [
-                    ['label' => 'Total Pengajuan', 'value' => $stats['total'], 'sublabel' => 'Sempro Semester Aktif', 'icon' => 'ti ti-file-description', 'gradient' => 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)'],
-                    ['label' => 'Menunggu Plotting', 'value' => $stats['menunggu_plotting'], 'sublabel' => 'Butuh P2 & Penguji', 'icon' => 'ti ti-users-plus', 'gradient' => 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)'],
-                    ['label' => 'Proses & Terjadwal', 'value' => $stats['siap_terjadwal'], 'sublabel' => 'Pra-Ujian / Ujian', 'icon' => 'ti ti-calendar-event', 'gradient' => 'linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)'],
-                    ['label' => 'Selesai Sempro', 'value' => $stats['selesai'], 'sublabel' => 'ACC Lengkap P1, P2, PU', 'icon' => 'ti ti-circle-check', 'gradient' => 'linear-gradient(135deg, #059669 0%, #10b981 100%)'],
-                ]])
                 @include('tugas_akhir.partials.roadmap_summary', [
                     'steps' => $roadmapSummary,
                     'title' => 'Roadmap Seminar Proposal — Seluruh Mahasiswa',
