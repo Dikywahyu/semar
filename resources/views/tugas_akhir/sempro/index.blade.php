@@ -407,9 +407,9 @@
                             <div class="small fw-semibold text-primary-emphasis">
                                 <i class="ti ti-eye me-1"></i> Mode Pratinjau Tampilan Dosen (Admin / Kaprodi)
                             </div>
-                            <form method="GET" action="{{ route('ta.sempro.admin') }}" class="d-flex align-items-center gap-2">
+                            <form method="GET" action="{{ route('ta.sempro.admin') }}" class="d-flex align-items-center gap-2" style="min-width: 300px;">
                                 <input type="hidden" name="panel" value="dosen">
-                                <select name="dosen_id" class="form-select form-select-sm" style="min-width: 260px;" onchange="this.form.submit()">
+                                <select name="dosen_id" class="form-select form-select-sm ta-select2 ta-select2-submit">
                                     <option value="">-- Semua Mahasiswa (Pratinjau Umum) --</option>
                                     @foreach($allLecturers as $dsn)
                                         <option value="{{ $dsn->id_dosen }}" @selected($previewDosenId === $dsn->id_dosen)>

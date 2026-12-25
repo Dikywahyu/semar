@@ -15,6 +15,9 @@ document.addEventListener('DOMContentLoaded', function () {
             theme: 'bootstrap-5',
             width: '100%'
         });
+        $(document).on('change', '.ta-select2-submit', function () {
+            if (this.form) this.form.submit();
+        });
     }
 
     if (window.jQuery && $.fn.DataTable) {
