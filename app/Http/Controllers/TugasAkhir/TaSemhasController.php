@@ -587,6 +587,28 @@ class TaSemhasController extends Controller
         return $this->taSuccess($request, 'Bukti Penyelesaian Semhas berhasil diterbitkan.');
     }
 
+    public function revertStatus(Request $request, TaSemhas $semhas)
+    {
+        abort_unless($this->context->isAdmin($request->user()) || $this->context->isKaprodi($request->user()), 403);
+
+        $validated = $request->validate([
+            'target_status' => ['required', Rule::in(['pengajuan_syarat', 'terverifikasi', 'menunggu_acc_draft', 'siap_ujian', 'pasca_ujian', 'selesai'])],
+        ]);
+
+        $updates = [
+            'status' => $validated['target_status'],
+            'updated_by' => $request->user()->id,
+        ];
+        if ($validated['target_status'] !== 'selesai') {
+            $updates['bukti_selesai_terbit_at'] = null;
+            $updates['bukti_selesai_by'] = null;
+        }
+
+        $semhas->update($updates);
+
+        return $this->taSuccess($request, 'Status tahapan Semhas berhasil diubah ke: ' . strtoupper(str_replace('_', ' ', $validated['target_status'])) . '.');
+    }
+
     public function destroy(Request $request, TaSemhas $semhas)
     {
         $isSuperAdmin = $this->context->isSuperAdmin($request->user());

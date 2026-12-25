@@ -379,6 +379,14 @@
                                                     @endif
                                                     @if(auth()->user()->hasAnyRole(['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi']))
                                                         <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#adminSidangModal{{ $row->id }}"><i class="ti ti-calendar me-1 text-primary"></i> Verifikasi & Jadwal</button></li>
+                                                        <li>
+                                                            <button type="button" class="dropdown-item btn-ta-revert-status"
+                                                                    data-action="{{ route('ta.sidang.status.revert', $row) }}"
+                                                                    data-student="{{ $row->mahasiswa?->nama_mahasiswa }}"
+                                                                    data-current="{{ $row->status }}">
+                                                                <i class="ti ti-rotate-2 me-1 text-warning"></i> Ubah / Kembalikan Tahap
+                                                            </button>
+                                                        </li>
                                                     @endif
                                                     @if($ctx['dosen'] && in_array($ctx['dosen']->id_dosen, [$row->p1_id, $row->p2_id, $row->penguji_id], true) || auth()->user()->hasRole('Super Admin'))
                                                         <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#scoreSidangModal{{ $row->id }}"><i class="ti ti-award me-1 text-warning"></i> Input Nilai</button></li>
@@ -593,6 +601,15 @@
                             </div>
                         </div>
                     @endforeach
+            @include('tugas_akhir.partials.revert_status_modal', ['statuses' => [
+                'pengajuan_awal' => 'Pengajuan Awal',
+                'menunggu_acc_pembimbing' => 'Menunggu ACC Pembimbing',
+                'menunggu_verifikasi_admin' => 'Menunggu Verifikasi Admin',
+                'siap_ujian' => 'Siap Ujian',
+                'pasca_ujian' => 'Pasca Ujian',
+                'selesai' => 'Selesai Sidang/Skripsi',
+                'lulus' => 'LULUS',
+            ]])
         @endif
     @endif
 </div>

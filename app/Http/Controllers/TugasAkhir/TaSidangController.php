@@ -528,6 +528,22 @@ class TaSidangController extends Controller
         return $this->taSuccess($request, $cancel ? 'ACC Akhir Sidang TA berhasil dibatalkan.' : 'ACC Akhir Sidang TA berhasil disimpan.');
     }
 
+    public function revertStatus(Request $request, TaSidang $sidang)
+    {
+        abort_unless($this->context->isAdmin($request->user()) || $this->context->isKaprodi($request->user()), 403);
+
+        $validated = $request->validate([
+            'target_status' => ['required', Rule::in(['pengajuan_awal', 'menunggu_acc_pembimbing', 'menunggu_verifikasi_admin', 'siap_ujian', 'pasca_ujian', 'selesai', 'lulus'])],
+        ]);
+
+        $sidang->update([
+            'status' => $validated['target_status'],
+            'updated_by' => $request->user()->id,
+        ]);
+
+        return $this->taSuccess($request, 'Status tahapan Sidang TA berhasil diubah ke: ' . strtoupper(str_replace('_', ' ', $validated['target_status'])) . '.');
+    }
+
     public function destroy(Request $request, TaSidang $sidang)
     {
         $isSuperAdmin = $this->context->isSuperAdmin($request->user());

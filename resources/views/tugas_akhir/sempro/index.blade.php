@@ -580,6 +580,14 @@
                                                                 <button type="submit" class="dropdown-item fw-semibold"><i class="ti ti-shield-check me-1 text-dark"></i> Validasi & Selesai</button>
                                                             </form>
                                                         </li>
+                                                        <li>
+                                                            <button type="button" class="dropdown-item btn-ta-revert-status"
+                                                                    data-action="{{ route('ta.sempro.status.revert', $row) }}"
+                                                                    data-student="{{ $row->mahasiswa?->nama_mahasiswa }}"
+                                                                    data-current="{{ $row->status }}">
+                                                                <i class="ti ti-rotate-2 me-1 text-warning"></i> Ubah / Kembalikan Tahap
+                                                            </button>
+                                                        </li>
                                                     @endif
                                                     @if(auth()->user()->hasRole('Super Admin'))
                                                         <li><hr class="dropdown-divider"></li>
@@ -786,6 +794,16 @@
                             </div>
                         </div>
                     @endforeach
+            @include('tugas_akhir.partials.revert_status_modal', ['statuses' => [
+                'pengajuan_awal' => 'Pengajuan Awal',
+                'menunggu_plotting' => 'Menunggu Plotting (P2 & Penguji)',
+                'sk_terbit' => 'SK Terbit',
+                'menunggu_acc_konsultasi' => 'Menunggu ACC Konsultasi',
+                'siap_jadwal' => 'Siap Jadwal',
+                'terjadwal' => 'Terjadwal',
+                'pasca_ujian' => 'Pasca Ujian',
+                'selesai' => 'Selesai Sempro',
+            ]])
         @endif
     @endif
 </div>

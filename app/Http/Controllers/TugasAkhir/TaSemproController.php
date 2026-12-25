@@ -632,6 +632,29 @@ class TaSemproController extends Controller
         return $this->taSuccess($request, 'Berkas Sempro divalidasi dan status diubah menjadi Selesai. Nilai kini tampil di halaman mahasiswa.');
     }
 
+    public function revertStatus(Request $request, TaSempro $sempro)
+    {
+        abort_unless($this->context->isAdmin($request->user()) || $this->context->isKaprodi($request->user()), 403);
+
+        $validated = $request->validate([
+            'target_status' => ['required', Rule::in(['pengajuan_awal', 'menunggu_plotting', 'sk_terbit', 'menunggu_acc_konsultasi', 'siap_jadwal', 'terjadwal', 'pasca_ujian', 'selesai'])],
+        ]);
+
+        $updates = [
+            'status' => $validated['target_status'],
+            'updated_by' => $request->user()->id,
+        ];
+        if ($validated['target_status'] !== 'selesai') {
+            $updates['validasi_admin_selesai'] = false;
+            $updates['validasi_admin_selesai_at'] = null;
+            $updates['validasi_admin_selesai_by'] = null;
+        }
+
+        $sempro->update($updates);
+
+        return $this->taSuccess($request, 'Status tahapan Sempro berhasil diubah ke: ' . strtoupper(str_replace('_', ' ', $validated['target_status'])) . '.');
+    }
+
     public function destroy(Request $request, TaSempro $sempro)
     {
         $isSuperAdmin = $this->context->isSuperAdmin($request->user());

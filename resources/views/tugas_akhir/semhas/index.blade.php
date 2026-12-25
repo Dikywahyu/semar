@@ -398,6 +398,16 @@
                                                     @if(auth()->user()->hasAnyRole(['Super Admin', 'Admin']))
                                                         <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#scheduleSemhasModal{{ $row->id }}"><i class="ti ti-calendar me-1 text-info"></i> Jadwal & Ruangan</button></li>
                                                     @endif
+                                                    @if(auth()->user()->hasAnyRole(['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi']))
+                                                        <li>
+                                                            <button type="button" class="dropdown-item btn-ta-revert-status"
+                                                                    data-action="{{ route('ta.semhas.status.revert', $row) }}"
+                                                                    data-student="{{ $row->mahasiswa?->nama_mahasiswa }}"
+                                                                    data-current="{{ $row->status }}">
+                                                                <i class="ti ti-rotate-2 me-1 text-warning"></i> Ubah / Kembalikan Tahap
+                                                            </button>
+                                                        </li>
+                                                    @endif
                                                     <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#postExamModal{{ $row->id }}"><i class="ti ti-award me-1 text-warning"></i> Nilai P1/P2 & Selesai</button></li>
                                                     @if(auth()->user()->hasAnyRole(['Super Admin', 'KPS', 'Kaprodi']) || ($ctx['dosen'] && in_array($ctx['dosen']->id_dosen, [$row->p1_id, $row->p2_id], true)))
                                                         <li>
@@ -586,6 +596,14 @@
                             </div>
                         </div>
                     @endforeach
+            @include('tugas_akhir.partials.revert_status_modal', ['statuses' => [
+                'pengajuan_syarat' => 'Pengajuan Syarat (Verifikasi)',
+                'terverifikasi' => 'Terverifikasi',
+                'menunggu_acc_draft' => 'Menunggu ACC Draft',
+                'siap_ujian' => 'Siap Ujian',
+                'pasca_ujian' => 'Pasca Ujian',
+                'selesai' => 'Selesai Semhas',
+            ]])
         @endif
     @endif
 </div>

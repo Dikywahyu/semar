@@ -232,6 +232,7 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
         Route::post('{sempro}/berkas-akhir', [TaSemproController::class, 'uploadFinalDocs'])->name('final.upload');
         Route::post('{sempro}/acc-akhir', [TaSemproController::class, 'approveFinal'])->name('final.approve');
         Route::post('{sempro}/validasi-selesai', [TaSemproController::class, 'adminFinish'])->name('admin.finish');
+        Route::post('{sempro}/status/revert', [TaSemproController::class, 'revertStatus'])->name('status.revert');
         Route::delete('{sempro}', [TaSemproController::class, 'destroy'])->name('destroy');
         Route::get('{sempro}/cetak/{type}', [TaSemproController::class, 'printDocument'])->name('print');
         Route::get('export/excel', [TaSemproController::class, 'exportExcel'])->name('export.excel');
@@ -253,6 +254,7 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
         Route::post('{semhas}/pasca-ujian', [TaSemhasController::class, 'storePostExam'])->name('post-exam.store');
         Route::post('{semhas}/acc-akhir', [TaSemhasController::class, 'approveFinal'])->name('final.approve');
         Route::post('{semhas}/bukti-selesai', [TaSemhasController::class, 'issueCompletion'])->name('completion.issue');
+        Route::post('{semhas}/status/revert', [TaSemhasController::class, 'revertStatus'])->name('status.revert');
         Route::delete('{semhas}', [TaSemhasController::class, 'destroy'])->name('destroy');
         Route::get('{semhas}/cetak/{type}', [TaSemhasController::class, 'printDocument'])->name('print');
         Route::get('export/excel', [TaSemhasController::class, 'exportExcel'])->name('export.excel');
@@ -267,6 +269,7 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
         Route::post('awal', [TaSidangController::class, 'storeInitial'])->name('initial.store');
         Route::post('{sidang}/awal/acc', [TaSidangController::class, 'approveInitial'])->name('initial.approve');
         Route::post('{sidang}/verifikasi-jadwal', [TaSidangController::class, 'adminVerifyAndSchedule'])->name('admin.verify-schedule');
+        Route::post('{sidang}/status/revert', [TaSidangController::class, 'revertStatus'])->name('status.revert');
         Route::post('{sidang}/nilai', [TaSidangController::class, 'storeScore'])->name('scores.store');
         Route::post('{sidang}/berkas-akhir', [TaSidangController::class, 'uploadFinalDocs'])->name('final.upload');
         Route::post('{sidang}/acc-akhir', [TaSidangController::class, 'approveFinal'])->name('final.approve');
