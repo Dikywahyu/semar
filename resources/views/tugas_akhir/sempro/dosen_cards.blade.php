@@ -46,6 +46,8 @@
                     if ($isPU) $roleKeys[] = 'penguji';
 
                     $myRoleCode = $isP1 ? 'P1' : ($isP2 ? 'P2' : ($isPU ? 'PU' : null));
+                    $myKonsulDone = ($isP1 && $row->acc_konsultasi_p1) || ($isP2 && $row->acc_konsultasi_p2);
+                    $myAkhirDone = ($isP1 && $row->acc_akhir_p1) || ($isP2 && $row->acc_akhir_p2) || ($isPU && $row->acc_akhir_penguji);
                     $needKonsul = ($isP1 && !$row->acc_konsultasi_p1) || ($isP2 && !$row->acc_konsultasi_p2);
                     $needAkhir = in_array($row->status, ['terjadwal', 'pasca_ujian'], true) && (
                         ($isP1 && !$row->acc_akhir_p1) || ($isP2 && !$row->acc_akhir_p2) || ($isPU && !$row->acc_akhir_penguji)
@@ -114,23 +116,47 @@
                                     <i class="ti ti-folder me-1"></i>Berkas
                                 </button>
                                 @if($isP1 || $isP2)
-                                    <form method="POST" action="{{ route('ta.sempro.consultation.approve', $row) }}" class="d-inline ta-ajax-form">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm {{ $needKonsul ? 'btn-success' : 'btn-outline-success' }}">
-                                            ACC Konsul
-                                        </button>
-                                    </form>
+                                    @if($myKonsulDone)
+                                        <form method="POST" action="{{ route('ta.sempro.consultation.approve', $row) }}" class="d-inline ta-ajax-form" data-confirm="Batalkan ACC Konsultasi untuk {{ $row->mahasiswa?->nama_mahasiswa }}?">
+                                            @csrf
+                                            <input type="hidden" name="target_role" value="{{ $myRoleCode }}">
+                                            <input type="hidden" name="cancel" value="1">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Batalkan ACC Konsultasi">
+                                                <i class="ti ti-rotate-2 me-1"></i>Batal ACC Konsul
+                                            </button>
+                                        </form>
+                                    @else
+                                        <form method="POST" action="{{ route('ta.sempro.consultation.approve', $row) }}" class="d-inline ta-ajax-form" data-confirm="Yakin ingin melakukan ACC Konsultasi untuk {{ $row->mahasiswa?->nama_mahasiswa }}?">
+                                            @csrf
+                                            <input type="hidden" name="target_role" value="{{ $myRoleCode }}">
+                                            <button type="submit" class="btn btn-sm btn-success">
+                                                ACC Konsul
+                                            </button>
+                                        </form>
+                                    @endif
                                 @endif
                                 <button type="button" class="btn btn-sm {{ $needScore ? 'btn-warning' : 'btn-outline-warning' }}" data-bs-toggle="modal" data-bs-target="#scoreModal{{ $row->id }}">
                                     <i class="ti ti-edit me-1"></i>Nilai
                                 </button>
                                 @if($isP1 || $isP2 || $isPU)
-                                    <form method="POST" action="{{ route('ta.sempro.final.approve', $row) }}" class="d-inline ta-ajax-form">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm {{ $needAkhir ? 'btn-primary' : 'btn-outline-primary' }}">
-                                            ACC Akhir
-                                        </button>
-                                    </form>
+                                    @if($myAkhirDone)
+                                        <form method="POST" action="{{ route('ta.sempro.final.approve', $row) }}" class="d-inline ta-ajax-form" data-confirm="Batalkan ACC Akhir Sempro untuk {{ $row->mahasiswa?->nama_mahasiswa }}?">
+                                            @csrf
+                                            <input type="hidden" name="target_role" value="{{ $myRoleCode }}">
+                                            <input type="hidden" name="cancel" value="1">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Batalkan ACC Akhir">
+                                                <i class="ti ti-rotate-2 me-1"></i>Batal ACC Akhir
+                                            </button>
+                                        </form>
+                                    @else
+                                        <form method="POST" action="{{ route('ta.sempro.final.approve', $row) }}" class="d-inline ta-ajax-form" data-confirm="Yakin ingin melakukan ACC Akhir Sempro untuk {{ $row->mahasiswa?->nama_mahasiswa }}?">
+                                            @csrf
+                                            <input type="hidden" name="target_role" value="{{ $myRoleCode }}">
+                                            <button type="submit" class="btn btn-sm {{ $needAkhir ? 'btn-primary' : 'btn-outline-primary' }}">
+                                                ACC Akhir
+                                            </button>
+                                        </form>
+                                    @endif
                                 @endif
                                 <div class="dropdown d-inline">
                                     <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">Cetak</button>

@@ -337,30 +337,35 @@ class TaSemhasController extends Controller
         return back()->with('success', 'Draft Semhas (Bab 1-5) berhasil diunggah.');
     }
 
-    public function approveDraft(Request $request, TaSemhas $semhas): RedirectResponse
+    public function approveDraft(Request $request, TaSemhas $semhas)
     {
         $role = $this->resolveAdvisorRole($request, $semhas);
+        $cancel = $request->boolean('cancel');
+        $targetRole = $request->input('target_role') ?: $request->input('evaluator_role');
+        $isStaff = $this->context->isAdmin($request->user()) || $this->context->isKaprodi($request->user());
 
         $updates = ['updated_by' => $request->user()->id];
-        if ($role === 'P1' || $this->context->isSuperAdmin($request->user())) {
-            $updates['acc_draft_p1'] = true;
-            $updates['acc_draft_p1_at'] = now();
-            $updates['acc_draft_p1_by'] = $request->user()->id;
+        if ($role === 'P1' || ($isStaff && ! $targetRole)) {
+            $updates['acc_draft_p1'] = ! $cancel;
+            $updates['acc_draft_p1_at'] = $cancel ? null : now();
+            $updates['acc_draft_p1_by'] = $cancel ? null : $request->user()->id;
         }
-        if ($role === 'P2' || $this->context->isSuperAdmin($request->user())) {
-            $updates['acc_draft_p2'] = true;
-            $updates['acc_draft_p2_at'] = now();
-            $updates['acc_draft_p2_by'] = $request->user()->id;
+        if ($role === 'P2' || ($isStaff && ! $targetRole)) {
+            $updates['acc_draft_p2'] = ! $cancel;
+            $updates['acc_draft_p2_at'] = $cancel ? null : now();
+            $updates['acc_draft_p2_by'] = $cancel ? null : $request->user()->id;
         }
 
         $semhas->update($updates);
         $semhas->refresh();
 
-        if ($semhas->isDraftApproved() && in_array($semhas->status, ['terverifikasi', 'menunggu_acc_draft'], true)) {
+        if (! $cancel && $semhas->isDraftApproved() && in_array($semhas->status, ['terverifikasi', 'menunggu_acc_draft'], true)) {
             $semhas->update(['status' => 'siap_ujian']);
+        } elseif ($cancel && ! $semhas->isDraftApproved() && $semhas->status === 'siap_ujian') {
+            $semhas->update(['status' => 'menunggu_acc_draft']);
         }
 
-        return back()->with('success', 'ACC Draft Semhas berhasil dicatat.');
+        return $this->taSuccess($request, $cancel ? 'ACC Draft Semhas berhasil dibatalkan.' : 'ACC Draft Semhas berhasil dicatat.');
     }
 
     public function setSchedule(Request $request, TaSemhas $semhas)
@@ -510,53 +515,49 @@ class TaSemhasController extends Controller
     {
         $user = $request->user();
         $dosen = $this->context->dosenForUser($user);
+        $cancel = $request->boolean('cancel');
+        $isStaff = $this->context->isAdmin($user) || $this->context->isKaprodi($user);
 
         $updates = ['updated_by' => $user->id];
         $authorized = false;
 
-        if ($this->context->isSuperAdmin($user)) {
+        if ($isStaff) {
             $authorized = true;
-            $target = $request->input('target_role', 'ALL');
+            $target = $request->input('target_role') ?: $request->input('evaluator_role', 'ALL');
             if ($target === 'P1' || $target === 'ALL') {
-                $updates['acc_akhir_p1'] = true;
-                $updates['acc_akhir_p1_at'] = now();
-                $updates['acc_akhir_p1_by'] = $user->id;
+                $updates['acc_akhir_p1'] = ! $cancel;
+                $updates['acc_akhir_p1_at'] = $cancel ? null : now();
+                $updates['acc_akhir_p1_by'] = $cancel ? null : $user->id;
             }
             if ($target === 'P2' || $target === 'ALL') {
-                $updates['acc_akhir_p2'] = true;
-                $updates['acc_akhir_p2_at'] = now();
-                $updates['acc_akhir_p2_by'] = $user->id;
+                $updates['acc_akhir_p2'] = ! $cancel;
+                $updates['acc_akhir_p2_at'] = $cancel ? null : now();
+                $updates['acc_akhir_p2_by'] = $cancel ? null : $user->id;
             }
             if ($target === 'KAPRODI' || $target === 'ALL') {
-                $updates['acc_akhir_kaprodi'] = true;
-                $updates['acc_akhir_kaprodi_at'] = now();
-                $updates['acc_akhir_kaprodi_by'] = $user->id;
+                $updates['acc_akhir_kaprodi'] = ! $cancel;
+                $updates['acc_akhir_kaprodi_at'] = $cancel ? null : now();
+                $updates['acc_akhir_kaprodi_by'] = $cancel ? null : $user->id;
             }
         } else {
             if ($dosen && $semhas->p1_id === $dosen->id_dosen) {
                 $authorized = true;
-                $updates['acc_akhir_p1'] = true;
-                $updates['acc_akhir_p1_at'] = now();
-                $updates['acc_akhir_p1_by'] = $user->id;
+                $updates['acc_akhir_p1'] = ! $cancel;
+                $updates['acc_akhir_p1_at'] = $cancel ? null : now();
+                $updates['acc_akhir_p1_by'] = $cancel ? null : $user->id;
             }
             if ($dosen && $semhas->p2_id === $dosen->id_dosen) {
                 $authorized = true;
-                $updates['acc_akhir_p2'] = true;
-                $updates['acc_akhir_p2_at'] = now();
-                $updates['acc_akhir_p2_by'] = $user->id;
-            }
-            if ($this->context->isKaprodi($user)) {
-                $authorized = true;
-                $updates['acc_akhir_kaprodi'] = true;
-                $updates['acc_akhir_kaprodi_at'] = now();
-                $updates['acc_akhir_kaprodi_by'] = $user->id;
+                $updates['acc_akhir_p2'] = ! $cancel;
+                $updates['acc_akhir_p2_at'] = $cancel ? null : now();
+                $updates['acc_akhir_p2_by'] = $cancel ? null : $user->id;
             }
         }
 
         abort_unless($authorized, 403);
         $semhas->update($updates);
 
-        return $this->taSuccess($request, 'ACC Akhir Semhas berhasil disimpan.');
+        return $this->taSuccess($request, $cancel ? 'ACC Akhir Semhas berhasil dibatalkan.' : 'ACC Akhir Semhas berhasil disimpan.');
     }
 
     public function issueCompletion(Request $request, TaSemhas $semhas)
@@ -665,8 +666,12 @@ class TaSemhasController extends Controller
 
     private function resolveAdvisorRole(Request $request, TaSemhas $semhas): string
     {
-        if ($this->context->isSuperAdmin($request->user())) {
-            return $request->input('evaluator_role', 'P1');
+        if ($this->context->isAdmin($request->user()) || $this->context->isKaprodi($request->user())) {
+            $explicit = $request->input('target_role') ?: $request->input('evaluator_role');
+            if ($explicit && in_array($explicit, ['P1', 'P2'], true)) {
+                return $explicit;
+            }
+            return 'P1';
         }
 
         $dosen = $this->context->dosenForUser($request->user());

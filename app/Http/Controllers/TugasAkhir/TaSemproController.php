@@ -396,27 +396,32 @@ class TaSemproController extends Controller
     public function approveConsultation(Request $request, TaSempro $sempro)
     {
         $role = $this->resolvePanelRole($request, $sempro, ['P1', 'P2']);
+        $cancel = $request->boolean('cancel');
+        $targetRole = $request->input('target_role') ?: $request->input('evaluator_role');
+        $isStaff = $this->context->isAdmin($request->user()) || $this->context->isKaprodi($request->user());
 
         $updates = ['updated_by' => $request->user()->id];
-        if ($role === 'P1' || $this->context->isSuperAdmin($request->user())) {
-            $updates['acc_konsultasi_p1'] = true;
-            $updates['acc_konsultasi_p1_at'] = now();
-            $updates['acc_konsultasi_p1_by'] = $request->user()->id;
+        if ($role === 'P1' || ($isStaff && ! $targetRole)) {
+            $updates['acc_konsultasi_p1'] = ! $cancel;
+            $updates['acc_konsultasi_p1_at'] = $cancel ? null : now();
+            $updates['acc_konsultasi_p1_by'] = $cancel ? null : $request->user()->id;
         }
-        if ($role === 'P2' || $this->context->isSuperAdmin($request->user())) {
-            $updates['acc_konsultasi_p2'] = true;
-            $updates['acc_konsultasi_p2_at'] = now();
-            $updates['acc_konsultasi_p2_by'] = $request->user()->id;
+        if ($role === 'P2' || ($isStaff && ! $targetRole)) {
+            $updates['acc_konsultasi_p2'] = ! $cancel;
+            $updates['acc_konsultasi_p2_at'] = $cancel ? null : now();
+            $updates['acc_konsultasi_p2_by'] = $cancel ? null : $request->user()->id;
         }
 
         $sempro->update($updates);
         $sempro->refresh();
 
-        if ($sempro->isConsultationApproved() && $sempro->status === 'menunggu_acc_konsultasi') {
+        if (! $cancel && $sempro->isConsultationApproved() && $sempro->status === 'menunggu_acc_konsultasi') {
             $sempro->update(['status' => 'siap_jadwal']);
+        } elseif ($cancel && ! $sempro->isConsultationApproved() && $sempro->status === 'siap_jadwal') {
+            $sempro->update(['status' => 'menunggu_acc_konsultasi']);
         }
 
-        return $this->taSuccess($request, 'ACC Pembimbing Sempro berhasil dicatat.');
+        return $this->taSuccess($request, $cancel ? 'ACC Konsultasi Sempro berhasil dibatalkan.' : 'ACC Pembimbing Sempro berhasil dicatat.');
     }
 
     public function proposeSchedule(Request $request, TaSempro $sempro): RedirectResponse
@@ -573,27 +578,30 @@ class TaSemproController extends Controller
     public function approveFinal(Request $request, TaSempro $sempro)
     {
         $role = $this->resolvePanelRole($request, $sempro, ['P1', 'P2', 'PU']);
+        $cancel = $request->boolean('cancel');
+        $targetRole = $request->input('target_role') ?: $request->input('evaluator_role');
+        $isStaff = $this->context->isAdmin($request->user()) || $this->context->isKaprodi($request->user());
 
         $updates = ['updated_by' => $request->user()->id];
-        if ($role === 'P1' || $this->context->isSuperAdmin($request->user())) {
-            $updates['acc_akhir_p1'] = true;
-            $updates['acc_akhir_p1_at'] = now();
-            $updates['acc_akhir_p1_by'] = $request->user()->id;
+        if ($role === 'P1' || ($isStaff && ! $targetRole)) {
+            $updates['acc_akhir_p1'] = ! $cancel;
+            $updates['acc_akhir_p1_at'] = $cancel ? null : now();
+            $updates['acc_akhir_p1_by'] = $cancel ? null : $request->user()->id;
         }
-        if ($role === 'P2' || $this->context->isSuperAdmin($request->user())) {
-            $updates['acc_akhir_p2'] = true;
-            $updates['acc_akhir_p2_at'] = now();
-            $updates['acc_akhir_p2_by'] = $request->user()->id;
+        if ($role === 'P2' || ($isStaff && ! $targetRole)) {
+            $updates['acc_akhir_p2'] = ! $cancel;
+            $updates['acc_akhir_p2_at'] = $cancel ? null : now();
+            $updates['acc_akhir_p2_by'] = $cancel ? null : $request->user()->id;
         }
-        if ($role === 'PU' || $this->context->isSuperAdmin($request->user())) {
-            $updates['acc_akhir_pu'] = true;
-            $updates['acc_akhir_pu_at'] = now();
-            $updates['acc_akhir_pu_by'] = $request->user()->id;
+        if ($role === 'PU' || ($isStaff && ! $targetRole)) {
+            $updates['acc_akhir_pu'] = ! $cancel;
+            $updates['acc_akhir_pu_at'] = $cancel ? null : now();
+            $updates['acc_akhir_pu_by'] = $cancel ? null : $request->user()->id;
         }
 
         $sempro->update($updates);
 
-        return $this->taSuccess($request, 'ACC Akhir Sempro berhasil disimpan.');
+        return $this->taSuccess($request, $cancel ? 'ACC Akhir Sempro berhasil dibatalkan.' : 'ACC Akhir Sempro berhasil disimpan.');
     }
 
     public function adminFinish(Request $request, TaSempro $sempro)
@@ -709,8 +717,14 @@ class TaSemproController extends Controller
 
     private function resolvePanelRole(Request $request, TaSempro $sempro, array $allowed): string
     {
-        if ($this->context->isSuperAdmin($request->user())) {
-            return $request->input('evaluator_role', $allowed[0]);
+        if ($this->context->isAdmin($request->user()) || $this->context->isKaprodi($request->user())) {
+            $explicit = $request->input('target_role') ?: $request->input('evaluator_role');
+            if ($explicit && in_array($explicit, $allowed, true)) {
+                return $explicit;
+            }
+            if ($this->context->isSuperAdmin($request->user()) || $explicit === null) {
+                return $allowed[0];
+            }
         }
 
         $dosen = $this->context->dosenForUser($request->user());

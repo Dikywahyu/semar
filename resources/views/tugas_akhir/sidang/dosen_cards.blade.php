@@ -46,6 +46,8 @@
                     if ($isPU) $roleKeys[] = 'penguji';
 
                     $myRoleCode = $isP1 ? 'P1' : ($isP2 ? 'P2' : ($isPU ? 'PU' : null));
+                    $myAwalDone = ($isP1 && $row->acc_awal_p1) || ($isP2 && $row->acc_awal_p2);
+                    $myAkhirDone = ($isP1 && $row->acc_akhir_p1) || ($isP2 && $row->acc_akhir_p2) || ($isPU && $row->acc_akhir_penguji);
                     $needAwal = ($isP1 && !$row->acc_awal_p1) || ($isP2 && !$row->acc_awal_p2);
                     $needAkhir = in_array($row->status, ['siap_ujian', 'pasca_ujian'], true) && (
                         ($isP1 && !$row->acc_akhir_p1) || ($isP2 && !$row->acc_akhir_p2) || ($isPU && !$row->acc_akhir_penguji)
@@ -110,23 +112,47 @@
                                     <i class="ti ti-folder me-1"></i>Berkas
                                 </button>
                                 @if($isP1 || $isP2)
-                                    <form method="POST" action="{{ route('ta.sidang.initial.approve', $row) }}" class="d-inline ta-ajax-form">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm {{ $needAwal ? 'btn-success' : 'btn-outline-success' }}">
-                                            ACC Awal
-                                        </button>
-                                    </form>
+                                    @if($myAwalDone)
+                                        <form method="POST" action="{{ route('ta.sidang.initial.approve', $row) }}" class="d-inline ta-ajax-form" data-confirm="Batalkan ACC Awal Sidang TA untuk {{ $row->mahasiswa?->nama_mahasiswa }}?">
+                                            @csrf
+                                            <input type="hidden" name="target_role" value="{{ $myRoleCode }}">
+                                            <input type="hidden" name="cancel" value="1">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Batalkan ACC Awal">
+                                                <i class="ti ti-rotate-2 me-1"></i>Batal ACC Awal
+                                            </button>
+                                        </form>
+                                    @else
+                                        <form method="POST" action="{{ route('ta.sidang.initial.approve', $row) }}" class="d-inline ta-ajax-form" data-confirm="Yakin ingin melakukan ACC Awal Sidang TA untuk {{ $row->mahasiswa?->nama_mahasiswa }}?">
+                                            @csrf
+                                            <input type="hidden" name="target_role" value="{{ $myRoleCode }}">
+                                            <button type="submit" class="btn btn-sm btn-success">
+                                                ACC Awal
+                                            </button>
+                                        </form>
+                                    @endif
                                 @endif
                                 <button type="button" class="btn btn-sm {{ $needScore ? 'btn-warning' : 'btn-outline-warning' }}" data-bs-toggle="modal" data-bs-target="#scoreSidangModal{{ $row->id }}">
                                     <i class="ti ti-edit me-1"></i>Nilai
                                 </button>
                                 @if($isP1 || $isP2 || $isPU)
-                                    <form method="POST" action="{{ route('ta.sidang.final.approve', $row) }}" class="d-inline ta-ajax-form">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm {{ $needAkhir ? 'btn-primary' : 'btn-outline-primary' }}">
-                                            ACC Akhir
-                                        </button>
-                                    </form>
+                                    @if($myAkhirDone)
+                                        <form method="POST" action="{{ route('ta.sidang.final.approve', $row) }}" class="d-inline ta-ajax-form" data-confirm="Batalkan ACC Akhir Sidang TA untuk {{ $row->mahasiswa?->nama_mahasiswa }}?">
+                                            @csrf
+                                            <input type="hidden" name="target_role" value="{{ $myRoleCode }}">
+                                            <input type="hidden" name="cancel" value="1">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Batalkan ACC Akhir">
+                                                <i class="ti ti-rotate-2 me-1"></i>Batal ACC Akhir
+                                            </button>
+                                        </form>
+                                    @else
+                                        <form method="POST" action="{{ route('ta.sidang.final.approve', $row) }}" class="d-inline ta-ajax-form" data-confirm="Yakin ingin melakukan ACC Akhir Sidang TA untuk {{ $row->mahasiswa?->nama_mahasiswa }}?">
+                                            @csrf
+                                            <input type="hidden" name="target_role" value="{{ $myRoleCode }}">
+                                            <button type="submit" class="btn btn-sm {{ $needAkhir ? 'btn-primary' : 'btn-outline-primary' }}">
+                                                ACC Akhir
+                                            </button>
+                                        </form>
+                                    @endif
                                 @endif
                                 <div class="dropdown d-inline">
                                     <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">Template</button>

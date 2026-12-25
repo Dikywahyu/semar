@@ -376,7 +376,7 @@
                                                     <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#postExamModal{{ $row->id }}"><i class="ti ti-award me-1 text-warning"></i> Nilai P1/P2 & Selesai</button></li>
                                                     @if(auth()->user()->hasAnyRole(['Super Admin', 'KPS', 'Kaprodi']) || ($ctx['dosen'] && in_array($ctx['dosen']->id_dosen, [$row->p1_id, $row->p2_id], true)))
                                                         <li>
-                                                            <form method="POST" action="{{ route('ta.semhas.final.approve', $row) }}" class="ta-ajax-form">
+                                                            <form method="POST" action="{{ route('ta.semhas.final.approve', $row) }}" class="ta-ajax-form" data-confirm="Yakin ingin melakukan ACC Akhir Semhas untuk {{ $row->mahasiswa?->nama_mahasiswa }}?">
                                                                 @csrf
                                                                 <button type="submit" class="dropdown-item"><i class="ti ti-circle-check me-1 text-success"></i> ACC Akhir</button>
                                                             </form>

@@ -285,27 +285,32 @@ class TaSidangController extends Controller
     public function approveInitial(Request $request, TaSidang $sidang)
     {
         $role = $this->resolvePanelRole($request, $sidang, ['P1', 'P2']);
+        $cancel = $request->boolean('cancel');
+        $targetRole = $request->input('target_role') ?: $request->input('evaluator_role');
+        $isStaff = $this->context->isAdmin($request->user()) || $this->context->isKaprodi($request->user());
 
         $updates = ['updated_by' => $request->user()->id];
-        if ($role === 'P1' || $this->context->isSuperAdmin($request->user())) {
-            $updates['acc_awal_p1'] = true;
-            $updates['acc_awal_p1_at'] = now();
-            $updates['acc_awal_p1_by'] = $request->user()->id;
+        if ($role === 'P1' || ($isStaff && ! $targetRole)) {
+            $updates['acc_awal_p1'] = ! $cancel;
+            $updates['acc_awal_p1_at'] = $cancel ? null : now();
+            $updates['acc_awal_p1_by'] = $cancel ? null : $request->user()->id;
         }
-        if ($role === 'P2' || $this->context->isSuperAdmin($request->user())) {
-            $updates['acc_awal_p2'] = true;
-            $updates['acc_awal_p2_at'] = now();
-            $updates['acc_awal_p2_by'] = $request->user()->id;
+        if ($role === 'P2' || ($isStaff && ! $targetRole)) {
+            $updates['acc_awal_p2'] = ! $cancel;
+            $updates['acc_awal_p2_at'] = $cancel ? null : now();
+            $updates['acc_awal_p2_by'] = $cancel ? null : $request->user()->id;
         }
 
         $sidang->update($updates);
         $sidang->refresh();
 
-        if ($sidang->isInitialApproved() && in_array($sidang->status, ['pengajuan_awal', 'menunggu_acc_pembimbing'], true)) {
+        if (! $cancel && $sidang->isInitialApproved() && in_array($sidang->status, ['pengajuan_awal', 'menunggu_acc_pembimbing'], true)) {
             $sidang->update(['status' => 'menunggu_verifikasi_admin']);
+        } elseif ($cancel && ! $sidang->isInitialApproved() && $sidang->status === 'menunggu_verifikasi_admin') {
+            $sidang->update(['status' => 'menunggu_acc_pembimbing']);
         }
 
-        return $this->taSuccess($request, 'ACC Awal Sidang TA berhasil dicatat.');
+        return $this->taSuccess($request, $cancel ? 'ACC Awal Sidang TA berhasil dibatalkan.' : 'ACC Awal Sidang TA berhasil dicatat.');
     }
 
     public function adminVerifyAndSchedule(Request $request, TaSidang $sidang)
@@ -482,32 +487,37 @@ class TaSidangController extends Controller
     public function approveFinal(Request $request, TaSidang $sidang)
     {
         $role = $this->resolvePanelRole($request, $sidang, ['P1', 'P2', 'PU']);
+        $cancel = $request->boolean('cancel');
+        $targetRole = $request->input('target_role') ?: $request->input('evaluator_role');
+        $isStaff = $this->context->isAdmin($request->user()) || $this->context->isKaprodi($request->user());
 
         $updates = ['updated_by' => $request->user()->id];
-        if ($role === 'P1' || $this->context->isSuperAdmin($request->user())) {
-            $updates['acc_akhir_p1'] = true;
-            $updates['acc_akhir_p1_at'] = now();
-            $updates['acc_akhir_p1_by'] = $request->user()->id;
+        if ($role === 'P1' || ($isStaff && ! $targetRole)) {
+            $updates['acc_akhir_p1'] = ! $cancel;
+            $updates['acc_akhir_p1_at'] = $cancel ? null : now();
+            $updates['acc_akhir_p1_by'] = $cancel ? null : $request->user()->id;
         }
-        if ($role === 'P2' || $this->context->isSuperAdmin($request->user())) {
-            $updates['acc_akhir_p2'] = true;
-            $updates['acc_akhir_p2_at'] = now();
-            $updates['acc_akhir_p2_by'] = $request->user()->id;
+        if ($role === 'P2' || ($isStaff && ! $targetRole)) {
+            $updates['acc_akhir_p2'] = ! $cancel;
+            $updates['acc_akhir_p2_at'] = $cancel ? null : now();
+            $updates['acc_akhir_p2_by'] = $cancel ? null : $request->user()->id;
         }
-        if ($role === 'PU' || $this->context->isSuperAdmin($request->user())) {
-            $updates['acc_akhir_pu'] = true;
-            $updates['acc_akhir_pu_at'] = now();
-            $updates['acc_akhir_pu_by'] = $request->user()->id;
+        if ($role === 'PU' || ($isStaff && ! $targetRole)) {
+            $updates['acc_akhir_pu'] = ! $cancel;
+            $updates['acc_akhir_pu_at'] = $cancel ? null : now();
+            $updates['acc_akhir_pu_by'] = $cancel ? null : $request->user()->id;
         }
 
         $sidang->update($updates);
         $sidang->refresh();
 
-        if ($sidang->isFinalApproved()) {
+        if (! $cancel && $sidang->isFinalApproved()) {
             $sidang->update(['status' => 'selesai']);
+        } elseif ($cancel && ! $sidang->isFinalApproved() && $sidang->status === 'selesai') {
+            $sidang->update(['status' => 'pasca_ujian']);
         }
 
-        return $this->taSuccess($request, 'ACC Akhir Sidang TA berhasil disimpan.');
+        return $this->taSuccess($request, $cancel ? 'ACC Akhir Sidang TA berhasil dibatalkan.' : 'ACC Akhir Sidang TA berhasil disimpan.');
     }
 
     public function destroy(Request $request, TaSidang $sidang)
@@ -594,8 +604,14 @@ class TaSidangController extends Controller
 
     private function resolvePanelRole(Request $request, TaSidang $sidang, array $allowed): string
     {
-        if ($this->context->isSuperAdmin($request->user())) {
-            return $request->input('evaluator_role', $allowed[0]);
+        if ($this->context->isAdmin($request->user()) || $this->context->isKaprodi($request->user())) {
+            $explicit = $request->input('target_role') ?: $request->input('evaluator_role');
+            if ($explicit && in_array($explicit, $allowed, true)) {
+                return $explicit;
+            }
+            if ($this->context->isSuperAdmin($request->user()) || $explicit === null) {
+                return $allowed[0];
+            }
         }
 
         $dosen = $this->context->dosenForUser($request->user());

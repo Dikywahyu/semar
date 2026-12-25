@@ -533,7 +533,7 @@
                                                     @endif
                                                     @if($ctx['dosen'] && in_array($ctx['dosen']->id_dosen, [$row->p1_id, $row->p2_id], true) || auth()->user()->hasRole('Super Admin'))
                                                         <li>
-                                                            <form method="POST" action="{{ route('ta.sempro.consultation.approve', $row) }}" class="ta-ajax-form">
+                                                            <form method="POST" action="{{ route('ta.sempro.consultation.approve', $row) }}" class="ta-ajax-form" data-confirm="Yakin ingin melakukan ACC Konsultasi untuk {{ $row->mahasiswa?->nama_mahasiswa }}?">
                                                                 @csrf
                                                                 <button type="submit" class="dropdown-item"><i class="ti ti-check me-1 text-success"></i> ACC Konsultasi</button>
                                                             </form>
@@ -542,7 +542,7 @@
                                                     @if($ctx['dosen'] && in_array($ctx['dosen']->id_dosen, [$row->p1_id, $row->p2_id, $row->penguji_id], true) || auth()->user()->hasRole('Super Admin'))
                                                         <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#scoreModal{{ $row->id }}"><i class="ti ti-award me-1 text-warning"></i> Input Nilai</button></li>
                                                         <li>
-                                                            <form method="POST" action="{{ route('ta.sempro.final.approve', $row) }}" class="ta-ajax-form">
+                                                            <form method="POST" action="{{ route('ta.sempro.final.approve', $row) }}" class="ta-ajax-form" data-confirm="Yakin ingin melakukan ACC Akhir Sempro untuk {{ $row->mahasiswa?->nama_mahasiswa }}?">
                                                                 @csrf
                                                                 <button type="submit" class="dropdown-item"><i class="ti ti-circle-check me-1 text-success"></i> ACC Akhir</button>
                                                             </form>
@@ -710,16 +710,37 @@
                         </div>
 
                         {{-- Modal Nilai --}}
+                        @php
+                            $modalDosenId = $isDosenView ? ($previewDosenId ?? $ctx['dosen']?->id_dosen) : null;
+                            $lockedRole = null;
+                            if ($modalDosenId) {
+                                if ($row->p1_id === $modalDosenId) $lockedRole = 'P1';
+                                elseif ($row->p2_id === $modalDosenId) $lockedRole = 'P2';
+                                elseif ($row->penguji_id === $modalDosenId) $lockedRole = 'PU';
+                            }
+                            $lockedRoleLabel = match ($lockedRole) {
+                                'P1' => 'Pembimbing 1 (P1)',
+                                'P2' => 'Pembimbing 2 (P2)',
+                                'PU' => 'Penguji (PU)',
+                                default => null,
+                            };
+                        @endphp
                         <div class="modal fade" id="scoreModal{{ $row->id }}" tabindex="-1">
                             <div class="modal-dialog">
                                 <form method="POST" action="{{ route('ta.sempro.scores.store', $row) }}" class="modal-content ta-ajax-form">
                                     @csrf
                                     <div class="modal-header"><h6 class="modal-title fw-bold">Input Nilai Sempro & Komprehensif — {{ $row->mahasiswa?->nama_mahasiswa }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                                     <div class="modal-body row g-3">
-                                        @if(auth()->user()->hasRole('Super Admin'))
+                                        @if($isDosenView && $lockedRole)
                                             <div class="col-12">
                                                 <label class="form-label small">Sebagai Penilai</label>
-                                                <select name="evaluator_role" class="form-select"><option value="P1">P1</option><option value="P2">P2</option><option value="PU">PU</option></select>
+                                                <input type="text" class="form-control bg-light fw-semibold" value="{{ $lockedRoleLabel }}" readonly>
+                                                <input type="hidden" name="evaluator_role" value="{{ $lockedRole }}">
+                                            </div>
+                                        @elseif(auth()->user()->hasRole('Super Admin') || $isStaffAdmin)
+                                            <div class="col-12">
+                                                <label class="form-label small">Sebagai Penilai</label>
+                                                <select name="evaluator_role" class="form-select"><option value="P1">Pembimbing 1 (P1)</option><option value="P2">Pembimbing 2 (P2)</option><option value="PU">Penguji (PU)</option></select>
                                             </div>
                                         @endif
                                         <div class="col-6">
