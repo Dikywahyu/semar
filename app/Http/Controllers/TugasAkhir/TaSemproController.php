@@ -576,6 +576,7 @@ class TaSemproController extends Controller
         return view('tugas_akhir.sempro.print', [
             'sempro' => $sempro,
             'type' => $type,
+            'penilai' => $request->query('penilai'),
         ]);
     }
 
