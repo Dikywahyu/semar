@@ -148,33 +148,33 @@ class AppServiceProvider extends ServiceProvider
                     ],
                 ],
 
-                // --- CATEGORY: TUGAS AKHIR (PORTAL MAHASISWA & ACT AS) ---
+                // --- CATEGORY: TUGAS AKHIR (PORTAL MAHASISWA) ---
                 [
-                    'title' => 'Sempro (Mahasiswa)',
+                    'title' => 'Seminar Proposal',
                     'icon' => 'solar:document-text-line-duotone',
                     'url' => route('ta.sempro.student'),
-                    'category' => 'TA — Mahasiswa',
+                    'category' => 'Tugas Akhir',
                     'apps_menu' => true,
                     'active' => request()->is('ta/sempro/mahasiswa*'),
-                    'roles' => ['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi', 'Koordinator Skripsi', 'Koordinator TA', 'Koordinator Skripsi/TA', 'dosen_pembimbing', 'dosen_penguji', 'dosen', 'Dosen', 'DosenLB', 'Guru Besar', 'mahasiswa', 'Mahasiswa'],
+                    'roles' => ['mahasiswa', 'Mahasiswa'],
                 ],
                 [
-                    'title' => 'Semhas (Mahasiswa)',
+                    'title' => 'Seminar Hasil',
                     'icon' => 'solar:presentation-graph-line-duotone',
                     'url' => route('ta.semhas.student'),
-                    'category' => 'TA — Mahasiswa',
+                    'category' => 'Tugas Akhir',
                     'apps_menu' => true,
                     'active' => request()->is('ta/semhas/mahasiswa*'),
-                    'roles' => ['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi', 'Koordinator Skripsi', 'Koordinator TA', 'Koordinator Skripsi/TA', 'dosen_pembimbing', 'dosen_penguji', 'dosen', 'Dosen', 'DosenLB', 'Guru Besar', 'mahasiswa', 'Mahasiswa'],
+                    'roles' => ['mahasiswa', 'Mahasiswa'],
                 ],
                 [
-                    'title' => 'Sidang TA (Mahasiswa)',
+                    'title' => 'Sidang Tugas Akhir',
                     'icon' => 'solar:square-academic-cap-line-duotone',
                     'url' => route('ta.sidang.student'),
-                    'category' => 'TA — Mahasiswa',
+                    'category' => 'Tugas Akhir',
                     'apps_menu' => true,
                     'active' => request()->is('ta/sidang/mahasiswa*'),
-                    'roles' => ['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi', 'Koordinator Skripsi', 'Koordinator TA', 'Koordinator Skripsi/TA', 'dosen_pembimbing', 'dosen_penguji', 'dosen', 'Dosen', 'DosenLB', 'Guru Besar', 'mahasiswa', 'Mahasiswa'],
+                    'roles' => ['mahasiswa', 'Mahasiswa'],
                 ],
                 [
                     'title' => 'Tutorial & Panduan',
