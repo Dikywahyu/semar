@@ -267,4 +267,59 @@ class TaContextService
 
         return $path;
     }
+
+    public function authorizeDocumentReview(User $user, object $record): void
+    {
+        if ($this->isAdmin($user) || $this->isKaprodi($user) || $this->isKoordinator($user)) {
+            return;
+        }
+
+        $dosen = $this->dosenForUser($user);
+        if ($dosen && in_array($dosen->id_dosen, array_filter([
+            $record->p1_id ?? null,
+            $record->p2_id ?? null,
+            $record->penguji_id ?? null,
+        ]), true)) {
+            return;
+        }
+
+        abort(403, 'Anda tidak berwenang mereview berkas mahasiswa ini.');
+    }
+
+    public function applyDocumentReview(object $record, string $docKey, string $decision, ?string $catatan, User $user): void
+    {
+        $reviews = is_array($record->berkas_reviews) ? $record->berkas_reviews : [];
+
+        if ($decision === 'reset') {
+            unset($reviews[$docKey]);
+        } else {
+            $reviews[$docKey] = [
+                'status' => $decision,
+                'catatan' => $decision === 'tolak' ? $catatan : null,
+                'reviewed_by' => $user->id,
+                'reviewed_by_name' => $user->name,
+                'reviewed_at' => now()->toDateTimeString(),
+            ];
+        }
+
+        $record->update([
+            'berkas_reviews' => $reviews,
+            'updated_by' => $user->id,
+        ]);
+    }
+
+    public function clearRejectedReviews(object $record, array $uploadedColumns): array
+    {
+        $reviews = is_array($record->berkas_reviews) ? $record->berkas_reviews : [];
+        $changed = false;
+
+        foreach ($uploadedColumns as $col) {
+            if (isset($reviews[$col]) && ($reviews[$col]['status'] ?? null) === 'tolak') {
+                unset($reviews[$col]);
+                $changed = true;
+            }
+        }
+
+        return $changed ? ['berkas_reviews' => $reviews] : [];
+    }
 }

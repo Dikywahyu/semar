@@ -230,30 +230,45 @@
                                         <input type="text" name="judul" class="form-control form-control-sm" value="{{ old('judul', $mySempro->judul) }}" placeholder="Judul Proposal">
                                     </div>
                                     <div class="col-md-5">
+                                        @php
+                                            $selectedBidang = old('bidang_keahlian_kompre', $mySempro->bidang_keahlian_kompre ?: $mySempro->tema_keahlian);
+                                        @endphp
                                         <label class="form-label small fw-semibold mb-1">Kelompok Bidang Keahlian (Kompre)</label>
                                         <select name="bidang_keahlian_kompre" class="form-select form-select-sm">
                                             <option value="">-- Pilih Bidang --</option>
                                             @foreach(\App\Services\TugasAkhir\TaScheduleService::KOMPRE_FIELDS as $fld)
-                                                <option value="{{ $fld }}" @selected($mySempro->bidang_keahlian_kompre === $fld)>{{ $fld }}</option>
+                                                <option value="{{ $fld }}" @selected(strcasecmp((string) $selectedBidang, $fld) === 0)>{{ $fld }}</option>
                                             @endforeach
                                         </select>
                                     </div>
                                     @php
+                                        $docReviews = is_array($mySempro->berkas_reviews) ? $mySempro->berkas_reviews : [];
                                         $regDocs = [
-                                            'kartu_konsultasi' => ['Kartu Konsultasi', $mySempro->kartu_konsultasi_path, '.pdf,.jpg,.jpeg,.png'],
-                                            'transkrip' => ['Transkrip Akademik', $mySempro->transkrip_path, '.pdf,.jpg,.jpeg,.png'],
-                                            'draft_proposal' => ['Draft Proposal (PDF)', $mySempro->draft_proposal_path, '.pdf'],
-                                            'krs' => ['KRS', $mySempro->krs_path, '.pdf,.jpg,.jpeg,.png'],
-                                            'cek_plagiasi' => ['Cek Plagiasi', $mySempro->cek_plagiasi_path, '.pdf,.jpg,.jpeg,.png'],
-                                            'bukti_pembayaran' => ['Bukti Pembayaran', $mySempro->bukti_pembayaran_path, '.pdf,.jpg,.jpeg,.png'],
+                                            'kartu_konsultasi' => ['Kartu Konsultasi', $mySempro->kartu_konsultasi_path, '.pdf,.jpg,.jpeg,.png', 'kartu_konsultasi_path'],
+                                            'transkrip' => ['Transkrip Akademik', $mySempro->transkrip_path, '.pdf,.jpg,.jpeg,.png', 'transkrip_path'],
+                                            'draft_proposal' => ['Draft Proposal (PDF)', $mySempro->draft_proposal_path, '.pdf', 'draft_proposal_path'],
+                                            'krs' => ['KRS', $mySempro->krs_path, '.pdf,.jpg,.jpeg,.png', 'krs_path'],
+                                            'cek_plagiasi' => ['Cek Plagiasi', $mySempro->cek_plagiasi_path, '.pdf,.jpg,.jpeg,.png', 'cek_plagiasi_path'],
+                                            'bukti_pembayaran' => ['Bukti Pembayaran', $mySempro->bukti_pembayaran_path, '.pdf,.jpg,.jpeg,.png', 'bukti_pembayaran_path'],
                                         ];
                                     @endphp
-                                    @foreach($regDocs as $field => [$label, $pathVal, $accept])
+                                    @foreach($regDocs as $field => [$label, $pathVal, $accept, $revKey])
+                                        @php $rev = $docReviews[$revKey] ?? null; @endphp
                                         <div class="col-md-4">
                                             <label class="form-label small mb-1">{{ $label }}</label>
                                             <input type="file" name="{{ $field }}" class="form-control form-control-sm" accept="{{ $accept }}">
                                             @if($pathVal)
-                                                <a class="small" href="{{ route('ta.file', ['path' => $pathVal]) }}" target="_blank">Lihat File</a>
+                                                <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                                                    <a class="small" href="{{ route('ta.file', ['path' => $pathVal]) }}" target="_blank">Lihat File</a>
+                                                    @if(($rev['status'] ?? null) === 'acc')
+                                                        <span class="badge bg-success-subtle text-success" style="font-size:10px;">ACC</span>
+                                                    @elseif(($rev['status'] ?? null) === 'tolak')
+                                                        <span class="badge bg-danger-subtle text-danger" style="font-size:10px;">Ditolak</span>
+                                                    @endif
+                                                </div>
+                                                @if(($rev['status'] ?? null) === 'tolak' && !empty($rev['catatan']))
+                                                    <div class="small text-danger mt-1"><i class="ti ti-alert-circle me-1"></i>{{ $rev['catatan'] }}</div>
+                                                @endif
                                             @else
                                                 <span class="small text-muted">Belum ada</span>
                                             @endif
@@ -538,6 +553,9 @@
                                                 <i class="ti ti-arrow-right ms-1"></i>
                                             </span>
                                             <div class="small text-muted mt-1">
+                                                Konsul: P1 {{ $row->acc_konsultasi_p1 ? '✅' : '⏳' }} · P2 {{ $row->acc_konsultasi_p2 ? '✅' : '⏳' }}
+                                            </div>
+                                            <div class="small text-muted">
                                                 {{ $row->tanggal_ujian?->format('d-m-Y') ?? '-' }} {{ $row->ruangan_ujian ? '· ' . $row->ruangan_ujian : '' }}
                                             </div>
                                         </td>
@@ -634,32 +652,23 @@
                                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                     </div>
                                     <div class="modal-body">
-                                        <table class="table table-sm align-middle mb-0">
-                                            <thead><tr><th>Berkas</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
-                                            <tbody>
-                                                @foreach([
-                                                    'Kartu Konsultasi' => $row->kartu_konsultasi_path,
-                                                    'Transkrip Akademik' => $row->transkrip_path,
-                                                    'Draft Proposal' => $row->draft_proposal_path,
-                                                    'KRS' => $row->krs_path,
-                                                    'Cek Plagiasi' => $row->cek_plagiasi_path,
-                                                    'Bukti Pembayaran' => $row->bukti_pembayaran_path,
-                                                    'Pasca: Penilaian Pelaksanaan' => $row->penilaian_pelaksanaan_path,
-                                                    'Pasca: Berita Acara Sempro' => $row->berita_acara_sempro_path,
-                                                    'Pasca: Kesepakatan Bersama' => $row->kesepakatan_bersama_path,
-                                                    'Pasca: Nilai Komprehensif' => $row->nilai_kompre_path,
-                                                    'Pasca: BA Komprehensif' => $row->berita_acara_kompre_path,
-                                                ] as $docLabel => $docPath)
-                                                    <tr>
-                                                        <td class="small fw-semibold">{{ $docLabel }}</td>
-                                                        <td><span class="badge {{ $docPath ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ $docPath ? 'Sudah Diunggah' : 'Belum Ada' }}</span></td>
-                                                        <td class="text-end">
-                                                            @if($docPath)<a href="{{ route('ta.file', ['path' => $docPath]) }}" target="_blank" class="btn btn-sm btn-info text-white py-0 px-2">Buka File</a>@else-@endif
-                                                        </td>
-                                                    </tr>
-                                                @endforeach
-                                            </tbody>
-                                        </table>
+                                        @include('tugas_akhir.partials.doc_review_table', [
+                                            'record' => $row,
+                                            'reviewRoute' => route('ta.sempro.doc.review', $row),
+                                            'docs' => [
+                                                'kartu_konsultasi_path' => ['Kartu Konsultasi', $row->kartu_konsultasi_path],
+                                                'transkrip_path' => ['Transkrip Akademik', $row->transkrip_path],
+                                                'draft_proposal_path' => ['Draft Proposal', $row->draft_proposal_path],
+                                                'krs_path' => ['KRS', $row->krs_path],
+                                                'cek_plagiasi_path' => ['Cek Plagiasi', $row->cek_plagiasi_path],
+                                                'bukti_pembayaran_path' => ['Bukti Pembayaran', $row->bukti_pembayaran_path],
+                                                'penilaian_pelaksanaan_path' => ['Pasca: Penilaian Pelaksanaan', $row->penilaian_pelaksanaan_path],
+                                                'berita_acara_sempro_path' => ['Pasca: Berita Acara Sempro', $row->berita_acara_sempro_path],
+                                                'kesepakatan_bersama_path' => ['Pasca: Kesepakatan Bersama', $row->kesepakatan_bersama_path],
+                                                'nilai_kompre_path' => ['Pasca: Nilai Komprehensif', $row->nilai_kompre_path],
+                                                'berita_acara_kompre_path' => ['Pasca: BA Komprehensif', $row->berita_acara_kompre_path],
+                                            ],
+                                        ])
                                     </div>
                                 </div>
                             </div>

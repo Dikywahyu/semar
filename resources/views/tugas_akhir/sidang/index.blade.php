@@ -438,38 +438,29 @@
                                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                     </div>
                                     <div class="modal-body">
-                                        <table class="table table-sm align-middle mb-0">
-                                            <thead><tr><th>Berkas</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
-                                            <tbody>
-                                                @foreach([
-                                                    'Bukti Pembayaran' => $row->bukti_pembayaran_path,
-                                                    'KTP' => $row->ktp_path,
-                                                    'Ijazah Legalisir' => $row->ijazah_legalisir_path,
-                                                    'Transkrip' => $row->transkrip_path,
-                                                    'KRS' => $row->krs_path,
-                                                    'Kartu Konsultasi' => $row->kartu_konsultasi_path,
-                                                    'Sertifikat TOEFL' => $row->sertifikat_toefl_path,
-                                                    'Sertifikat Kompetensi Komputer' => $row->sertifikat_komputer_path,
-                                                    'Draft Laporan TA' => $row->draft_ta_path,
-                                                    'Bukti Submit Artikel (Opsional)' => $row->bukti_artikel_path,
-                                                    'SS Hasil Semhas (Opsional)' => $row->ss_semhas_path,
-                                                    'Pasca: Berita Acara' => $row->berita_acara_path,
-                                                    'Pasca: Nilai Sidang' => $row->nilai_sidang_path,
-                                                    'Pasca: Nilai Luaran' => $row->nilai_luaran_path,
-                                                    'Pasca: Permintaan Revisi' => $row->permintaan_revisi_path,
-                                                    'Pasca: Pernyataan Kesediaan Revisi' => $row->pernyataan_kesediaan_revisi_path,
-                                                    'Final TA PDF (Opsional)' => $row->final_ta_pdf_path,
-                                                ] as $docLabel => $docPath)
-                                                    <tr>
-                                                        <td class="small fw-semibold">{{ $docLabel }}</td>
-                                                        <td><span class="badge {{ $docPath ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ $docPath ? 'Sudah Diunggah' : 'Belum Ada' }}</span></td>
-                                                        <td class="text-end">
-                                                            @if($docPath)<a href="{{ route('ta.file', ['path' => $docPath]) }}" target="_blank" class="btn btn-sm btn-info text-white py-0 px-2">Buka File</a>@else-@endif
-                                                        </td>
-                                                    </tr>
-                                                @endforeach
-                                            </tbody>
-                                        </table>
+                                        @include('tugas_akhir.partials.doc_review_table', [
+                                            'record' => $row,
+                                            'reviewRoute' => route('ta.sidang.doc.review', $row),
+                                            'docs' => [
+                                                'bukti_pembayaran_path' => ['Bukti Pembayaran', $row->bukti_pembayaran_path],
+                                                'ktp_path' => ['KTP', $row->ktp_path],
+                                                'ijazah_legalisir_path' => ['Ijazah Legalisir', $row->ijazah_legalisir_path],
+                                                'transkrip_path' => ['Transkrip', $row->transkrip_path],
+                                                'krs_path' => ['KRS', $row->krs_path],
+                                                'kartu_konsultasi_path' => ['Kartu Konsultasi', $row->kartu_konsultasi_path],
+                                                'sertifikat_toefl_path' => ['Sertifikat TOEFL', $row->sertifikat_toefl_path],
+                                                'sertifikat_komputer_path' => ['Sertifikat Kompetensi Komputer', $row->sertifikat_komputer_path],
+                                                'draft_ta_path' => ['Draft Laporan TA', $row->draft_ta_path],
+                                                'bukti_artikel_path' => ['Bukti Submit Artikel (Opsional)', $row->bukti_artikel_path],
+                                                'ss_semhas_path' => ['SS Hasil Semhas (Opsional)', $row->ss_semhas_path],
+                                                'berita_acara_path' => ['Pasca: Berita Acara', $row->berita_acara_path],
+                                                'nilai_sidang_path' => ['Pasca: Nilai Sidang', $row->nilai_sidang_path],
+                                                'nilai_luaran_path' => ['Pasca: Nilai Luaran', $row->nilai_luaran_path],
+                                                'permintaan_revisi_path' => ['Pasca: Permintaan Revisi', $row->permintaan_revisi_path],
+                                                'pernyataan_kesediaan_revisi_path' => ['Pasca: Pernyataan Kesediaan Revisi', $row->pernyataan_kesediaan_revisi_path],
+                                                'final_ta_pdf_path' => ['Final TA PDF (Opsional)', $row->final_ta_pdf_path],
+                                            ],
+                                        ])
                                     </div>
                                 </div>
                             </div>

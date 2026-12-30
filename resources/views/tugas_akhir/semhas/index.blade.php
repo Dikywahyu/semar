@@ -458,33 +458,24 @@
                                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                     </div>
                                     <div class="modal-body">
-                                        <table class="table table-sm align-middle mb-0">
-                                            <thead><tr><th>Berkas</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
-                                            <tbody>
-                                                @foreach([
-                                                    'Kartu Konsultasi' => $row->kartu_konsultasi_path,
-                                                    'Transkrip Akademik' => $row->transkrip_path,
-                                                    'Draft Semhas' => $row->draft_semhas_path,
-                                                    'KRS' => $row->krs_path,
-                                                    'Bukti Pembayaran' => $row->bukti_pembayaran_path,
-                                                    'SS Status Capstone' => $row->ss_capstone_path,
-                                                    'SS Status Sempro' => $row->ss_sempro_path,
-                                                    'Pasca: Form Pendaftaran Semhas' => $row->form_pendaftaran_path,
-                                                    'Pasca: Berita Acara Semhas' => $row->berita_acara_path,
-                                                    'Pasca: Penilaian Semhas' => $row->penilaian_semhas_path,
-                                                    'Pasca: Saran & Rekomendasi' => $row->saran_rekomendasi_path,
-                                                    'Pasca: Daftar Hadir Semhas' => $row->daftar_hadir_path,
-                                                ] as $docLabel => $docPath)
-                                                    <tr>
-                                                        <td class="small fw-semibold">{{ $docLabel }}</td>
-                                                        <td><span class="badge {{ $docPath ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">{{ $docPath ? 'Sudah Diunggah' : 'Belum Ada' }}</span></td>
-                                                        <td class="text-end">
-                                                            @if($docPath)<a href="{{ route('ta.file', ['path' => $docPath]) }}" target="_blank" class="btn btn-sm btn-info text-white py-0 px-2">Buka File</a>@else-@endif
-                                                        </td>
-                                                    </tr>
-                                                @endforeach
-                                            </tbody>
-                                        </table>
+                                        @include('tugas_akhir.partials.doc_review_table', [
+                                            'record' => $row,
+                                            'reviewRoute' => route('ta.semhas.doc.review', $row),
+                                            'docs' => [
+                                                'kartu_konsultasi_path' => ['Kartu Konsultasi', $row->kartu_konsultasi_path],
+                                                'transkrip_path' => ['Transkrip Akademik', $row->transkrip_path],
+                                                'draft_semhas_path' => ['Draft Semhas', $row->draft_semhas_path],
+                                                'krs_path' => ['KRS', $row->krs_path],
+                                                'bukti_pembayaran_path' => ['Bukti Pembayaran', $row->bukti_pembayaran_path],
+                                                'ss_capstone_path' => ['SS Status Capstone', $row->ss_capstone_path],
+                                                'ss_sempro_path' => ['SS Status Sempro', $row->ss_sempro_path],
+                                                'form_pendaftaran_path' => ['Pasca: Form Pendaftaran Semhas', $row->form_pendaftaran_path],
+                                                'berita_acara_path' => ['Pasca: Berita Acara Semhas', $row->berita_acara_path],
+                                                'penilaian_semhas_path' => ['Pasca: Penilaian Semhas', $row->penilaian_semhas_path],
+                                                'saran_rekomendasi_path' => ['Pasca: Saran & Rekomendasi', $row->saran_rekomendasi_path],
+                                                'daftar_hadir_path' => ['Pasca: Daftar Hadir Semhas', $row->daftar_hadir_path],
+                                            ],
+                                        ])
                                     </div>
                                 </div>
                             </div>

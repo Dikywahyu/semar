@@ -609,6 +609,34 @@ class TaSemhasController extends Controller
         return $this->taSuccess($request, 'Status tahapan Semhas berhasil diubah ke: ' . strtoupper(str_replace('_', ' ', $validated['target_status'])) . '.');
     }
 
+    public function reviewDocument(Request $request, TaSemhas $semhas)
+    {
+        $this->context->authorizeDocumentReview($request->user(), $semhas);
+
+        $allowedDocs = [
+            'kartu_konsultasi_path', 'transkrip_path', 'draft_semhas_path', 'krs_path',
+            'bukti_pembayaran_path', 'ss_capstone_path', 'ss_sempro_path',
+            'form_pendaftaran_path', 'berita_acara_path', 'penilaian_semhas_path',
+            'saran_rekomendasi_path', 'daftar_hadir_path',
+        ];
+
+        $validated = $request->validate([
+            'doc_key' => ['required', Rule::in($allowedDocs)],
+            'decision' => ['required', Rule::in(['acc', 'tolak', 'reset'])],
+            'catatan' => ['required_if:decision,tolak', 'nullable', 'string', 'max:500'],
+        ]);
+
+        $this->context->applyDocumentReview($semhas, $validated['doc_key'], $validated['decision'], $validated['catatan'] ?? null, $request->user());
+
+        $msg = match ($validated['decision']) {
+            'acc' => 'Berkas Semhas berhasil di-ACC.',
+            'tolak' => 'Berkas Semhas ditolak beserta catatan penolakan.',
+            default => 'Status review berkas direset.',
+        };
+
+        return $this->taSuccess($request, $msg);
+    }
+
     public function destroy(Request $request, TaSemhas $semhas)
     {
         $isSuperAdmin = $this->context->isSuperAdmin($request->user());

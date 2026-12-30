@@ -544,6 +544,36 @@ class TaSidangController extends Controller
         return $this->taSuccess($request, 'Status tahapan Sidang TA berhasil diubah ke: ' . strtoupper(str_replace('_', ' ', $validated['target_status'])) . '.');
     }
 
+    public function reviewDocument(Request $request, TaSidang $sidang)
+    {
+        $this->context->authorizeDocumentReview($request->user(), $sidang);
+
+        $allowedDocs = [
+            'ss_semhas_path', 'bukti_artikel_path', 'bukti_pembayaran_path', 'ktp_path',
+            'ijazah_legalisir_path', 'transkrip_path', 'krs_path', 'kartu_konsultasi_path',
+            'sertifikat_toefl_path', 'sertifikat_komputer_path', 'draft_ta_path',
+            'berita_acara_path', 'nilai_sidang_path', 'nilai_luaran_path',
+            'permintaan_revisi_path', 'pernyataan_kesediaan_revisi_path',
+            'luaran_ta_path', 'final_ta_pdf_path', 'kartu_puas_path',
+        ];
+
+        $validated = $request->validate([
+            'doc_key' => ['required', Rule::in($allowedDocs)],
+            'decision' => ['required', Rule::in(['acc', 'tolak', 'reset'])],
+            'catatan' => ['required_if:decision,tolak', 'nullable', 'string', 'max:500'],
+        ]);
+
+        $this->context->applyDocumentReview($sidang, $validated['doc_key'], $validated['decision'], $validated['catatan'] ?? null, $request->user());
+
+        $msg = match ($validated['decision']) {
+            'acc' => 'Berkas Sidang TA berhasil di-ACC.',
+            'tolak' => 'Berkas Sidang TA ditolak beserta catatan penolakan.',
+            default => 'Status review berkas direset.',
+        };
+
+        return $this->taSuccess($request, $msg);
+    }
+
     public function destroy(Request $request, TaSidang $sidang)
     {
         $isSuperAdmin = $this->context->isSuperAdmin($request->user());

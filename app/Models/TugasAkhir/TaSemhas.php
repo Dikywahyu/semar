@@ -34,6 +34,7 @@ class TaSemhas extends Model
         'acc_akhir_kaprodi_at' => 'datetime',
         'bukti_selesai_terbit_at' => 'datetime',
         'sesi_ujian' => 'integer',
+        'berkas_reviews' => 'array',
     ];
 
     public function mahasiswa(): BelongsTo

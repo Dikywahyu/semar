@@ -34,6 +34,7 @@ class TaSempro extends Model
         'validasi_admin_selesai' => 'boolean',
         'validasi_admin_selesai_at' => 'datetime',
         'sesi_ujian' => 'integer',
+        'berkas_reviews' => 'array',
     ];
 
     public function mahasiswa(): BelongsTo

@@ -31,6 +31,7 @@ class TaSidang extends Model
         'acc_akhir_pu' => 'boolean',
         'acc_akhir_pu_at' => 'datetime',
         'sesi_ujian' => 'integer',
+        'berkas_reviews' => 'array',
     ];
 
     public function mahasiswa(): BelongsTo

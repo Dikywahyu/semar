@@ -113,6 +113,57 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
     });
+
+    // Reject Document handler with SweetAlert2 reason prompt
+    document.addEventListener('click', async function (e) {
+        const btn = e.target.closest('.btn-ta-reject-doc');
+        if (!btn) return;
+
+        const { value: alasan, isConfirmed } = await Swal.fire({
+            title: 'Tolak Berkas',
+            text: `Masukkan alasan penolakan untuk berkas "${btn.dataset.docLabel}":`,
+            input: 'textarea',
+            inputPlaceholder: 'Contoh: Scan buram, tanda tangan pembimbing belum ada...',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Tolak Berkas',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#dc2626',
+            inputValidator: (value) => {
+                if (!value || !value.trim()) {
+                    return 'Alasan penolakan wajib diisi!';
+                }
+            }
+        });
+
+        if (!isConfirmed) return;
+
+        const formData = new FormData();
+        formData.append('doc_key', btn.dataset.docKey);
+        formData.append('decision', 'tolak');
+        formData.append('catatan', alasan.trim());
+
+        try {
+            const response = await fetch(btn.dataset.action, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                },
+                body: formData,
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                Swal.fire({ icon: 'error', title: 'Gagal', text: data.message || 'Gagal menolak berkas.' });
+                return;
+            }
+            await Swal.fire({ icon: 'success', title: 'Berkas Ditolak', text: data.message || 'Berkas berhasil ditolak.', timer: 1600, showConfirmButton: false });
+            window.location.reload();
+        } catch (err) {
+            Swal.fire({ icon: 'error', title: 'Error Jaringan', text: 'Gagal menghubungi server.' });
+        }
+    });
 });
 </script>
 @endpush

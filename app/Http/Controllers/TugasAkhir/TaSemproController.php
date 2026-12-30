@@ -263,10 +263,14 @@ class TaSemproController extends Controller
             return back()->with('error', 'Kuota Pembimbing 1 dosen tersebut sudah penuh.');
         }
 
+        $matchedKompre = collect(TaScheduleService::KOMPRE_FIELDS)
+            ->first(fn (string $f) => strcasecmp($f, trim($validated['tema_keahlian'])) === 0);
+
         TaSempro::query()->create(array_merge([
             'mahasiswa_registrasi_id' => $ctx['mahasiswa']->id_registrasi_mahasiswa,
             'semester_id' => $semester->id,
             'tema_keahlian' => $validated['tema_keahlian'],
+            'bidang_keahlian_kompre' => $matchedKompre,
             'judul' => $validated['judul'] ?? null,
             'p1_id' => $validated['p1_id'],
             'status' => 'menunggu_plotting',
@@ -386,13 +390,18 @@ class TaSemproController extends Controller
             'bukti_pembayaran' => 'bukti_pembayaran_path',
         ];
 
+        $uploadedCols = [];
         foreach ($fileMap as $input => $column) {
             if ($request->hasFile($input)) {
                 $updates[$column] = $this->context->storeFile($request->file($input), $dir, $sempro->{$column});
+                $uploadedCols[] = $column;
             }
         }
+        $updates = array_merge($updates, $this->context->clearRejectedReviews($sempro, $uploadedCols));
 
-        if ($sempro->status === 'sk_terbit' && filled($sempro->p2_id) && filled($sempro->penguji_id)) {
+        if ($sempro->isConsultationApproved() && in_array($sempro->status, ['sk_terbit', 'menunggu_acc_konsultasi'], true)) {
+            $updates['status'] = 'siap_jadwal';
+        } elseif ($sempro->status === 'sk_terbit' && filled($sempro->p2_id) && filled($sempro->penguji_id)) {
             $updates['status'] = 'menunggu_acc_konsultasi';
         }
 
@@ -423,7 +432,7 @@ class TaSemproController extends Controller
         $sempro->update($updates);
         $sempro->refresh();
 
-        if (! $cancel && $sempro->isConsultationApproved() && $sempro->status === 'menunggu_acc_konsultasi') {
+        if (! $cancel && $sempro->isConsultationApproved() && in_array($sempro->status, ['sk_terbit', 'menunggu_acc_konsultasi'], true)) {
             $sempro->update(['status' => 'siap_jadwal']);
         } elseif ($cancel && ! $sempro->isConsultationApproved() && $sempro->status === 'siap_jadwal') {
             $sempro->update(['status' => 'menunggu_acc_konsultasi']);
@@ -653,6 +662,35 @@ class TaSemproController extends Controller
         $sempro->update($updates);
 
         return $this->taSuccess($request, 'Status tahapan Sempro berhasil diubah ke: ' . strtoupper(str_replace('_', ' ', $validated['target_status'])) . '.');
+    }
+
+    public function reviewDocument(Request $request, TaSempro $sempro)
+    {
+        $this->context->authorizeDocumentReview($request->user(), $sempro);
+
+        $allowedDocs = [
+            'kartu_konsultasi_path', 'transkrip_path', 'draft_proposal_path',
+            'krs_path', 'cek_plagiasi_path', 'bukti_pembayaran_path',
+            'penilaian_pelaksanaan_path', 'berita_acara_sempro_path',
+            'kesepakatan_bersama_path', 'nilai_kompre_path', 'berita_acara_kompre_path',
+            'draft_final_path', 'kartu_puas_path',
+        ];
+
+        $validated = $request->validate([
+            'doc_key' => ['required', Rule::in($allowedDocs)],
+            'decision' => ['required', Rule::in(['acc', 'tolak', 'reset'])],
+            'catatan' => ['required_if:decision,tolak', 'nullable', 'string', 'max:500'],
+        ]);
+
+        $this->context->applyDocumentReview($sempro, $validated['doc_key'], $validated['decision'], $validated['catatan'] ?? null, $request->user());
+
+        $msg = match ($validated['decision']) {
+            'acc' => 'Berkas berhasil di-ACC.',
+            'tolak' => 'Berkas ditolak beserta catatan penolakan.',
+            default => 'Status review berkas direset.',
+        };
+
+        return $this->taSuccess($request, $msg);
     }
 
     public function destroy(Request $request, TaSempro $sempro)
