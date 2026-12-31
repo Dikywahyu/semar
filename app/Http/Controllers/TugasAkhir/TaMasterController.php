@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\TugasAkhir;
 
 use App\Http\Controllers\Controller;
+use App\Models\TugasAkhir\TaBidangKeahlian;
 use App\Models\TugasAkhir\TaRuangan;
 use App\Models\TugasAkhir\TaSemhas;
 use App\Models\TugasAkhir\TaSempro;
@@ -302,5 +303,67 @@ class TaMasterController extends Controller
         $sesi->delete();
 
         return back()->with('success', 'Sesi ujian berhasil dihapus.');
+    }
+
+    public function bidangIndex(Request $request)
+    {
+        abort_unless($this->context->isAdmin($request->user()) || $this->context->isKaprodi($request->user()), 403);
+
+        $bidangs = TaBidangKeahlian::query()->orderBy('nama_bidang')->get();
+
+        return view('tugas_akhir.master.bidang', [
+            'bidangs' => $bidangs,
+            'stats' => [
+                'total' => $bidangs->count(),
+                'aktif' => $bidangs->where('aktif', true)->count(),
+                'nonaktif' => $bidangs->where('aktif', false)->count(),
+            ],
+        ]);
+    }
+
+    public function storeBidang(Request $request): RedirectResponse
+    {
+        abort_unless($this->context->isAdmin($request->user()), 403);
+
+        $validated = $request->validate([
+            'kode' => ['nullable', 'string', 'max:30'],
+            'nama_bidang' => ['required', 'string', 'max:120', 'unique:ta_bidang_keahlians,nama_bidang'],
+            'aktif' => ['nullable', 'boolean'],
+        ]);
+
+        TaBidangKeahlian::query()->create([
+            'kode' => $validated['kode'] ?? null,
+            'nama_bidang' => $validated['nama_bidang'],
+            'aktif' => $request->boolean('aktif', true),
+        ]);
+
+        return back()->with('success', 'Kelompok bidang keahlian berhasil ditambahkan.');
+    }
+
+    public function updateBidang(Request $request, TaBidangKeahlian $bidang): RedirectResponse
+    {
+        abort_unless($this->context->isAdmin($request->user()), 403);
+
+        $validated = $request->validate([
+            'kode' => ['nullable', 'string', 'max:30'],
+            'nama_bidang' => ['required', 'string', 'max:120', Rule::unique('ta_bidang_keahlians', 'nama_bidang')->ignore($bidang->id)],
+            'aktif' => ['nullable', 'boolean'],
+        ]);
+
+        $bidang->update([
+            'kode' => $validated['kode'] ?? null,
+            'nama_bidang' => $validated['nama_bidang'],
+            'aktif' => $request->boolean('aktif'),
+        ]);
+
+        return back()->with('success', 'Data bidang keahlian berhasil diperbarui.');
+    }
+
+    public function destroyBidang(Request $request, TaBidangKeahlian $bidang): RedirectResponse
+    {
+        abort_unless($this->context->isAdmin($request->user()), 403);
+        $bidang->delete();
+
+        return back()->with('success', 'Bidang keahlian berhasil dihapus.');
     }
 }

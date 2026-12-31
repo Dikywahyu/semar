@@ -100,7 +100,7 @@
                     </table>
                     <p>Demikian untuk diketahui oleh pihak-pihak terkait dan digunakan dengan sebaik-baiknya.</p>
                 @else
-                    <p><strong>Kelompok Bidang Keahlian:</strong> *Struktur / Keairan / Manajemen Konstruksi / Kons. Jalan Raya / Tanah dan Bahan Material
+                    <p><strong>Kelompok Bidang Keahlian:</strong> *{{ implode(' / ', \App\Services\TugasAkhir\TaScheduleService::activeKompreFields()) }}
                         @if($sempro->bidang_keahlian_kompre) (Dipilih: <strong>{{ $sempro->bidang_keahlian_kompre }}</strong>) @endif
                     </p>
                     <table class="grid">

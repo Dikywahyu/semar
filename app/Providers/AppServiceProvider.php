@@ -232,6 +232,15 @@ class AppServiceProvider extends ServiceProvider
                     'active' => request()->is('ta/master-jadwal*'),
                     'roles' => ['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi'],
                 ],
+                [
+                    'title' => 'Master Bidang Keahlian',
+                    'icon' => 'solar:tag-horizontal-line-duotone',
+                    'url' => route('ta.master.bidang.index'),
+                    'category' => 'TA — Dosen & Admin',
+                    'apps_menu' => true,
+                    'active' => request()->is('ta/master-bidang*'),
+                    'roles' => ['Super Admin', 'Admin', 'BAAK', 'Akademik', 'KPS', 'Kaprodi'],
+                ],
 
                 // --- CATEGORY: PRESENSI & KEGIATAN ---
                 [

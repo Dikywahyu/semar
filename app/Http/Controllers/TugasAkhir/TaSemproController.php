@@ -263,7 +263,7 @@ class TaSemproController extends Controller
             return back()->with('error', 'Kuota Pembimbing 1 dosen tersebut sudah penuh.');
         }
 
-        $matchedKompre = collect(TaScheduleService::KOMPRE_FIELDS)
+        $matchedKompre = collect(TaScheduleService::activeKompreFields())
             ->first(fn (string $f) => strcasecmp($f, trim($validated['tema_keahlian'])) === 0);
 
         TaSempro::query()->create(array_merge([

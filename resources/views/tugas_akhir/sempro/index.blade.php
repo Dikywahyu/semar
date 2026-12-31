@@ -95,7 +95,7 @@
                                 <label class="form-label fw-semibold">Tema Keahlian</label>
                                 <input type="text" name="tema_keahlian" list="temaKeahlianList" class="form-control" placeholder="Mis. Struktur, Keairan, Manajemen Konstruksi..." required>
                                 <datalist id="temaKeahlianList">
-                                    @foreach(\App\Services\TugasAkhir\TaScheduleService::KOMPRE_FIELDS as $fld)
+                                    @foreach(\App\Services\TugasAkhir\TaScheduleService::activeKompreFields() as $fld)
                                         <option value="{{ $fld }}">
                                     @endforeach
                                 </datalist>
@@ -242,7 +242,7 @@
                                         <label class="form-label small fw-semibold mb-1">Kelompok Bidang Keahlian (Kompre)</label>
                                         <select name="bidang_keahlian_kompre" class="form-select form-select-sm">
                                             <option value="">-- Pilih Bidang --</option>
-                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::KOMPRE_FIELDS as $fld)
+                                            @foreach(\App\Services\TugasAkhir\TaScheduleService::activeKompreFields() as $fld)
                                                 <option value="{{ $fld }}" @selected(strcasecmp((string) $selectedBidang, $fld) === 0)>{{ $fld }}</option>
                                             @endforeach
                                         </select>

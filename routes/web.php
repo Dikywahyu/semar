@@ -210,6 +210,14 @@ Route::middleware(['auth'])->prefix('ta')->name('ta.')->group(function () {
         Route::delete('sesi/{sesi}', [TaMasterController::class, 'destroySesi'])->name('sesi.destroy');
     });
 
+    // Menu Master Bidang Keahlian (Kompre)
+    Route::prefix('master-bidang')->name('master.bidang.')->group(function () {
+        Route::get('/', [TaMasterController::class, 'bidangIndex'])->name('index');
+        Route::post('/', [TaMasterController::class, 'storeBidang'])->name('store');
+        Route::put('{bidang}', [TaMasterController::class, 'updateBidang'])->name('update');
+        Route::delete('{bidang}', [TaMasterController::class, 'destroyBidang'])->name('destroy');
+    });
+
     // Act As / Impersonate Mahasiswa
     Route::post('act-as/switch', [TaActAsController::class, 'switch'])->name('act-as.switch');
     Route::post('act-as/clear', [TaActAsController::class, 'clear'])->name('act-as.clear');

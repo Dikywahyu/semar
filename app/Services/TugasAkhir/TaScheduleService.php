@@ -2,6 +2,7 @@
 
 namespace App\Services\TugasAkhir;
 
+use App\Models\TugasAkhir\TaBidangKeahlian;
 use App\Models\TugasAkhir\TaRuangan;
 use App\Models\TugasAkhir\TaSemhas;
 use App\Models\TugasAkhir\TaSempro;
@@ -37,6 +38,32 @@ class TaScheduleService
         'Kons. Jalan Raya',
         'Tanah dan Bahan Material',
     ];
+
+    /**
+     * Active Kompre fields from ta_bidang_keahlians master (falls back to KOMPRE_FIELDS constant).
+     *
+     * @return array<int, string>
+     */
+    public static function activeKompreFields(): array
+    {
+        try {
+            if (Schema::hasTable('ta_bidang_keahlians')) {
+                $fields = TaBidangKeahlian::query()
+                    ->where('aktif', true)
+                    ->orderBy('nama_bidang')
+                    ->pluck('nama_bidang')
+                    ->all();
+
+                if (! empty($fields)) {
+                    return $fields;
+                }
+            }
+        } catch (\Throwable) {
+            // Fallback when DB/table is unavailable
+        }
+
+        return self::KOMPRE_FIELDS;
+    }
 
     /**
      * Active room names from ta_ruangans master (falls back to ROOMS constant).
