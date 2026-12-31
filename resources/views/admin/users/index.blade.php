@@ -123,8 +123,17 @@
     <div class="datatables">
         <div class="card">
             <div class="card-body">
-                <div class="mb-3 d-flex align-items-center justify-content-between">
-                    <h4 class="card-title mb-0">Monitoring User</h4>
+                <div class="mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <h4 class="card-title mb-0 me-2">Monitoring User</h4>
+                        <div class="btn-group btn-group-sm" role="group" id="userLoginFilterGroup">
+                            <button type="button" class="btn btn-primary active" data-filter="all">Semua</button>
+                            <button type="button" class="btn btn-outline-primary" data-filter="has_login">Sudah Ada Login</button>
+                            <button type="button" class="btn btn-outline-warning" data-filter="system_no_login">
+                                Akun Sistem (Belum ada Login) <span class="badge bg-warning text-dark ms-1" id="badgeSystemNoLogin">0</span>
+                            </button>
+                        </div>
+                    </div>
                     <button id="btn-reload-table" class="btn btn-primary btn-light-info d-flex align-items-center gap-2">
                         <i class="ti ti-refresh fs-4"></i> <span class="d-none d-md-block">Reload Data</span>
                     </button>
@@ -225,9 +234,10 @@
                         if (safeEmail) {
                             loginInfo += `<span class="fw-normal fs-2 text-muted">${safeEmail}</span>`;
                         } else if (!data.identifier_number) {
+                            const rolesAttr = encodeURIComponent(JSON.stringify(Array.isArray(data.role) ? data.role : []));
                             loginInfo += `<span class="badge bg-warning-subtle text-warning-emphasis" style="font-size: 11px;">Akun Sistem (Belum ada Login)</span>
                                 <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-set-credentials" style="font-size: 11px;"
-                                    data-id="${data.hashid}" data-name="${data.name}" data-identifier="${data.identifier_number || ''}" data-email="${safeEmail}">
+                                    data-id="${data.hashid}" data-name="${data.name}" data-identifier="${data.identifier_number || ''}" data-email="${safeEmail}" data-roles="${rolesAttr}">
                                     <i class="ti ti-key me-1"></i>Set Login &amp; Password
                                 </button>`;
                         }
@@ -324,8 +334,9 @@
                                             data-id="${data.hashid}"
                                             data-name="${data.name}"
                                             data-identifier="${data.identifier_number || ''}"
-                                            data-email="${!data.is_system_email && data.email ? data.email : ''}">
-                                        <i class="fs-4 ti ti-user-cog text-primary"></i> Atur Login &amp; Password
+                                            data-email="${!data.is_system_email && data.email ? data.email : ''}"
+                                            data-roles="${encodeURIComponent(JSON.stringify(Array.isArray(data.role) ? data.role : []))}">
+                                        <i class="fs-4 ti ti-user-cog text-primary"></i> Atur Login, Password &amp; Role
                                     </button>
                                 </li>
                                 <li><button class="dropdown-item d-flex align-items-center gap-3 btn-show-credential" data-id="${data.hashid}" data-name="${data.name}"><i class="fs-4 ti ti-eye"></i> Password</button></li>
@@ -597,6 +608,28 @@
             });
         });
 
+        let loginFilterMode = 'all';
+        $.fn.dataTable.ext.search.push(function (settings, searchData, index, rowData) {
+            if (settings.nTable.id !== 'user_table_advanced' || !rowData) return true;
+            const hasLogin = Boolean(rowData.identifier_number) || !Boolean(rowData.is_system_email);
+            if (loginFilterMode === 'has_login') return hasLogin;
+            if (loginFilterMode === 'system_no_login') return !hasLogin;
+            return true;
+        });
+
+        $('#userLoginFilterGroup').on('click', 'button', function () {
+            const btn = $(this);
+            loginFilterMode = btn.data('filter');
+            $('#userLoginFilterGroup button').each(function () {
+                const b = $(this);
+                const isSystem = b.data('filter') === 'system_no_login';
+                b.removeClass('btn-primary btn-warning active').addClass(isSystem ? 'btn-outline-warning' : 'btn-outline-primary');
+            });
+            const isSystem = loginFilterMode === 'system_no_login';
+            btn.removeClass('btn-outline-primary btn-outline-warning').addClass((isSystem ? 'btn-warning' : 'btn-primary') + ' active');
+            table.draw();
+        });
+
         table.on('xhr.dt', function (e, settings, json) {
             const rows = (json && Array.isArray(json.data)) ? json.data : [];
             const total = rows.length;
@@ -606,18 +639,20 @@
                 const roles = Array.isArray(r.role) ? r.role : (r.role ? [r.role] : []);
                 return roles.some(role => /admin|kaprodi|kps|dosen|koordinator|guru besar/i.test(String(role)));
             }).length;
+            const systemNoLogin = rows.filter(r => !Boolean(r.identifier_number) && Boolean(r.is_system_email)).length;
 
             $('#widgetTotalUsers').text(total);
             $('#widgetOnlineUsers').text(online);
             $('#widgetActiveUsers').text(active);
             $('#widgetDosenAdminUsers').text(dosenAdmin);
+            $('#badgeSystemNoLogin').text(systemNoLogin);
         });
 
         $('#btn-reload-table').on('click', function() {
             table.ajax.reload(null, false);
         });
 
-        // Modal Set Login & Password
+        // Modal Set Login, Password & Role
         $(document).on('click', '.btn-set-credentials', function () {
             const btn = $(this);
             $('#scHashid').val(btn.data('id'));
@@ -625,6 +660,15 @@
             $('#scIdentifier').val(btn.data('identifier') || '');
             $('#scEmail').val(btn.data('email') || '');
             $('#scPassword').val('');
+            let currentRoles = [];
+            try {
+                currentRoles = JSON.parse(decodeURIComponent(btn.attr('data-roles') || '%5B%5D'));
+            } catch (err) {
+                currentRoles = [];
+            }
+            $('.sc-role-checkbox').each(function () {
+                $(this).prop('checked', currentRoles.includes($(this).val()));
+            });
             new bootstrap.Modal(document.getElementById('setCredentialsModal')).show();
         });
 
@@ -640,6 +684,7 @@
             const hashid = $('#scHashid').val();
             const submitBtn = $('#scSubmitBtn');
             submitBtn.prop('disabled', true).text('Menyimpan...');
+            const selectedRoles = $('.sc-role-checkbox:checked').map(function () { return $(this).val(); }).get();
 
             $.ajax({
                 url: `/admin/users/${hashid}/credentials`,
@@ -649,6 +694,7 @@
                     identifier_number: $('#scIdentifier').val(),
                     email: $('#scEmail').val(),
                     password: $('#scPassword').val(),
+                    roles: selectedRoles,
                 },
                 success: function (res) {
                     bootstrap.Modal.getInstance(document.getElementById('setCredentialsModal'))?.hide();
@@ -692,11 +738,29 @@
                     <label class="form-label small fw-semibold">Email (Opsional)</label>
                     <input type="email" id="scEmail" class="form-control" placeholder="nama@unitri.ac.id">
                 </div>
-                <div class="mb-1">
+                <div class="mb-3">
                     <label class="form-label small fw-semibold">Password Baru (Opsional)</label>
                     <div class="input-group">
                         <input type="password" id="scPassword" class="form-control" placeholder="Minimal 6 karakter (kosongkan jika tidak diubah)">
                         <button type="button" id="btnGenRandomPwd" class="btn btn-outline-secondary btn-sm">Buat Acak</button>
+                    </div>
+                </div>
+                <div class="mb-1">
+                    <label class="form-label small fw-semibold">Tetapkan Role</label>
+                    @php
+                        $allModalRoles = \Spatie\Permission\Models\Role::query()->orderBy('name')->pluck('name');
+                    @endphp
+                    <div class="border rounded-3 p-2 bg-light" style="max-height: 150px; overflow-y: auto;">
+                        <div class="row g-1">
+                            @foreach($allModalRoles as $roleName)
+                                <div class="col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input sc-role-checkbox" type="checkbox" value="{{ $roleName }}" id="scRole_{{ md5($roleName) }}">
+                                        <label class="form-check-label small" for="scRole_{{ md5($roleName) }}">{{ $roleName }}</label>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 </div>
             </div>

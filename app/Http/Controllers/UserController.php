@@ -263,7 +263,7 @@ class UserController extends Controller
     }
     public function resetPassword(Request $request, $hashid)
     {
-        $user = User::findByHashid($hashid)->first();
+        $user = User::findByHashid($hashid);
 
         if (!$user) {
             return response()->json(['status' => 'error', 'message' => 'User tidak ditemukan'], 404);
@@ -293,7 +293,7 @@ class UserController extends Controller
 
     public function updateCredentials(Request $request, $hashid)
     {
-        $user = User::findByHashid($hashid)->first();
+        $user = User::findByHashid($hashid);
 
         if (! $user) {
             return response()->json(['status' => 'error', 'message' => 'User tidak ditemukan.'], 404);
@@ -303,6 +303,8 @@ class UserController extends Controller
             'identifier_number' => ['nullable', 'string', 'max:60', 'unique:users,identifier_number,' . $user->id],
             'email' => ['nullable', 'email', 'max:190', 'unique:users,email,' . $user->id],
             'password' => ['nullable', 'string', 'min:6', 'max:100'],
+            'roles' => ['nullable', 'array'],
+            'roles.*' => ['string', 'exists:roles,name'],
         ]);
 
         $updates = [];
@@ -316,14 +318,21 @@ class UserController extends Controller
             $updates['password'] = Hash::make($validated['password']);
         }
 
-        if (empty($updates)) {
+        $hasRolesInput = $request->has('roles');
+        if (empty($updates) && ! $hasRolesInput) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Isi minimal salah satu: Username (NIM/NIDN), Email, atau Password baru.',
+                'message' => 'Isi minimal salah satu: Username (NIM/NIDN), Email, Password, atau Role.',
             ], 422);
         }
 
-        $user->update($updates);
+        if (! empty($updates)) {
+            $user->update($updates);
+        }
+
+        if ($hasRolesInput) {
+            $user->syncRoles($validated['roles'] ?? []);
+        }
 
         if (filled($validated['password'] ?? null)) {
             UserCredential::storePassword($user->id, $validated['password']);
@@ -333,11 +342,11 @@ class UserController extends Controller
             ->performedOn($user)
             ->causedBy(Auth::user())
             ->withProperties(['ip' => $request->ip()])
-            ->log("Memperbarui kredensial login untuk user: {$user->name}");
+            ->log("Memperbarui kredensial login & role untuk user: {$user->name}");
 
         return response()->json([
             'status' => 'success',
-            'message' => "Kredensial login {$user->name} berhasil diperbarui.",
+            'message' => "Kredensial login & role {$user->name} berhasil diperbarui.",
         ]);
     }
 }
