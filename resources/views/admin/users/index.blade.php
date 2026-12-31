@@ -143,12 +143,21 @@
                     responsivePriority: 1, // Prioritas utama tampil
                     render: function(data) {
                         let avatar = data.avatar ? data.avatar : `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name)}&background=0085db&color=fff`;
+                        let loginInfo = '';
+                        if (data.identifier_number) {
+                            loginInfo += `<span class="badge bg-primary-subtle text-primary fw-semibold me-1" style="font-size: 11px;">Login: ${data.identifier_number}</span>`;
+                        }
+                        if (!data.is_system_email && data.email) {
+                            loginInfo += `<span class="fw-normal fs-2 text-muted">${data.email}</span>`;
+                        } else if (!data.identifier_number) {
+                            loginInfo += `<span class="badge bg-secondary-subtle text-secondary" style="font-size: 11px;">Akun Sistem (Belum ada NIM/NIDN/Email)</span>`;
+                        }
                         return `
                         <div class="d-flex align-items-center">
                             <img src="${avatar}" class="rounded-circle me-3" width="35" height="35" />
                             <div>
-                                <h6 class="fs-3 fw-semibold mb-0">${data.name}</h6>
-                                <span class="fw-normal fs-2 text-muted d-none d-md-block">${data.email}</span>
+                                <h6 class="fs-3 fw-semibold mb-1">${data.name}</h6>
+                                <div class="d-flex flex-wrap align-items-center gap-1">${loginInfo}</div>
                             </div>
                         </div>`;
                     }

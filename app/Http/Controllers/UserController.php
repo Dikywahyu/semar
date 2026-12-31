@@ -193,10 +193,15 @@ class UserController extends Controller
     {
         // Gunakan eager loading 'roles' agar query database ringan
         $users = User::with('roles')->get()->map(function ($user) {
+            $isSystemEmail = str_ends_with(strtolower((string) $user->email), '@semar.invalid');
+
             return [
                 'hashid'    => $user->hashid, 
                 'name'      => $user->name,
                 'email'     => $user->email,
+                'identifier_number' => $user->identifier_number,
+                'login_username'    => $user->identifier_number ?: (! $isSystemEmail ? $user->email : null),
+                'is_system_email'   => $isSystemEmail,
                 
                 // KUNCI UTAMA: Ambil nama role, lalu bersihkan duplikat akibat perbedaan Guard (web/api)
                 'role'      => $user->getRoleNames()->unique()->values()->toArray(), 
