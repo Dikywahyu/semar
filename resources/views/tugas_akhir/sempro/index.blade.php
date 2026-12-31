@@ -93,7 +93,12 @@
                             @csrf
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold">Tema Keahlian</label>
-                                <input type="text" name="tema_keahlian" class="form-control" placeholder="Mis. Struktur, Keairan, Transportasi..." required>
+                                <input type="text" name="tema_keahlian" list="temaKeahlianList" class="form-control" placeholder="Mis. Struktur, Keairan, Manajemen Konstruksi..." required>
+                                <datalist id="temaKeahlianList">
+                                    @foreach(\App\Services\TugasAkhir\TaScheduleService::KOMPRE_FIELDS as $fld)
+                                        <option value="{{ $fld }}">
+                                    @endforeach
+                                </datalist>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold">Judul Proposal</label>

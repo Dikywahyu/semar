@@ -116,6 +116,22 @@
                     input.focus();
                 });
             }
+
+            function scrollToActiveMenu() {
+                const activeLink = document.querySelector('#sidebarnav a.sidebar-link.active, #sidebarnav .sidebar-item.selected > a');
+                if (!activeLink) return;
+                const navEl = activeLink.closest('.scroll-sidebar');
+                if (!navEl) return;
+                const scrollWrapper = navEl.querySelector('.simplebar-content-wrapper') || navEl;
+                const navRect = scrollWrapper.getBoundingClientRect();
+                const linkRect = activeLink.getBoundingClientRect();
+                const offset = linkRect.top - navRect.top - (navRect.height / 2) + (linkRect.height / 2);
+                if (linkRect.top < navRect.top || linkRect.bottom > navRect.bottom) {
+                    scrollWrapper.scrollTo({ top: Math.max(0, scrollWrapper.scrollTop + offset), behavior: 'auto' });
+                }
+            }
+            setTimeout(scrollToActiveMenu, 120);
+            window.addEventListener('load', () => setTimeout(scrollToActiveMenu, 120));
         });
         </script>
         @else
