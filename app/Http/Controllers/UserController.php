@@ -290,4 +290,54 @@ class UserController extends Controller
             'new_password' => $newPlainPassword // Kirim password ke AJAX untuk ditampilkan di modal/alert
         ]);
     }
+
+    public function updateCredentials(Request $request, $hashid)
+    {
+        $user = User::findByHashid($hashid)->first();
+
+        if (! $user) {
+            return response()->json(['status' => 'error', 'message' => 'User tidak ditemukan.'], 404);
+        }
+
+        $validated = $request->validate([
+            'identifier_number' => ['nullable', 'string', 'max:60', 'unique:users,identifier_number,' . $user->id],
+            'email' => ['nullable', 'email', 'max:190', 'unique:users,email,' . $user->id],
+            'password' => ['nullable', 'string', 'min:6', 'max:100'],
+        ]);
+
+        $updates = [];
+        if (filled($validated['identifier_number'] ?? null)) {
+            $updates['identifier_number'] = trim((string) $validated['identifier_number']);
+        }
+        if (filled($validated['email'] ?? null)) {
+            $updates['email'] = strtolower(trim((string) $validated['email']));
+        }
+        if (filled($validated['password'] ?? null)) {
+            $updates['password'] = Hash::make($validated['password']);
+        }
+
+        if (empty($updates)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Isi minimal salah satu: Username (NIM/NIDN), Email, atau Password baru.',
+            ], 422);
+        }
+
+        $user->update($updates);
+
+        if (filled($validated['password'] ?? null)) {
+            UserCredential::storePassword($user->id, $validated['password']);
+        }
+
+        activity()
+            ->performedOn($user)
+            ->causedBy(Auth::user())
+            ->withProperties(['ip' => $request->ip()])
+            ->log("Memperbarui kredensial login untuk user: {$user->name}");
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Kredensial login {$user->name} berhasil diperbarui.",
+        ]);
+    }
 }

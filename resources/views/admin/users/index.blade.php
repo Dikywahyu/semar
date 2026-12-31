@@ -4,6 +4,69 @@
 
 @push('styles')
 <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap5.min.css">
+<style>
+    #user_table_advanced thead th {
+        background: #f8fafc;
+        color: #334155;
+        font-weight: 700;
+        font-size: 12.5px;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+        border-bottom: 2px solid #e2e8f0;
+    }
+    #user_table_advanced tbody tr {
+        transition: background-color .15s ease;
+    }
+    #user_table_advanced tbody tr:hover {
+        background-color: #f8fafc !important;
+    }
+    table.dataTable.dtr-inline.collapsed > tbody > tr > td.dtr-control::before,
+    table.dataTable.dtr-inline.collapsed > tbody > tr > th.dtr-control::before {
+        background-color: #eef2ff !important;
+        color: #4f46e5 !important;
+        border: 1.5px solid #c7d2fe !important;
+        border-radius: 50% !important;
+        width: 22px !important;
+        height: 22px !important;
+        line-height: 19px !important;
+        font-weight: 700 !important;
+        font-size: 14px !important;
+        box-shadow: 0 2px 6px rgba(79, 70, 229, 0.15) !important;
+        content: '+' !important;
+        text-align: center !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+    }
+    table.dataTable.dtr-inline.collapsed > tbody > tr.dtr-expanded > td.dtr-control::before,
+    table.dataTable.dtr-inline.collapsed > tbody > tr.dtr-expanded > th.dtr-control::before {
+        background-color: #4f46e5 !important;
+        color: #ffffff !important;
+        border-color: #4f46e5 !important;
+        content: '−' !important;
+    }
+    table.dataTable > tbody > tr.child td.child {
+        padding: 12px 16px !important;
+        background: #f8fafc !important;
+    }
+    .dtr-modern-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 10px;
+    }
+    .dtr-modern-item {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 8px 12px;
+    }
+    .dtr-modern-label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #64748b;
+        margin-bottom: 3px;
+    }
+</style>
 @endpush
 
 @section('content')
@@ -111,7 +174,18 @@
         var table = $('#user_table_advanced').DataTable({
             responsive: {
                 details: {
-                    type: 'inline'
+                    type: 'inline',
+                    renderer: function (api, rowIdx, columns) {
+                        const visibleCols = columns.filter(col => col.hidden);
+                        if (!visibleCols.length) return false;
+                        const items = visibleCols.map(col => `
+                            <div class="dtr-modern-item">
+                                <div class="dtr-modern-label">${col.title}</div>
+                                <div class="small">${col.data || '-'}</div>
+                            </div>
+                        `).join('');
+                        return `<div class="dtr-modern-grid">${items}</div>`;
+                    }
                 }
             },
             processing: true,
@@ -144,13 +218,18 @@
                     render: function(data) {
                         let avatar = data.avatar ? data.avatar : `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name)}&background=0085db&color=fff`;
                         let loginInfo = '';
+                        const safeEmail = !data.is_system_email && data.email ? data.email : '';
                         if (data.identifier_number) {
                             loginInfo += `<span class="badge bg-primary-subtle text-primary fw-semibold me-1" style="font-size: 11px;">Login: ${data.identifier_number}</span>`;
                         }
-                        if (!data.is_system_email && data.email) {
-                            loginInfo += `<span class="fw-normal fs-2 text-muted">${data.email}</span>`;
+                        if (safeEmail) {
+                            loginInfo += `<span class="fw-normal fs-2 text-muted">${safeEmail}</span>`;
                         } else if (!data.identifier_number) {
-                            loginInfo += `<span class="badge bg-secondary-subtle text-secondary" style="font-size: 11px;">Akun Sistem (Belum ada NIM/NIDN/Email)</span>`;
+                            loginInfo += `<span class="badge bg-warning-subtle text-warning-emphasis" style="font-size: 11px;">Akun Sistem (Belum ada Login)</span>
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-set-credentials" style="font-size: 11px;"
+                                    data-id="${data.hashid}" data-name="${data.name}" data-identifier="${data.identifier_number || ''}" data-email="${safeEmail}">
+                                    <i class="ti ti-key me-1"></i>Set Login &amp; Password
+                                </button>`;
                         }
                         return `
                         <div class="d-flex align-items-center">
@@ -238,6 +317,15 @@
                                             data-id="${data.hashid}" 
                                             data-name="${data.name}">
                                         <i class="fs-4 ti ti-history"></i> Log Aktivitas
+                                    </button>
+                                </li>
+                                <li>
+                                    <button class="dropdown-item d-flex align-items-center gap-3 btn-set-credentials"
+                                            data-id="${data.hashid}"
+                                            data-name="${data.name}"
+                                            data-identifier="${data.identifier_number || ''}"
+                                            data-email="${!data.is_system_email && data.email ? data.email : ''}">
+                                        <i class="fs-4 ti ti-user-cog text-primary"></i> Atur Login &amp; Password
                                     </button>
                                 </li>
                                 <li><button class="dropdown-item d-flex align-items-center gap-3 btn-show-credential" data-id="${data.hashid}" data-name="${data.name}"><i class="fs-4 ti ti-eye"></i> Password</button></li>
@@ -528,7 +616,96 @@
         $('#btn-reload-table').on('click', function() {
             table.ajax.reload(null, false);
         });
+
+        // Modal Set Login & Password
+        $(document).on('click', '.btn-set-credentials', function () {
+            const btn = $(this);
+            $('#scHashid').val(btn.data('id'));
+            $('#scUserName').text(btn.data('name'));
+            $('#scIdentifier').val(btn.data('identifier') || '');
+            $('#scEmail').val(btn.data('email') || '');
+            $('#scPassword').val('');
+            new bootstrap.Modal(document.getElementById('setCredentialsModal')).show();
+        });
+
+        $('#btnGenRandomPwd').on('click', function () {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+            let pwd = '';
+            for (let i = 0; i < 10; i++) pwd += chars[Math.floor(Math.random() * chars.length)];
+            $('#scPassword').val(pwd).attr('type', 'text');
+        });
+
+        $('#setCredentialsForm').on('submit', function (e) {
+            e.preventDefault();
+            const hashid = $('#scHashid').val();
+            const submitBtn = $('#scSubmitBtn');
+            submitBtn.prop('disabled', true).text('Menyimpan...');
+
+            $.ajax({
+                url: `/admin/users/${hashid}/credentials`,
+                method: 'POST',
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    identifier_number: $('#scIdentifier').val(),
+                    email: $('#scEmail').val(),
+                    password: $('#scPassword').val(),
+                },
+                success: function (res) {
+                    bootstrap.Modal.getInstance(document.getElementById('setCredentialsModal'))?.hide();
+                    table.ajax.reload(null, false);
+                    Swal.fire({ icon: 'success', title: 'Berhasil', text: res.message, timer: 1800, showConfirmButton: false });
+                },
+                error: function (xhr) {
+                    let msg = xhr.responseJSON?.message || 'Gagal memperbarui kredensial.';
+                    if (xhr.responseJSON?.errors) {
+                        msg = Object.values(xhr.responseJSON.errors).flat().join('\n');
+                    }
+                    Swal.fire({ icon: 'error', title: 'Gagal', text: msg });
+                },
+                complete: function () {
+                    submitBtn.prop('disabled', false).text('Simpan Kredensial');
+                }
+            });
+        });
     });
 </script>
+
+{{-- Modal Atur Login & Password --}}
+<div class="modal fade" id="setCredentialsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="setCredentialsForm" class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <div>
+                    <h5 class="modal-title fw-bold"><i class="ti ti-user-cog me-2 text-primary"></i>Atur Login &amp; Password</h5>
+                    <div class="small text-muted" id="scUserName">-</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body pt-3">
+                <input type="hidden" id="scHashid">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Username / NIM / NIDN</label>
+                    <input type="text" id="scIdentifier" class="form-control" placeholder="Contoh: 2023520088 atau 0712345678">
+                    <div class="form-text">Dapat digunakan langsung untuk login di halaman masuk.</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Email (Opsional)</label>
+                    <input type="email" id="scEmail" class="form-control" placeholder="nama@unitri.ac.id">
+                </div>
+                <div class="mb-1">
+                    <label class="form-label small fw-semibold">Password Baru (Opsional)</label>
+                    <div class="input-group">
+                        <input type="password" id="scPassword" class="form-control" placeholder="Minimal 6 karakter (kosongkan jika tidak diubah)">
+                        <button type="button" id="btnGenRandomPwd" class="btn btn-outline-secondary btn-sm">Buat Acak</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" id="scSubmitBtn" class="btn btn-primary btn-sm">Simpan Kredensial</button>
+            </div>
+        </form>
+    </div>
+</div>
 @endpush
 @endsection

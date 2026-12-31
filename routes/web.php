@@ -562,6 +562,7 @@ Route::prefix('admin')->middleware(['auth', 'verified', '2fa'])->group(function 
 
     // Modul Kredensial (Brankas Password)
     Route::get('/users/{hashid}/credential', [UserController::class, 'showCredential'])->name('admin.user.credential');
+    Route::post('/users/{hashid}/credentials', [UserController::class, 'updateCredentials'])->name('admin.users.update_credentials');
     Route::post('/users/{hashid}/reset-password', [UserController::class, 'resetPassword'])->name('admin.users.reset');
     Route::delete('/users/{hashid}', [UserController::class, 'destroy'])->name('admin.users.destroy');
     Route::post('/users/{hashid}/toggle-active', [UserController::class, 'toggleActive'])->name('admin.users.toggle-active');
