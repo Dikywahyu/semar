@@ -162,10 +162,10 @@
                                         @endif
                                     </div>
                                 @endforeach
-                                <div class="col-12 d-flex justify-content-end gap-2 pt-2 border-top">
+                                <div class="col-12 d-flex flex-wrap justify-content-end gap-2 pt-2 border-top">
                                     <button type="submit" class="btn btn-primary btn-sm">Simpan Berkas Pendaftaran</button>
                                     @if($mySemhas)
-                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="1">Langkah 2 →</button>
+                                        <button type="button" class="btn btn-sm btn-outline-primary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="1">Lanjut →</button>
                                     @endif
                                 </div>
                             </form>
@@ -186,7 +186,10 @@
                                     P1: <strong>{{ $mySemhas->p1?->nama_dosen ?? '-' }}</strong> ·
                                     P2: <strong>{{ $mySemhas->p2?->nama_dosen ?? '-' }}</strong>
                                 </p>
-                                <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="2">Lanjut ke Langkah 3 →</button>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="0">← Kembali</button>
+                                    <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="2">Lanjut →</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -203,11 +206,12 @@
                                     Ruangan: <strong>{{ $mySemhas->ruangan_ujian ?? '-' }}</strong>
                                 </p>
                                 <div class="d-flex flex-wrap gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="1">← Kembali</button>
                                     <a href="{{ route('ta.semhas.print', [$mySemhas, 'penilaian']) }}" target="_blank" class="btn btn-sm btn-outline-primary">Cetak Penilaian</a>
                                     <a href="{{ route('ta.semhas.print', [$mySemhas, 'daftar-hadir']) }}" target="_blank" class="btn btn-sm btn-outline-secondary">Cetak Daftar Hadir</a>
                                     <a href="{{ route('ta.semhas.print', [$mySemhas, 'saran-rekomendasi']) }}" target="_blank" class="btn btn-sm btn-outline-info">Cetak Saran & Rekomendasi</a>
                                     <a href="{{ route('ta.semhas.print', [$mySemhas, 'berita-acara']) }}" target="_blank" class="btn btn-sm btn-outline-dark">Cetak Berita Acara</a>
-                                    <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="3">Lanjut ke Langkah 4 →</button>
+                                    <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="3">Lanjut →</button>
                                 </div>
                             </div>
                         </div>
@@ -239,9 +243,10 @@
                                             @endif
                                         </div>
                                     @endforeach
-                                    <div class="col-12 d-flex justify-content-end gap-2 pt-2 border-top">
+                                    <div class="col-12 d-flex flex-wrap justify-content-end gap-2 pt-2 border-top">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="2">← Kembali</button>
                                         <button type="submit" class="btn btn-sm btn-primary">Upload Berkas Pasca-Semhas</button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="4">Langkah 5 →</button>
+                                        <button type="button" class="btn btn-sm btn-outline-primary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="4">Lanjut →</button>
                                     </div>
                                 </form>
                             </div>
@@ -261,10 +266,16 @@
                                         <div class="col-4"><div class="p-2 rounded-3 bg-primary-subtle text-center"><div class="small text-primary">Rata-rata</div><div class="fw-bold fs-5 text-primary">{{ $mySemhas->averageScore() ?? '-' }}</div></div></div>
                                     </div>
                                     @if($mySemhas->bukti_selesai_terbit_at)
-                                        <a href="{{ route('ta.semhas.print', [$mySemhas, 'bukti-selesai']) }}" target="_blank" class="btn btn-sm btn-success">
+                                        <a href="{{ route('ta.semhas.print', [$mySemhas, 'bukti-selesai']) }}" target="_blank" class="btn btn-sm btn-success mb-2">
                                             <i class="ti ti-certificate me-1"></i> Cetak Bukti Penyelesaian Semhas
                                         </a>
                                     @endif
+                                    <div class="d-flex flex-wrap gap-2 mt-2">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="{{ $sIdx - 1 }}">← Kembali</button>
+                                        @if($sIdx < 5)
+                                            <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semhasWizard" data-target-step="{{ $sIdx + 1 }}">Lanjut →</button>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
                         </div>

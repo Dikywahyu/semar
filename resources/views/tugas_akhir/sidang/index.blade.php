@@ -162,10 +162,10 @@
                                         @if($pathVal)<a class="small" href="{{ route('ta.file', ['path' => $pathVal]) }}" target="_blank">Lihat File</a>@else<span class="small text-muted">Belum ada</span>@endif
                                     </div>
                                 @endforeach
-                                <div class="col-12 d-flex justify-content-end gap-2 pt-2 border-top">
+                                <div class="col-12 d-flex flex-wrap justify-content-end gap-2 pt-2 border-top">
                                     <button type="submit" class="btn btn-primary btn-sm">Simpan Berkas Pendaftaran</button>
                                     @if($mySidang)
-                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="sidangWizard" data-target-step="1">Langkah 2 →</button>
+                                        <button type="button" class="btn btn-sm btn-outline-primary wizard-nav-btn" data-wizard-id="sidangWizard" data-target-step="1">Lanjut →</button>
                                     @endif
                                 </div>
                             </form>
@@ -191,7 +191,10 @@
                                     <a href="{{ route('ta.sidang.template', [$mySidang, 'permintaan-revisi']) }}" target="_blank" class="btn btn-sm btn-outline-warning">4. Permintaan Revisi</a>
                                     <a href="{{ route('ta.sidang.template', [$mySidang, 'pernyataan-kesediaan-revisi']) }}" target="_blank" class="btn btn-sm btn-outline-dark">5. Pernyataan Kesediaan Revisi</a>
                                 </div>
-                                <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="sidangWizard" data-target-step="2">Lanjut ke Langkah 3 →</button>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="sidangWizard" data-target-step="0">← Kembali</button>
+                                    <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="sidangWizard" data-target-step="2">Lanjut →</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -221,9 +224,10 @@
                                             @if($pathVal)<a class="small" href="{{ route('ta.file', ['path' => $pathVal]) }}" target="_blank">File terunggah</a>@endif
                                         </div>
                                     @endforeach
-                                    <div class="col-12 d-flex justify-content-end gap-2 pt-2 border-top">
+                                    <div class="col-12 d-flex flex-wrap justify-content-end gap-2 pt-2 border-top">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="sidangWizard" data-target-step="1">← Kembali</button>
                                         <button type="submit" class="btn btn-sm btn-success">Upload Berkas Pasca-Sidang</button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="sidangWizard" data-target-step="3">Langkah 4 →</button>
+                                        <button type="button" class="btn btn-sm btn-outline-primary wizard-nav-btn" data-wizard-id="sidangWizard" data-target-step="3">Lanjut →</button>
                                     </div>
                                 </form>
                             </div>
@@ -241,8 +245,14 @@
                                         <div class="col-6"><div class="p-3 rounded-3 bg-light text-center"><div class="small text-muted">Rata-rata Nilai Ujian</div><div class="fw-bold fs-4">{{ $mySidang->penilaiansUjian->isNotEmpty() ? number_format((float)$mySidang->penilaiansUjian->avg('nilai'), 2) : '-' }}</div></div></div>
                                         <div class="col-6"><div class="p-3 rounded-3 bg-light text-center"><div class="small text-muted">Rata-rata Nilai Luaran</div><div class="fw-bold fs-4">{{ $mySidang->penilaiansLuaran->isNotEmpty() ? number_format((float)$mySidang->penilaiansLuaran->avg('nilai'), 2) : '-' }}</div></div></div>
                                     </div>
-                                    <div class="alert {{ $mySidang->status === 'lulus' ? 'alert-success' : 'alert-secondary' }} mb-0">
+                                    <div class="alert {{ $mySidang->status === 'lulus' ? 'alert-success' : 'alert-secondary' }} mb-3">
                                         Status Saat Ini: <strong>{{ strtoupper(str_replace('_', ' ', $mySidang->status)) }}</strong>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="sidangWizard" data-target-step="{{ $sIdx - 1 }}">← Kembali</button>
+                                        @if($sIdx < 4)
+                                            <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="sidangWizard" data-target-step="{{ $sIdx + 1 }}">Lanjut →</button>
+                                        @endif
                                     </div>
                                 </div>
                             </div>

@@ -191,7 +191,7 @@
                             <div class="card-body p-4">
                                 <h6 class="fw-bold mb-2 text-success"><i class="ti ti-circle-check me-1"></i> Pengajuan Judul & P1 Sudah Tersimpan</h6>
                                 <p class="small text-muted mb-3">Tema: <strong>{{ $mySempro->tema_keahlian }}</strong> · Pembimbing 1: <strong>{{ $mySempro->p1?->nama_dosen ?? '-' }}</strong></p>
-                                <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="1">Lanjut ke Langkah 2 →</button>
+                                <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="1">Lanjut →</button>
                             </div>
                         </div>
                     </div>
@@ -207,11 +207,12 @@
                                     Penguji: <strong>{{ $mySempro->penguji?->nama_dosen ?? 'Menunggu Kaprodi' }}</strong> ·
                                     Nomor SK: <strong>{{ $mySempro->nomor_sk ?? '-' }}</strong>
                                 </p>
-                                <div class="d-flex gap-2">
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="0">← Kembali</button>
                                     @if($mySempro->p2_id && $mySempro->penguji_id)
                                         <a href="{{ route('ta.sempro.print', [$mySempro, 'sk']) }}" target="_blank" class="btn btn-sm btn-outline-primary">Cetak SK Sempro</a>
                                     @endif
-                                    <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="2">Lanjut ke Langkah 3 →</button>
+                                    <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="2">Lanjut →</button>
                                 </div>
                             </div>
                         </div>
@@ -279,9 +280,10 @@
                                             ACC P1: {!! $mySempro->acc_konsultasi_p1 ? '<span class="text-success fw-bold">ACC</span>' : '<span class="text-warning">Menunggu</span>' !!}
                                             · ACC P2: {!! $mySempro->acc_konsultasi_p2 ? '<span class="text-success fw-bold">ACC</span>' : '<span class="text-warning">Menunggu</span>' !!}
                                         </div>
-                                        <div class="d-flex gap-2">
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="1">← Kembali</button>
                                             <button type="submit" class="btn btn-sm btn-primary">Simpan Berkas Pendaftaran</button>
-                                            <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="3">Langkah 4 →</button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="3">Lanjut →</button>
                                         </div>
                                     </div>
                                 </form>
@@ -324,9 +326,10 @@
                                         @else
                                             <span class="small text-muted">Pilih jadwal setelah ACC P1 & P2</span>
                                         @endif
-                                        <div class="d-flex gap-2">
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="2">← Kembali</button>
                                             <button type="submit" class="btn btn-sm btn-primary">Pilih Jadwal & Ruangan</button>
-                                            <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="4">Langkah 5 →</button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="4">Lanjut →</button>
                                         </div>
                                     </div>
                                 </form>
@@ -348,7 +351,10 @@
                                     <a href="{{ route('ta.sempro.print', [$mySempro, 'nilai-kompre']) }}" target="_blank" class="btn btn-sm btn-outline-dark">4. Nilai Kompre</a>
                                     <a href="{{ route('ta.sempro.print', [$mySempro, 'ba-komprehensif']) }}" target="_blank" class="btn btn-sm btn-outline-dark">5. BA Kompre</a>
                                 </div>
-                                <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="5">Lanjut ke Langkah 6 →</button>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="3">← Kembali</button>
+                                    <button type="button" class="btn btn-sm btn-primary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="5">Lanjut →</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -379,9 +385,10 @@
                                             @endif
                                         </div>
                                     @endforeach
-                                    <div class="col-12 d-flex justify-content-end gap-2 pt-2 border-top">
+                                    <div class="col-12 d-flex flex-wrap justify-content-end gap-2 pt-2 border-top">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="4">← Kembali</button>
                                         <button type="submit" class="btn btn-sm btn-success">Upload Berkas Pasca-Sempro</button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="6">Langkah 7 →</button>
+                                        <button type="button" class="btn btn-sm btn-outline-primary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="6">Lanjut →</button>
                                     </div>
                                 </form>
                             </div>
@@ -403,8 +410,11 @@
                                         ({{ \App\Services\TugasAkhir\TaScheduleService::convertScore((float)$mySempro->penilaiansKomprehensif->avg('nilai'))['huruf'] }})
                                     </div>
                                 @else
-                                    <div class="alert alert-secondary mb-0">Menunggu validasi Admin dan kelengkapan nilai dari P1, P2, dan Penguji.</div>
+                                    <div class="alert alert-secondary mb-3">Menunggu validasi Admin dan kelengkapan nilai dari P1, P2, dan Penguji.</div>
                                 @endif
+                                <div class="mt-3">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary wizard-nav-btn" data-wizard-id="semproWizard" data-target-step="5">← Kembali</button>
+                                </div>
                             </div>
                         </div>
                     </div>
